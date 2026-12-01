@@ -312,6 +312,8 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
             onChangeText={setAnswer}
             onSubmitEditing={submit}
             submitBehavior="submit"
+            // react-native-web doesn't read submitBehavior yet and defaults blurOnSubmit to true.
+            blurOnSubmit={false}
             autoFocus
             placeholder={correction ? CORRECTION_PLACEHOLDER : ANSWER_PLACEHOLDER}
             placeholderTextColor="rgba(154,160,200,0.8)"
