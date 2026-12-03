@@ -14,6 +14,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  useWindowDimensions,
   type GestureResponderEvent,
   type HostInstance,
   type LayoutChangeEvent,
@@ -49,6 +50,8 @@ const CORRECTION_PLACEHOLDER = 'Type it to continue';
 function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
+  // Short screens (e.g. square-ish phones with a hardware keyboard) get a slimmer HUD.
+  const compact = useWindowDimensions().height < 640;
   const inputRef = useRef<TextInputInstance>(null);
   const [answer, setAnswer] = useState('');
   const [correction, setCorrection] = useState<{ prompt: string; answer: string } | null>(null);
@@ -153,10 +156,11 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
   }, []);
 
   // The play area and the answer box are measured separately; the planet sits just above the box.
-  const layout = useRef({ width: 0, height: 0, floor: 0 });
+  // The HUD is measured too: rocks spawn just below it.
+  const layout = useRef({ width: 0, height: 0, floor: 0, ceiling: 0 });
   const relayout = () => {
-    const { width, height, floor } = layout.current;
-    engine.resize(width, height, floor || height);
+    const { width, height, floor, ceiling } = layout.current;
+    engine.resize(width, height, floor || height, ceiling);
   };
   const onLayout = (e: LayoutChangeEvent) => {
     layout.current.width = e.nativeEvent.layout.width;
@@ -165,6 +169,10 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
   };
   const onAnswerLayout = (e: LayoutChangeEvent) => {
     layout.current.floor = e.nativeEvent.layout.y;
+    relayout();
+  };
+  const onHudLayout = (e: LayoutChangeEvent) => {
+    layout.current.ceiling = e.nativeEvent.layout.height;
     relayout();
   };
 
@@ -213,15 +221,22 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
           </Canvas>
         </View>
 
-        <View style={[styles.hud, { paddingTop: insets.top + 10 }]}>
-          <HudItem label="Score" value={hud.score.toLocaleString()} />
+        <View
+          onLayout={onHudLayout}
+          style={[styles.hud, compact && styles.hudCompact, { paddingTop: insets.top + (compact ? 6 : 10) }]}
+        >
+          <HudItem label="Score" value={hud.score.toLocaleString()} compact={compact} />
           <View>
-            <HudItem label="Level" value={String(hud.level)} />
+            <HudItem label="Level" value={String(hud.level)} compact={compact} />
             <View style={styles.levelBar}>
               <View style={[styles.levelFill, { width: `${Math.round(hud.levelProgress * 100)}%` }]} />
             </View>
           </View>
-          <HudItem label="Streak" value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)} />
+          <HudItem
+            label="Streak"
+            value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)}
+            compact={compact}
+          />
           <View>
             <Muted style={styles.hudLabel}>SHIELDS</Muted>
             <View style={styles.shields}>
@@ -235,7 +250,7 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
             accessibilityRole="button"
             accessibilityLabel="Pause"
             onPress={pause}
-            style={styles.pauseBtn}
+            style={[styles.pauseBtn, compact && styles.pauseBtnCompact]}
             hitSlop={8}
           >
             <T weight="bold" style={{ fontSize: 13 }}>
@@ -333,11 +348,11 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
   );
 }
 
-function HudItem({ label, value }: { label: string; value: string }) {
+function HudItem({ label, value, compact }: { label: string; value: string; compact: boolean }) {
   return (
     <View>
       <Muted style={styles.hudLabel}>{label.toUpperCase()}</Muted>
-      <T weight="bold" style={styles.hudValue}>
+      <T weight="bold" style={[styles.hudValue, compact && styles.hudValueCompact]}>
         {value}
       </T>
     </View>
@@ -371,13 +386,15 @@ const styles = StyleSheet.create({
     gap: 18,
     paddingHorizontal: 16,
     paddingBottom: 10,
-    // Rocks enter from underneath the HUD instead of passing through its text.
-    backgroundColor: 'rgba(5, 6, 15, 0.86)',
+    // Rocks spawn below the HUD; only their exhaust trails drift up underneath it.
+    backgroundColor: 'rgba(5, 6, 15, 0.92)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(140, 150, 255, 0.10)',
   },
+  hudCompact: { gap: 14, paddingBottom: 6 },
   hudLabel: { fontSize: 11, letterSpacing: 1.3 },
   hudValue: { fontSize: 20, fontVariant: ['tabular-nums'] },
+  hudValueCompact: { fontSize: 17 },
   levelBar: { width: 48, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)', marginTop: 2, overflow: 'hidden' },
   levelFill: { height: '100%', backgroundColor: colors.teal },
   shields: { flexDirection: 'row', gap: 5, paddingTop: 6 },
@@ -401,6 +418,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pauseBtnCompact: { width: 40, height: 40 },
   levelUp: { pointerEvents: 'none', position: 'absolute', top: '30%', left: 0, right: 0, alignItems: 'center' },
   levelUpText: {
     fontSize: 44,

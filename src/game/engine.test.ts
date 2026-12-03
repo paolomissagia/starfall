@@ -38,6 +38,17 @@ describe('Engine', () => {
     expect(m.x + m.face.w / 2).toBeLessThanOrEqual((400 + lane) / 2 + 0.01);
   });
 
+  it('spawns rocks fully below the HUD and fades them in', () => {
+    const { engine } = setup();
+    engine.resize(400, 800, 740, 70);
+    step(engine, 0.7);
+    const [m] = engine.meteors;
+    expect(engine.bottom(m) - m.face.h).toBeGreaterThanOrEqual(70);
+    expect(engine.fadeIn(m)).toBeLessThan(1);
+    step(engine, 1);
+    expect(engine.fadeIn(m)).toBe(1);
+  });
+
   it('keeps relative height when the play area shrinks (keyboard opens)', () => {
     const { engine } = setup();
     step(engine, 4);

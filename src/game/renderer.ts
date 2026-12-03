@@ -59,6 +59,7 @@ export class Renderer {
   private glow: SkPaint = Skia.Paint();
   private additive: SkPaint = Skia.Paint();
   private shaded: SkPaint = Skia.Paint();
+  private layer: SkPaint = Skia.Paint();
   private blurs = new Map<number, SkMaskFilter>();
   private sized: Disposable[] = [];
   private bg: SkShader | null = null;
@@ -74,7 +75,7 @@ export class Renderer {
   constructor(private readonly fonts: Fonts) {
     const metrics = fonts.text.getMetrics();
     this.baselineOffset = (LINE_HEIGHT - (metrics.descent - metrics.ascent)) / 2 - metrics.ascent;
-    for (const p of [this.fill, this.stroke, this.glow, this.additive, this.shaded]) p.setAntiAlias(true);
+    for (const p of [this.fill, this.stroke, this.glow, this.additive, this.shaded, this.layer]) p.setAntiAlias(true);
     this.stroke.setStyle(PaintStyle.Stroke);
     this.additive.setBlendMode(BlendMode.Plus);
   }
@@ -86,7 +87,7 @@ export class Renderer {
     for (const id of [...this.meteorCache.keys()]) this.dropMeteor(id);
     for (const b of this.blurs.values()) b.dispose();
     this.blurs.clear();
-    for (const p of [this.fill, this.stroke, this.glow, this.additive, this.shaded]) p.dispose();
+    for (const p of [this.fill, this.stroke, this.glow, this.additive, this.shaded, this.layer]) p.dispose();
     this.recorder.dispose();
   }
 
@@ -295,8 +296,15 @@ export class Renderer {
     const left = m.x - w / 2;
     const top = engine.bottom(m) - h;
     const rrect = Skia.RRectXY(Skia.XYWHRect(0, 0, w, h), radius, radius);
+    // New rocks fade in just below the HUD (an offscreen layer only for those few frames).
+    const fade = engine.fadeIn(m);
 
-    canvas.save();
+    if (fade < 1) {
+      this.layer.setAlphaf(fade);
+      canvas.saveLayer(this.layer);
+    } else {
+      canvas.save();
+    }
     canvas.translate(left, top);
 
     // Flame cone behind the rock.

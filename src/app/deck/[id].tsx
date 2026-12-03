@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { updateDeck, useStore } from '../../state/store';
+import { deleteDeck, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, DeckSettings } from '../../state/types';
+import { confirm } from '../../ui/confirm';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
 import { colors } from '../../ui/theme';
@@ -14,6 +15,11 @@ export default function DeckSetup() {
 
   const s = deck.settings;
   const change = (patch: Partial<DeckSettings>) => updateDeck(deck.id, { settings: { ...s, ...patch } });
+  const remove = async () => {
+    if (!(await confirm(`Delete “${deck.name}”?`, "This can't be undone.", 'Delete'))) return;
+    router.replace('/');
+    deleteDeck(deck.id);
+  };
 
   return (
     <Screen narrow>
@@ -70,6 +76,7 @@ export default function DeckSetup() {
           review list).
         </Muted>
       </Panel>
+      <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
     </Screen>
   );
 }
@@ -92,4 +99,5 @@ const styles = StyleSheet.create({
   tick: { color: colors.accentText, fontSize: 15, lineHeight: 18 },
   small: { fontSize: 14 },
   hint: { fontSize: 13, textAlign: 'center', marginTop: 12 },
+  delete: { alignSelf: 'center', marginTop: 16 },
 });

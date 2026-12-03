@@ -125,8 +125,10 @@ export const TEXT_SIZE = 17;
 export const LINE_HEIGHT = 22;
 const PAD_X = 16;
 export const PAD_Y = 11;
-/** Where rocks start: their bottom edge this far above the top of the screen. */
-const START_BOTTOM = -30;
+/** Gap between the bottom of the HUD and the top of a newly spawned rock. */
+const SPAWN_GAP = 6;
+/** Seconds a new rock takes to fade in below the HUD. */
+export const FADE_IN_SECONDS = 0.35;
 
 function fallSeconds(level: number, answerLength: number): number {
   const base = Math.max(4.5, 15 * Math.pow(0.88, level - 1));
@@ -159,6 +161,8 @@ const NO_EVENTS: GameEvents = {
 export class Engine {
   w = 0;
   h = 0;
+  /** y of the bottom of whatever covers the top of the screen (the HUD). */
+  ceiling = 0;
   planet: Planet = { cx: 0, cy: 0, r: 0, top: 0 };
   stars: Star[] = [];
   meteors: Meteor[] = [];
@@ -288,13 +292,16 @@ export class Engine {
    * @param floor y of the top of whatever covers the bottom of the screen (the
    *   answer box). The planet's surface is kept above it so rocks never land
    *   out of sight.
+   * @param ceiling y of the bottom of whatever covers the top of the screen
+   *   (the HUD). Rocks appear just below it, so no word is ever read through it.
    */
-  resize(w: number, h: number, floor = h): void {
+  resize(w: number, h: number, floor = h, ceiling = 0): void {
     if (w <= 0 || h <= 0) return;
     const firstLayout = this.w === 0;
     const sizeChanged = Math.abs(w - this.w) > 0.5;
     this.w = w;
     this.h = h;
+    this.ceiling = ceiling;
 
     // A wide, gently curved horizon: the arc drops `sag` px from centre to edges.
     const visible = clamp(h * 0.12, 56, 110);
@@ -332,14 +339,25 @@ export class Engine {
     return cy - Math.sqrt(r * r - dx * dx);
   }
 
+  /** Bottom edge of a rock when it spawns: fully visible just below the HUD. */
+  private startBottom(m: Meteor): number {
+    return this.ceiling + SPAWN_GAP + m.promptFace.h;
+  }
+
   /** Current bottom edge of a rock, in px. */
   bottom(m: Meteor): number {
-    return START_BOTTOM + m.progress * (this.surfaceY(m.x) - START_BOTTOM);
+    const start = this.startBottom(m);
+    return start + m.progress * (this.surfaceY(m.x) - start);
   }
 
   /** Current fall speed of a rock, in px/s. */
   speed(m: Meteor): number {
-    return (this.surfaceY(m.x) - START_BOTTOM) / m.fallTime;
+    return (this.surfaceY(m.x) - this.startBottom(m)) / m.fallTime;
+  }
+
+  /** 0..1 opacity while a new rock fades in. */
+  fadeIn(m: Meteor): number {
+    return clamp((m.progress * m.fallTime) / FADE_IN_SECONDS, 0, 1);
   }
 
   private lane(): [number, number] {
@@ -450,7 +468,9 @@ export class Engine {
     let x = minX + Math.random() * (maxX - minX);
     for (let attempt = 0; attempt < 10; attempt++) {
       const clear = this.meteors.every(
-        (m) => Math.abs(m.x - x) > (m.face.w + w) / 2 + 12 || this.bottom(m) > promptFace.h * 3.5,
+        (m) =>
+          Math.abs(m.x - x) > (m.face.w + w) / 2 + 12 ||
+          this.bottom(m) - m.face.h - this.ceiling > promptFace.h * 2.5,
       );
       if (clear) break;
       x = minX + Math.random() * (maxX - minX);
