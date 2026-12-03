@@ -31,7 +31,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to sign local Android builds (`npm run android:release`, which runs `eas build --local` for `arm64-v8a` and attaches the APK to the `v<version>` GitHub Release — never automate cloud `eas build`, see *Shipping* in the README) and to ship Android-only over-the-air updates (`npm run ota`, which enforces `--platform android`). Starfall is not on Google Play; there is no `eas submit`. Run EAS CLI as `npx eas-cli@latest <command>`; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules

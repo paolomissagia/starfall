@@ -16,24 +16,30 @@ npm run lint
 npm run build:web  # static site in dist/ (what Vercel deploys)
 ```
 
-To try it on an Android phone during development, install **Expo Go** from the Play Store and scan the QR code that `npm start` prints. Every library used is included in Expo Go.
+To try it on an Android phone during development, install **Expo Go** from the Play Store, run `npm start`, press `s` to switch to Expo Go, and scan the QR code. Every library used is included in Expo Go. A development build (`npm run android:release -- --profile development --no-upload`) works too.
 
-## Android builds (EAS)
+## Shipping
 
-Builds run in Expo's cloud, so Android Studio isn't needed:
+Starfall isn't on Google Play. Android APKs are attached to GitHub Releases, and JavaScript changes reach installed apps over the air.
+
+- **JavaScript-only fixes:** ship over the air with `npm run ota`. It passes `--platform android --channel production --environment production`, so orphan iOS bundles are never published (0 GitHub minutes, 0 EAS cloud builds). Use `npm run ota -- --channel preview` for preview APKs.
+- **Native or milestone APKs:** bump `expo.version` in `app.json`, commit, tag and push `v<version>`, then run `npm run android:release` on your machine. It builds a signed `arm64-v8a` production APK locally with `eas build --local` (0 GitHub minutes, 0 EAS cloud builds), saves it to `~/Builds/starfall/`, and attaches it to the `v<version>` GitHub Release (creating the release if needed).
+
+The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK.
+
+Never automate cloud `eas build`: the Free EAS plan allows 15 Android cloud builds a month. Always pass `--platform android` on `eas update`.
 
 ```sh
-npx eas-cli@latest login
-npx eas-cli@latest build -p android --profile preview      # installable .apk for your own phone
-npx eas-cli@latest build -p android --profile production   # .aab for the Play Store
-npx eas-cli@latest submit -p android                       # upload to Google Play
+npm run ota                                       # OTA update to production
+npm run android:release                           # local production APK + GitHub Release
+npm run android:release -- --profile preview --no-upload   # local preview APK only
 ```
+
+`eas build --local` still uses the app's EAS project: it signs with the keystore stored on Expo and loads the EAS environment. It needs JDK 17 and the Android SDK (`ANDROID_HOME`), and runs on Linux or macOS. `expo-build-properties` limits Android builds to `arm64-v8a`, which halves native compile time and keeps the APK small.
 
 **Skia is pinned to 2.13.1 on purpose.** 2.14.0, the version Expo SDK 58 recommends, has an Android build regression: its native build peaks at about 8 GB, and the build gets killed on EAS's default worker with "Gradle build daemon disappeared unexpectedly" ([react-native-skia#4272](https://github.com/wcandillon/react-native-skia/issues/4272)). The fix ([#4284](https://github.com/wcandillon/react-native-skia/pull/4284)) is merged but not released yet. Upgrade once a 2.x release includes it, and remove the `expo.install.exclude` entry in `package.json`.
 
-The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set in `app.json`.
-
-**Publishing on Google Play:** see [`store/PLAY_STORE.md`](store/PLAY_STORE.md) for the listing text, graphics, Data safety and content rating answers, and step-by-step release instructions. The privacy policy is served at `/privacy`.
+The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set in `app.json`. The privacy policy is served at `/privacy`.
 
 ## Decks
 
