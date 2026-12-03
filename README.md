@@ -25,6 +25,8 @@ Starfall isn't on Google Play. Android APKs are attached to GitHub Releases, and
 - **JavaScript-only fixes:** ship over the air with `npm run ota`. It passes `--platform android --channel production --environment production`, so orphan iOS bundles are never published (0 GitHub minutes, 0 EAS cloud builds). Use `npm run ota -- --channel preview` for preview APKs.
 - **Native or milestone APKs:** bump `expo.version` in `app.json`, commit, tag and push `v<version>`, then run `npm run android:release` on your machine. It builds a signed `arm64-v8a` production APK locally with `eas build --local` (0 GitHub minutes, 0 EAS cloud builds), saves it to `~/Builds/starfall/`, and attaches it to the `v<version>` GitHub Release (creating the release if needed).
 
+Installed apps download updates in the background on launch. Players can also tap **Check for updates** at the bottom of the home screen, which downloads a waiting update and restarts the app on it.
+
 The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK.
 
 Never automate cloud `eas build`: the Free EAS plan allows 15 Android cloud builds a month. Always pass `--platform android` on `eas update`.

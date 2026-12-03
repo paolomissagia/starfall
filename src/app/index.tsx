@@ -13,6 +13,7 @@ import { Button, fieldStyle, Muted, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 import { toast } from '../ui/toast';
+import { UpdateCheck } from '../ui/UpdateCheck';
 
 const isWeb = Platform.OS === 'web';
 
@@ -145,9 +146,12 @@ export default function Home() {
           ))}
       </View>
 
-      <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.footer}>
-        <Muted style={styles.small}>Privacy policy</Muted>
-      </Pressable>
+      <View style={styles.footer}>
+        <UpdateCheck />
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.privacy}>
+          <Muted style={styles.small}>Privacy policy</Muted>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
@@ -363,5 +367,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   step: { fontSize: 14 },
-  footer: { alignSelf: 'center', marginTop: 16, padding: 8 },
+  footer: { alignItems: 'center', marginTop: 16, gap: 4 },
+  privacy: { padding: 8 },
 });
