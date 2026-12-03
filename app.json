@@ -2,7 +2,7 @@
   "expo": {
     "name": "Starfall",
     "slug": "starfall",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "scheme": "starfall",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -46,6 +46,16 @@
           "resizeMode": "contain",
           "backgroundColor": "#05060f"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a"
+            ]
+          }
+        }
       ]
     ],
     "experiments": {
@@ -59,7 +69,7 @@
     },
     "owner": "paolomissagia",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/75c1cebc-d1a5-4f2c-a510-4b89dff015e7"
