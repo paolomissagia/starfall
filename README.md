@@ -45,7 +45,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-Import a deck from the home screen. On Android you choose a file; on the web you drop or choose one. You can also paste text.
+Import a deck from the home screen. On Android you choose a file; on the web you drop or choose one.
 
 - **Anki**: File → Export → *Notes in Plain Text (.txt)*. Starfall reads Anki's `#separator`, `#html`, `#deck column`, `#notetype column`, `#tags column` and `#guid column` headers, strips HTML, media and cloze markup, and takes the deck name from the file.
 - **CSV / TSV / semicolon / pipe**: one card per line, with the separator detected automatically. Quoted fields are supported.

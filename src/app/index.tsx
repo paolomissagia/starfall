@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { parseDeck } from '../core/parser';
 import { SAMPLE_CARDS, SAMPLE_NAME } from '../core/sample';
@@ -9,7 +9,7 @@ import type { PickedFile } from '../files/shared';
 import { useFileDrop } from '../files/useFileDrop';
 import { setPending, useStore } from '../state/store';
 import type { Deck } from '../state/types';
-import { Button, fieldStyle, Muted, T } from '../ui/kit';
+import { Button, Muted, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 import { toast } from '../ui/toast';
@@ -17,8 +17,8 @@ import { UpdateCheck } from '../ui/UpdateCheck';
 
 const isWeb = Platform.OS === 'web';
 
-function importText(text: string, fallbackName: string): void {
-  const result = parseDeck(text);
+function importPicked(file: PickedFile): void {
+  const result = parseDeck(file.text);
   if (result.cards.length === 0) {
     toast(
       result.skipped > 0
@@ -27,13 +27,9 @@ function importText(text: string, fallbackName: string): void {
     );
     return;
   }
-  setPending({ name: result.deckName || fallbackName, cards: result.cards, skipped: result.skipped });
-  router.push('/import');
-}
-
-function importPicked(file: PickedFile): void {
   const fallback = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Imported deck';
-  importText(file.text, fallback);
+  setPending({ name: result.deckName || fallback, cards: result.cards, skipped: result.skipped });
+  router.push('/import');
 }
 
 function showFileError(e: unknown): void {
@@ -49,9 +45,6 @@ export default function Home() {
   const decks = useStore((s) => s.decks);
   const saveFailed = useStore((s) => s.saveFailed);
   const compact = useWindowDimensions().height < 640;
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [pasted, setPasted] = useState('');
   const dragging = useFileDrop(importPicked, showFileError);
 
   useEffect(() => {
@@ -99,52 +92,10 @@ export default function Home() {
           <SectionLabel label="Add a deck" style={{ marginTop: 18 }} />
           <View style={styles.addRow}>
             <AddChip icon="⇪" label={isWeb ? 'File' : 'Import'} onPress={() => void choose()} />
-            <AddChip icon="✎" label="Paste" active={pasteOpen} onPress={() => setPasteOpen((o) => !o)} />
             <AddChip icon="✦" label="Sample" onPress={trySample} />
           </View>
         </View>
       )}
-
-      {(pasteOpen || empty) && (
-        <View style={styles.section}>
-          {empty && (
-            <Disclosure label="Paste your cards instead" open={pasteOpen} onToggle={() => setPasteOpen((o) => !o)} />
-          )}
-          {pasteOpen && (
-            <View style={{ gap: 8 }}>
-              <TextInput
-                multiline
-                value={pasted}
-                onChangeText={setPasted}
-                placeholder={'One card per line: term, then a tab (or comma), then the definition\nhola, hello\ngracias, thank you'}
-                placeholderTextColor={colors.muted}
-                style={[fieldStyle, styles.textarea]}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <Button
-                label="Import pasted cards"
-                onPress={() => (pasted.trim() ? importText(pasted, 'Pasted deck') : toast('Paste some cards first.'))}
-              />
-            </View>
-          )}
-        </View>
-      )}
-
-      <View style={styles.section}>
-        <Disclosure label="How do I export from Anki?" open={helpOpen} onToggle={() => setHelpOpen((o) => !o)} />
-        {helpOpen &&
-          [
-            'In Anki on your computer, open Browse and select the deck (or cards) you want.',
-            'Choose File → Export (or Notes → Export Notes).',
-            'Pick “Notes in Plain Text (.txt)”. Turning off “Include HTML and media references” gives the cleanest result.',
-            'Import the exported file here. The first field becomes the front, the second the back.',
-          ].map((step, i) => (
-            <Muted key={i} style={styles.step}>
-              {i + 1}. {step}
-            </Muted>
-          ))}
-      </View>
 
       <View style={styles.footer}>
         <UpdateCheck />
@@ -229,43 +180,17 @@ function DeckRow({ deck }: { deck: Deck }) {
   );
 }
 
-function AddChip({
-  icon,
-  label,
-  active = false,
-  onPress,
-}: {
-  icon: string;
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-}) {
+function AddChip({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: label === 'Paste' ? active : undefined }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, (pressed || active) && styles.chipActive]}
+      style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
     >
       <T style={styles.chipIcon}>{icon}</T>
       <T weight="medium" style={styles.chipLabel}>
         {label}
       </T>
-    </Pressable>
-  );
-}
-
-function Disclosure({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
-  return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      style={styles.disclosure}
-    >
-      <Muted weight="medium">
-        {open ? '▾' : '▸'} {label}
-      </Muted>
     </Pressable>
   );
 }
@@ -355,18 +280,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  chipActive: { borderColor: colors.accent, backgroundColor: 'rgba(255,177,92,0.10)' },
+  chipPressed: { borderColor: colors.accent, backgroundColor: 'rgba(255,177,92,0.10)' },
   chipIcon: { fontSize: 18, color: colors.accent },
   chipLabel: { fontSize: 14 },
-  disclosure: { paddingVertical: 8, alignSelf: 'flex-start' },
-  textarea: {
-    minHeight: 120,
-    padding: 12,
-    fontFamily: Platform.select({ web: 'ui-monospace, monospace', default: 'monospace' }),
-    fontSize: 14,
-    textAlignVertical: 'top',
-  },
-  step: { fontSize: 14 },
   footer: { alignItems: 'center', marginTop: 16, gap: 4 },
   privacy: { padding: 8 },
 });
