@@ -96,6 +96,24 @@ describe('Engine', () => {
     expect(result.missed.map((x) => x.answer)).toContain(m.answer);
   });
 
+  it('tapping a peeked rock again hides the answer early but keeps the penalty', () => {
+    const { engine, events } = setup();
+    step(engine, 3);
+    const m = engine.meteors[0];
+    const y = engine.bottom(m) - m.face.h / 2;
+    expect(engine.peek(m.x, y)).toBe(true);
+    expect(m.face).toBe(m.answerFace);
+    const y2 = engine.bottom(m) - m.face.h / 2;
+    expect(engine.peek(m.x, y2)).toBe(true);
+    expect(m.face).toBe(m.promptFace);
+    expect(m.revealLeft).toBe(0);
+    expect(m.peeked).toBe(true);
+    engine.submit(m.answer);
+    engine.quit();
+    const result = vi.mocked(events.over).mock.calls[0][0];
+    expect(result.missed.map((x) => x.answer)).toContain(m.answer);
+  });
+
   it('ends the run after the last shield is lost and corrected', () => {
     const { engine, events } = setup();
     for (let i = 0; i < 3; i++) {

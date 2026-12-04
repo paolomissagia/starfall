@@ -270,12 +270,18 @@ export class Engine {
   /**
    * Shows the answer on the rock under (x, y) for a few seconds. A peeked rock
    * still has to be typed, scores half points and goes on the review list.
+   * Tapping a rock that is already showing its answer flips it back early.
    */
   peek(x: number, y: number): boolean {
     if (this.state !== 'playing') return false;
     const m = this.meteorAt(x, y);
     if (!m) return false;
-    if (m.revealLeft <= 0) this.setFace(m, m.answerFace);
+    if (m.revealLeft > 0) {
+      m.revealLeft = 0;
+      this.setFace(m, m.promptFace);
+      return true;
+    }
+    this.setFace(m, m.answerFace);
     m.revealLeft = REVEAL_SECONDS;
     if (!m.peeked) {
       m.peeked = true;
