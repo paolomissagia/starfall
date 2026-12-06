@@ -1,19 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { parseDeck } from '../core/parser';
-import { SAMPLE_CARDS, SAMPLE_NAME } from '../core/sample';
 import { pickDeckFile } from '../files/pickDeckFile';
 import type { PickedFile } from '../files/shared';
 import { useFileDrop } from '../files/useFileDrop';
-import { setPending, useStore } from '../state/store';
+import { SAMPLE_ID, setPending, useStore } from '../state/store';
 import type { Deck } from '../state/types';
 import { Button, Muted, T } from '../ui/kit';
+import { HeroMeteors } from '../ui/HeroMeteors';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 import { toast } from '../ui/toast';
 import { UpdateCheck } from '../ui/UpdateCheck';
+import { useCompact } from '../ui/useCompact';
 
 const isWeb = Platform.OS === 'web';
 
@@ -36,20 +37,25 @@ function showFileError(e: unknown): void {
   toast(e instanceof Error ? e.message : 'Could not read that file.');
 }
 
+/** Plays the sample straight away. It isn't saved unless the player chooses to from the results. */
 function trySample(): void {
-  setPending({ name: SAMPLE_NAME, cards: SAMPLE_CARDS.map((c) => ({ ...c })), skipped: 0 });
-  router.push('/import');
+  router.push(`/play/${SAMPLE_ID}`);
 }
 
 export default function Home() {
   const decks = useStore((s) => s.decks);
   const saveFailed = useStore((s) => s.saveFailed);
-  const compact = useWindowDimensions().height < 640;
+  const loadFailed = useStore((s) => s.loadFailed);
+  const compact = useCompact();
   const dragging = useFileDrop(importPicked, showFileError);
 
   useEffect(() => {
     if (saveFailed) toast('Saving failed, so new decks may be lost when you close the app.');
   }, [saveFailed]);
+
+  useEffect(() => {
+    if (loadFailed) toast("Some saved decks couldn't be read. Nothing was deleted.");
+  }, [loadFailed]);
 
   const choose = async () => {
     try {
@@ -107,24 +113,17 @@ export default function Home() {
   );
 }
 
-/** Title with a small falling rock, echoing what the player sees in game. */
+/** Title over three falling words in different languages, echoing what the player sees in game. */
 function Hero({ compact }: { compact: boolean }) {
   return (
     <View style={[styles.hero, compact && styles.heroCompact]}>
-      <View style={styles.meteor} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={[styles.trail, { width: 3, height: 34, opacity: 0.35, left: 10, top: -30 }]} />
-        <View style={[styles.trail, { width: 4, height: 46, opacity: 0.6, left: 17, top: -40 }]} />
-        <View style={[styles.trail, { width: 3, height: 30, opacity: 0.35, left: 25, top: -26 }]} />
-        <View style={styles.rock}>
-          <T weight="semibold" style={styles.rockText}>
-            hola
-          </T>
-        </View>
-      </View>
+      <HeroMeteors compact={compact} />
       <T weight="bold" style={[styles.title, compact && styles.titleCompact]}>
         Starfall
       </T>
-      <Muted style={styles.tagline}>Flashcards fall from the sky. Type the answer before they land.</Muted>
+      <Muted style={styles.tagline}>
+        Words fall from the sky in the language you’re learning. Type the meaning before they land.
+      </Muted>
     </View>
   );
 }
@@ -196,24 +195,8 @@ function AddChip({ icon, label, onPress }: { icon: string; label: string; onPres
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingTop: 40, marginBottom: 28 },
-  heroCompact: { paddingTop: 28, marginBottom: 20 },
-  meteor: { marginBottom: 14, transform: [{ rotate: '-14deg' }] },
-  trail: { position: 'absolute', borderRadius: 2, backgroundColor: colors.accent },
-  rock: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 14,
-    backgroundColor: '#4a3a33',
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-    shadowColor: colors.accentStrong,
-    shadowOpacity: 0.9,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
-  },
-  rockText: { fontSize: 15, color: '#fff8ef' },
+  hero: { alignItems: 'center', paddingTop: 16, marginBottom: 28 },
+  heroCompact: { paddingTop: 4, marginBottom: 20 },
   title: { fontSize: 46, letterSpacing: -1.5, lineHeight: 52 },
   titleCompact: { fontSize: 38, lineHeight: 44 },
   tagline: { fontSize: 15, textAlign: 'center', maxWidth: 320, marginTop: 4, lineHeight: 21 },
