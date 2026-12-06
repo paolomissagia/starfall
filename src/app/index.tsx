@@ -6,7 +6,7 @@ import { parseDeck } from '../core/parser';
 import { pickDeckFile } from '../files/pickDeckFile';
 import type { PickedFile } from '../files/shared';
 import { useFileDrop } from '../files/useFileDrop';
-import { SAMPLE_ID, setPending, useStore } from '../state/store';
+import { setPending, useStore } from '../state/store';
 import type { Deck } from '../state/types';
 import { Button, Muted, T } from '../ui/kit';
 import { HeroMeteors } from '../ui/HeroMeteors';
@@ -37,9 +37,9 @@ function showFileError(e: unknown): void {
   toast(e instanceof Error ? e.message : 'Could not read that file.');
 }
 
-/** Plays the sample straight away. It isn't saved unless the player chooses to from the results. */
+/** Opens the sample picker. Samples aren't saved unless the player chooses to. */
 function trySample(): void {
-  router.push(`/play/${SAMPLE_ID}`);
+  router.push('/try');
 }
 
 export default function Home() {
@@ -83,7 +83,7 @@ export default function Home() {
       {empty ? (
         <View style={styles.section}>
           <Button variant="primary" big label="Import a deck" onPress={() => void choose()} />
-          <Button big label="Try the sample deck" onPress={trySample} />
+          <Button big label="Try a sample deck" onPress={trySample} />
           <Muted style={styles.formats}>
             Anki plain-text export (.txt), CSV or TSV{isWeb ? '. You can also drop a file here.' : ''}
           </Muted>
@@ -117,7 +117,7 @@ export default function Home() {
 function Hero({ compact }: { compact: boolean }) {
   return (
     <View style={[styles.hero, compact && styles.heroCompact]}>
-      <HeroMeteors compact={compact} />
+      <HeroMeteors />
       <T weight="bold" style={[styles.title, compact && styles.titleCompact]}>
         Starfall
       </T>
