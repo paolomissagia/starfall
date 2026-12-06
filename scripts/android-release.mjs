@@ -66,6 +66,19 @@ if (shouldUpload && !opts.dryRun) {
     console.error(`Tag "${tag}" is not on origin yet. Tag and push first:\n  git tag ${tag} && git push origin ${tag}`);
     process.exit(1);
   }
+  // The APK attached to the release must be built from exactly the tagged code.
+  const git = (...args) => execFileSync('git', args, { cwd: ROOT_DIR, encoding: 'utf8' }).trim();
+  const tagCommit = remoteTag.split(/\s+/)[0];
+  const peeled = git('ls-remote', '--tags', 'origin', `refs/tags/${tag}^{}`).split(/\s+/)[0];
+  const head = git('rev-parse', 'HEAD');
+  if (head !== (peeled || tagCommit)) {
+    console.error(`HEAD (${head.slice(0, 7)}) is not the commit tagged ${tag}. Check out the tag first:\n  git checkout ${tag}`);
+    process.exit(1);
+  }
+  if (git('status', '--porcelain')) {
+    console.error('Uncommitted changes would be built into the release APK. Commit or stash them first.');
+    process.exit(1);
+  }
 }
 
 if (!opts.dryRun) {

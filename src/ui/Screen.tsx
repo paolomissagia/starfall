@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Starfield } from './Starfield';
 import { colors } from './theme';
+import { useCompact } from './useCompact';
 
 /** Scrollable menu screen with the starry background and safe-area padding. */
 export function Screen({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
   const insets = useSafeAreaInsets();
-  // Same top spacing as Simplebox: 12 below the status bar, 4 on short screens.
-  const compact = useWindowDimensions().height < 640;
+  // 12 below the status bar, 4 on short screens.
+  const compact = useCompact();
   return (
     <View style={styles.root}>
       <Starfield />

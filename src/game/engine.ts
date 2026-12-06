@@ -2,6 +2,8 @@ import { isCorrect } from '../core/answer';
 import type { Card } from '../core/parser';
 import { Picker } from '../core/picker';
 import type { AnswerWith } from '../state/types';
+import { Effects } from './effects';
+import { palette } from './palette';
 
 /**
  * Platform-independent game rules and simulation. Rendering lives in
@@ -53,7 +55,7 @@ export interface GameEvents {
   over(result: GameResult): void;
 }
 
-type SubmitResult = 'correct' | 'wrong' | 'empty' | 'ignored';
+export type SubmitResult = 'correct' | 'wrong' | 'empty' | 'ignored';
 export type State = 'playing' | 'correction' | 'paused' | 'over';
 
 /** Measures the rendered width of a single line of rock text. */
@@ -78,29 +80,9 @@ export interface Meteor {
   fallTime: number;
   revealLeft: number;
   peeked: boolean;
+  /** Wrong answers typed while this was the only rock on screen. */
+  wrongs: number;
   seed: number;
-}
-
-export interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  max: number;
-  size: number;
-  color: string;
-  drag: number;
-}
-
-export interface Floater {
-  kind: 'text' | 'ring';
-  x: number;
-  y: number;
-  life: number;
-  max: number;
-  text?: string;
-  color: string;
 }
 
 export interface Star {
@@ -124,6 +106,10 @@ export const REVEAL_SECONDS = 2.5;
 export const TEXT_SIZE = 17;
 export const LINE_HEIGHT = 22;
 const PAD_X = 16;
+/** Most lines of text a rock shows; longer text ends with an ellipsis. */
+export const MAX_LINES = 5;
+/** Wrong answers on a lone rock before its card counts as missed (one slip is forgiven). */
+const WRONGS_FOR_MISS = 2;
 export const PAD_Y = 11;
 /** Gap between the bottom of the HUD and the top of a newly spawned rock. */
 const SPAWN_GAP = 6;
@@ -166,11 +152,7 @@ export class Engine {
   planet: Planet = { cx: 0, cy: 0, r: 0, top: 0 };
   stars: Star[] = [];
   meteors: Meteor[] = [];
-  particles: Particle[] = [];
-  floaters: Floater[] = [];
-  scars: { x: number; life: number }[] = [];
-  shake = 0;
-  flash = 0;
+  readonly effects = new Effects();
   time = 0;
   state: State = 'playing';
 
@@ -256,11 +238,15 @@ export class Engine {
     }
 
     this.streak = 0;
-    // With a single rock on screen the miss clearly belongs to it.
+    // With a single rock on screen the wrong answer clearly belongs to it. One slip is forgiven;
+    // a second wrong answer marks the card as missed.
     if (this.meteors.length === 1) {
       const only = this.meteors[0];
-      this.picker.miss(only.cardIndex);
-      this.recordMiss(only);
+      only.wrongs++;
+      if (only.wrongs === WRONGS_FOR_MISS) {
+        this.picker.miss(only.cardIndex);
+        this.recordMiss(only);
+      }
     }
     this.emitHud();
     this.events.feedback('wrong');
@@ -381,7 +367,7 @@ export class Engine {
   private makeFace(text: string): Face {
     const [left, right] = this.lane();
     const maxText = Math.max(80, Math.min(280, right - left - PAD_X * 2));
-    const lines = wrapText(this.measure, text, maxText).slice(0, 4);
+    const lines = wrapText(this.measure, text, maxText, MAX_LINES);
     const textW = Math.max(...lines.map((l) => this.measure(l)));
     return { lines, w: Math.max(70, textW + PAD_X * 2), h: lines.length * LINE_HEIGHT + PAD_Y * 2 };
   }
@@ -412,7 +398,7 @@ export class Engine {
     if (this.state === 'paused' || this.state === 'over' || this.w === 0) return;
     this.time += dt;
     // Effects keep animating during correction; rocks and spawning freeze.
-    this.updateEffects(dt);
+    this.effects.update(dt);
     if (this.state !== 'playing') return;
     this.elapsed += dt;
 
@@ -430,31 +416,11 @@ export class Engine {
         m.revealLeft -= dt;
         if (m.revealLeft <= 0) this.setFace(m, m.promptFace);
       }
-      this.emitTrail(m, dt);
+      this.effects.trail(m.x, this.bottom(m) - m.face.h, m.face.w, dt, palette.trail);
     }
 
     const hit = this.meteors.find((m) => m.progress >= 1);
     if (hit) this.impact(hit);
-  }
-
-  private updateEffects(dt: number): void {
-    for (const p of this.particles) {
-      p.life -= dt;
-      p.vx *= 1 - p.drag * dt;
-      p.vy *= 1 - p.drag * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-    }
-    this.particles = this.particles.filter((p) => p.life > 0);
-    for (const f of this.floaters) {
-      f.life -= dt;
-      if (f.kind === 'text') f.y -= 40 * dt;
-    }
-    this.floaters = this.floaters.filter((f) => f.life > 0);
-    for (const s of this.scars) s.life -= dt;
-    this.scars = this.scars.filter((s) => s.life > 0);
-    this.shake = Math.max(0, this.shake - dt * 30);
-    this.flash = Math.max(0, this.flash - dt * 1.8);
   }
 
   // ---------------------------------------------------------------- rules
@@ -495,6 +461,7 @@ export class Engine {
       fallTime: fallSeconds(this.level, answer.length),
       revealLeft: 0,
       peeked: false,
+      wrongs: 0,
       seed: Math.random() * 1000,
     });
   }
@@ -512,17 +479,9 @@ export class Engine {
     const bottom = this.bottom(m);
     const cx = m.x;
     const cy = bottom - m.face.h / 2;
-    this.burst(cx, cy, 34, ['#ffd27a', '#ff9d4d', '#fff3d6', '#8c7a70'], 380);
-    this.floaters.push({ kind: 'ring', x: cx, y: cy, life: 0.5, max: 0.5, color: '#ffd27a' });
-    this.floaters.push({
-      kind: 'text',
-      x: cx,
-      y: bottom - m.face.h - 8,
-      life: 1,
-      max: 1,
-      text: `+${points}`,
-      color: '#ffe3a3',
-    });
+    this.effects.burst(cx, cy, 34, palette.hit, 380);
+    this.effects.ring(cx, cy, 0.5, palette.hitRing);
+    this.effects.text(cx, bottom - m.face.h - 8, `+${points}`, palette.points);
 
     this.levelCount++;
     if (this.levelCount >= PER_LEVEL) {
@@ -542,11 +501,9 @@ export class Engine {
     this.recordMiss(m);
 
     const y = this.surfaceY(m.x);
-    this.burst(m.x, y - 6, 46, ['#ff6b5a', '#ffb36b', '#ffe6c2', '#6d5d55'], 460, -1);
-    this.floaters.push({ kind: 'ring', x: m.x, y, life: 0.7, max: 0.7, color: '#ff6b5a' });
-    this.scars.push({ x: m.x, life: 6 });
-    this.shake = 16;
-    this.flash = 1;
+    this.effects.burst(m.x, y - 6, 46, palette.impact, 460, -1);
+    this.effects.ring(m.x, y, 0.7, palette.impactRing);
+    this.effects.impact(m.x);
 
     this.state = 'correction';
     this.correctionAnswer = m.answer;
@@ -580,47 +537,6 @@ export class Engine {
   private emitHud(): void {
     this.events.hud(this.hud());
   }
-
-  // ---------------------------------------------------------------- effects
-
-  private burst(x: number, y: number, count: number, colors: string[], speed: number, bias = 0): void {
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const v = speed * (0.25 + Math.random() * 0.75);
-      const max = 0.5 + Math.random() * 0.7;
-      this.particles.push({
-        x,
-        y,
-        vx: Math.cos(angle) * v,
-        vy: Math.sin(angle) * v + bias * Math.abs(Math.sin(angle)) * v,
-        life: max,
-        max,
-        size: 1.5 + Math.random() * 3.5,
-        color: colors[i % colors.length],
-        drag: 2.6,
-      });
-    }
-  }
-
-  private emitTrail(m: Meteor, dt: number): void {
-    const expected = 32 * dt;
-    const n = Math.floor(expected) + (Math.random() < expected % 1 ? 1 : 0);
-    const top = this.bottom(m) - m.face.h;
-    for (let i = 0; i < n; i++) {
-      const max = 0.35 + Math.random() * 0.4;
-      this.particles.push({
-        x: m.x + (Math.random() - 0.5) * m.face.w * 0.8,
-        y: top + 4,
-        vx: (Math.random() - 0.5) * 20,
-        vy: -30 - Math.random() * 40,
-        life: max,
-        max,
-        size: 1.5 + Math.random() * 2.5,
-        color: Math.random() < 0.5 ? '#ffb15c' : '#ff7a45',
-        drag: 1.5,
-      });
-    }
-  }
 }
 
 // ------------------------------------------------------------------ helpers
@@ -629,24 +545,86 @@ export function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
-function wrapText(measure: MeasureText, text: string, maxWidth: number): string[] {
-  const words = text.split(' ');
+/**
+ * Viramas that link conjuncts in Unicode's grapheme rules (Devanagari, Bengali,
+ * Gujarati, Oriya, Telugu, Malayalam): a following letter joins the cluster.
+ */
+const LINKING_VIRAMA = /[\u094d\u09cd\u0acd\u0b4d\u0c4d\u0d4d]/u;
+
+const graphemes =
+  typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+
+/**
+ * Splits text into units that are safe to break between (grapheme clusters),
+ * so a Thai vowel, a Hindi vowel sign, an emoji skin tone or half a flag never
+ * starts a line on its own.
+ */
+function clusters(text: string): string[] {
+  return graphemes ? Array.from(graphemes.segment(text), (s) => s.segment) : fallbackClusters(text);
+}
+
+/** Approximate grapheme clusters, for engines without Intl.Segmenter. Exported for tests. */
+export function fallbackClusters(text: string): string[] {
+  // Fallback where Intl.Segmenter is missing (Hermes): attach marks, joiners, variation
+  // selectors, skin tones, the second half of a flag, Thai/Lao SARA AM, and a letter after a
+  // linking virama (a conjunct) to the character before them.
+  const out: string[] = [];
+  let flagHalf = false;
+  let afterZwj = false;
+  let afterVirama = false;
+  for (const ch of text) {
+    const regional = /\p{Regional_Indicator}/u.test(ch);
+    const attach =
+      afterZwj ||
+      (afterVirama && /\p{L}/u.test(ch)) ||
+      /[\p{M}\u200d\ufe0f\p{Emoji_Modifier}\u0e33\u0eb3]/u.test(ch) ||
+      (regional && flagHalf);
+    if (out.length > 0 && attach) out[out.length - 1] += ch;
+    else out.push(ch);
+    afterZwj = ch === '\u200d';
+    afterVirama = LINKING_VIRAMA.test(ch);
+    flagHalf = regional && !flagHalf;
+  }
+  return out;
+}
+
+/**
+ * Breaks text into lines no wider than maxWidth. Words wrap at spaces; a word
+ * (or unspaced text such as Chinese or Japanese) that is wider than a line is
+ * broken between characters. Past maxLines the last line ends with "…".
+ */
+export function wrapText(measure: MeasureText, text: string, maxWidth: number, maxLines: number): string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of words) {
+  for (const word of text.split(' ').filter(Boolean)) {
     const candidate = line ? `${line} ${word}` : word;
-    if (measure(candidate) <= maxWidth || !line) {
+    if (measure(candidate) <= maxWidth) {
       line = candidate;
-    } else {
-      lines.push(line);
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    if (measure(word) <= maxWidth) {
       line = word;
+      continue;
+    }
+    for (const ch of clusters(word)) {
+      if (!line || measure(line + ch) <= maxWidth) line += ch;
+      else {
+        lines.push(line);
+        line = ch;
+      }
     }
   }
   if (line) lines.push(line);
-  return lines.map((l) => {
-    if (measure(l) <= maxWidth) return l;
-    let cut = l;
-    while (cut.length > 1 && measure(`${cut}…`) > maxWidth) cut = cut.slice(0, -1);
-    return `${cut}…`;
-  });
+  if (lines.length === 0) return [''];
+  if (lines.length <= maxLines) return lines;
+
+  const kept = lines.slice(0, maxLines);
+  let last = clusters(kept[maxLines - 1]);
+  while (last.length > 1 && measure(`${last.join('').trimEnd()}…`) > maxWidth) last = last.slice(0, -1);
+  kept[maxLines - 1] = `${last.join('').trimEnd()}…`;
+  return kept;
 }

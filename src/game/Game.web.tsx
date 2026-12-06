@@ -1,7 +1,5 @@
 import { WithSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-
-import { colors } from '../ui/theme';
+import { Loading } from '../ui/Loading';
 import type { GameProps } from './types';
 
 /**
@@ -15,15 +13,7 @@ export default function Game(props: GameProps) {
       opts={{ locateFile: (file: string) => `/${file}` }}
       getComponent={() => import('./GameView')}
       componentProps={props}
-      fallback={
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.accent} size="large" />
-        </View>
-      }
+      fallback={<Loading />}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-});

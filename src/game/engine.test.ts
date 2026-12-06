@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { Engine, laneWidth, type GameEvents } from './engine';
+import { Engine, fallbackClusters, laneWidth, MAX_LINES, wrapText, type GameEvents } from './engine';
 
 const cards = [
   { front: 'hola', back: 'hello' },
@@ -122,5 +122,113 @@ describe('Engine', () => {
     }
     expect(engine.state).toBe('over');
     expect(events.over).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Engine answers', () => {
+  it('forgives one wrong answer on a lone rock, then marks its card as missed', () => {
+    const { engine, events } = setup();
+    step(engine, 1);
+    const m = engine.meteors[0];
+    expect(engine.submit('zzz')).toBe('wrong');
+    engine.submit(m.answer);
+    engine.quit();
+    expect(vi.mocked(events.over).mock.calls[0][0].missed).toHaveLength(0);
+
+    const second = setup();
+    step(second.engine, 1);
+    const n = second.engine.meteors[0];
+    second.engine.submit('zzz');
+    second.engine.submit('zzz');
+    second.engine.submit(n.answer);
+    second.engine.quit();
+    const missed = vi.mocked(second.events.over).mock.calls[0][0].missed;
+    expect(missed.map((x) => x.answer)).toEqual([n.answer]);
+  });
+});
+
+describe('Engine geometry', () => {
+  it('keeps the planet surface above the answer box and below the HUD', () => {
+    const { engine } = setup();
+    engine.resize(400, 800, 700, 80);
+    expect(engine.planet.top).toBeLessThanOrEqual(700 - 12);
+    expect(engine.planet.top).toBeGreaterThan(80);
+    expect(engine.surfaceY(200)).toBeCloseTo(engine.planet.top, 5);
+    expect(engine.surfaceY(0)).toBeGreaterThan(engine.surfaceY(200));
+  });
+
+  it('re-wraps rocks and keeps them inside the lane when the width changes', () => {
+    const { engine } = setup();
+    step(engine, 1);
+    const m = engine.meteors[0];
+    engine.resize(1200, 800);
+    const lane = laneWidth(1200);
+    expect(m.x - m.face.w / 2).toBeGreaterThanOrEqual((1200 - lane) / 2 - 0.01);
+    expect(m.x + m.face.w / 2).toBeLessThanOrEqual((1200 + lane) / 2 + 0.01);
+  });
+
+  it('ignores zero-sized layouts', () => {
+    const { engine } = setup();
+    engine.resize(0, 0);
+    expect(engine.w).toBe(400);
+  });
+});
+
+describe('wrapText', () => {
+  const measure = (s: string) => [...s].length * 10;
+
+  it('wraps words at spaces', () => {
+    expect(wrapText(measure, 'the quick brown fox', 100, 5)).toEqual(['the quick', 'brown fox']);
+  });
+
+  it('breaks text without spaces (Chinese, Japanese) between characters', () => {
+    const lines = wrapText(measure, 'わたしはがくせいです', 40, 5);
+    expect(lines).toEqual(['わたしは', 'がくせい', 'です']);
+  });
+
+  it('never starts a line with a combining mark (Thai, Hindi)', () => {
+    const lines = wrapText(measure, 'สวัสดีครับ', 30, 10);
+    for (const l of lines) expect(/^\p{M}/u.test(l)).toBe(false);
+    expect(lines.join('')).toBe('สวัสดีครับ');
+    // Trimming for the ellipsis removes whole clusters: न + मस्ते keeps its marks attached.
+    const [cut] = wrapText(measure, 'नमस्ते दुनिया नमस्ते', 40, 1);
+    expect(cut.endsWith('…')).toBe(true);
+    expect(/\p{M}…$/u.test(cut) || !/[\u094d]…$/u.test(cut)).toBe(true);
+    expect('नमस्ते दुनिया नमस्ते'.startsWith(cut.slice(0, -1))).toBe(true);
+  });
+
+  it('keeps emoji with skin tones and flags whole', () => {
+    const lines = wrapText(measure, '👍🏽👍🏽👍🏽🇯🇵🇰🇷', 30, 10);
+    expect(lines.join('')).toBe('👍🏽👍🏽👍🏽🇯🇵🇰🇷');
+    for (const l of lines) {
+      expect(/^\p{Emoji_Modifier}/u.test(l)).toBe(false);
+      expect([...l].filter((c) => /\p{Regional_Indicator}/u.test(c)).length % 2).toBe(0);
+    }
+  });
+
+  it('has a fallback (for Hermes) that keeps clusters whole too', () => {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    for (const text of ['สวัสดีครับ', 'น้ำ', 'नमस्ते क्षत्रिय', 'க்ஷத்திரியர்', 'क्.', '👍🏽🇯🇵👨‍👩‍👧', 'héllo']) {
+      expect(fallbackClusters(text)).toEqual(Array.from(seg.segment(text), (s) => s.segment));
+    }
+  });
+
+  it('breaks a single word that is wider than a line', () => {
+    expect(wrapText(measure, 'supercalifragilistic', 100, 5)).toEqual(['supercalif', 'ragilistic']);
+  });
+
+  it('ends with an ellipsis past the line limit, staying within the width', () => {
+    const lines = wrapText(measure, 'aa bb cc dd ee ff gg', 20, 3);
+    expect(lines).toHaveLength(3);
+    expect(lines[2].endsWith('…')).toBe(true);
+    for (const l of lines) expect(measure(l)).toBeLessThanOrEqual(20);
+  });
+
+  it('caps a rock at MAX_LINES lines', () => {
+    expect(wrapText(measure, 'x '.repeat(200), 50, MAX_LINES)).toHaveLength(MAX_LINES);
+  });
+
+  it('handles empty text', () => {
+    expect(wrapText(measure, '', 100, 3)).toEqual(['']);
   });
 });

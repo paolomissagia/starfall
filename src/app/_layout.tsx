@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { useDropGuard } from '../files/useFileDrop';
 import { loadDecks, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { ToastHost } from '../ui/toast';
@@ -25,6 +26,7 @@ export default function RootLayout() {
     SpaceGrotesk_700Bold,
   });
   const decksLoaded = useStore((s) => s.loaded);
+  useDropGuard();
   const ready = (fontsLoaded || !!fontError) && decksLoaded;
 
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { Card } from '../../core/parser';
 import Game from '../../game/Game';
 import type { GameResult } from '../../game/engine';
-import { finishRun, getState, useStore } from '../../state/store';
+import { findDeck, finishRun, getState, useStore } from '../../state/store';
 
 /**
  * /play/:id            full deck
@@ -13,7 +13,7 @@ import { finishRun, getState, useStore } from '../../state/store';
  */
 export default function Play() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
-  const deck = useStore((s) => s.decks.find((d) => d.id === id));
+  const deck = useStore((s) => findDeck(s, id));
 
   // Decide the card set once per visit; later store updates (e.g. a new best) mustn't restart the run.
   const run = useMemo(() => {

@@ -5,10 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T } from './kit';
 import { colors } from './theme';
 
-let show: ((message: string) => void) | null = null;
+const SHOW_MS = 3200;
+
+// Messages are shown one after another, so two at once (say, two warnings at launch) are both
+// read. At most one waits behind the one on screen: a newer message replaces it, so feedback is
+// never more than one message late. Messages sent before the host mounts (a screen's effect at
+// launch runs before the host's own effect) wait too.
+const queue: string[] = [];
+let wake: (() => void) | null = null;
 
 export function toast(message: string): void {
-  show?.(message);
+  if (queue.includes(message)) return;
+  if (queue.length >= 2) queue.splice(1);
+  queue.push(message);
+  wake?.();
 }
 
 /** Mount once at the root. */
@@ -17,13 +27,23 @@ export function ToastHost() {
   const insets = useSafeAreaInsets();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    show = (m) => {
+    const next = () => {
+      timer = undefined;
+      const m = queue[0] ?? null;
       setMessage(m);
-      clearTimeout(timer);
-      timer = setTimeout(() => setMessage(null), 3200);
+      if (m !== null) {
+        timer = setTimeout(() => {
+          queue.shift();
+          next();
+        }, SHOW_MS);
+      }
     };
+    wake = () => {
+      if (timer === undefined) next();
+    };
+    next();
     return () => {
-      show = null;
+      wake = null;
       clearTimeout(timer);
     };
   }, []);

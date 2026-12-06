@@ -50,6 +50,21 @@ describe('parseDeck', () => {
     expect(result.skipped).toBe(2);
   });
 
+  it('skips leading comment lines, with or without a space after "#"', () => {
+    const result = parseDeck('# Spanish, week 1\n#Spanish verbs, set 2\n#note: x\nhola,hello');
+    expect(result.cards).toEqual([{ front: 'hola', back: 'hello' }]);
+    expect(result.skipped).toBe(0);
+  });
+
+  it('keeps cards starting with "#" after the first card', () => {
+    expect(parseDeck('lenguaje,language\nC#,C sharp\n#hashtag,etiqueta').cards).toHaveLength(3);
+  });
+
+  it('reads Anki headers it does not use without treating them as cards', () => {
+    const { cards } = parseDeck('#separator:tab\n#notetype:Basic\n#columns:Front\tBack\nhola\thello');
+    expect(cards).toEqual([{ front: 'hola', back: 'hello' }]);
+  });
+
   it('strips a BOM and Windows line endings', () => {
     expect(parseDeck('﻿a\tb\r\nc\td\r\n').cards).toEqual([
       { front: 'a', back: 'b' },

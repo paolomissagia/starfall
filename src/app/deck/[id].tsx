@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { deleteDeck, updateDeck, useStore } from '../../state/store';
-import type { AnswerWith, DeckSettings } from '../../state/types';
+import type { AnswerWith, Deck, DeckSettings } from '../../state/types';
 import { confirm } from '../../ui/confirm';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
@@ -10,14 +11,20 @@ import { colors } from '../../ui/theme';
 
 export default function DeckSetup() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const deck = useStore((s) => s.decks.find((d) => d.id === id));
+  const stored = useStore((s) => s.decks.find((d) => d.id === id));
+  // After a delete the screen keeps showing the deck while it slides away, instead of going blank
+  // or redirecting home a second time.
+  const [deleted, setDeleted] = useState<Deck | null>(null);
+  const deck = stored ?? deleted;
   if (!deck) return <Redirect href="/" />;
 
   const s = deck.settings;
   const change = (patch: Partial<DeckSettings>) => updateDeck(deck.id, { settings: { ...s, ...patch } });
   const remove = async () => {
     if (!(await confirm(`Delete “${deck.name}”?`, "This can't be undone.", 'Delete'))) return;
-    router.replace('/');
+    // Pop back to the existing home screen rather than stacking a second one on top.
+    setDeleted(deck);
+    router.dismissTo('/');
     deleteDeck(deck.id);
   };
 

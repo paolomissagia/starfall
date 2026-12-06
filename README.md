@@ -22,12 +22,14 @@ To try it on an Android phone during development, install **Expo Go** from the P
 
 Starfall isn't on Google Play. Android APKs are attached to GitHub Releases, and JavaScript changes reach installed apps over the air.
 
-- **JavaScript-only fixes:** ship over the air with `npm run ota`. It passes `--platform android --channel production --environment production`, so orphan iOS bundles are never published (0 GitHub minutes, 0 EAS cloud builds). Use `npm run ota -- --channel preview` for preview APKs.
-- **Native or milestone APKs:** bump `expo.version` in `app.json`, commit, tag and push `v<version>`, then run `npm run android:release` on your machine. It builds a signed `arm64-v8a` production APK locally with `eas build --local` (0 GitHub minutes, 0 EAS cloud builds), saves it to `~/Builds/starfall/`, and attaches it to the `v<version>` GitHub Release (creating the release if needed).
+- **JavaScript-only fixes:** ship over the air with `npm run ota`. It passes `--platform android --channel production --environment production`, so orphan iOS bundles are never published (0 GitHub minutes, 0 EAS cloud builds). Use `npm run ota -- --channel preview` for preview APKs. It refuses to publish uncommitted changes and runs typecheck, tests and lint first (`--allow-dirty` and `--skip-checks` override this in an emergency).
+- **Native or milestone APKs:** bump `expo.version` in `app.json`, commit, tag and push `v<version>`, then run `npm run android:release` on your machine. It checks that you're on the tagged commit with a clean tree, then builds a signed `arm64-v8a` production APK locally with `eas build --local` (0 GitHub minutes, 0 EAS cloud builds), saves it to `~/Builds/starfall/`, and attaches it to the `v<version>` GitHub Release (creating the release if needed).
 
 Installed apps download updates in the background on launch. Players can also tap **Check for updates** at the bottom of the home screen, which downloads a waiting update and restarts the app on it.
 
 The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK.
+
+**APKs from before per-deck storage (v0.1.0) have only the old storage code built in.** If one of them falls back to its built-in code (a rollback to embedded, or an update that crashes on launch), it still shows decks from the old value, but without changes made since the migration. Decks it adds are copied over when the update applies again; its changes to decks that were already copied are not. Ship a new APK after the per-deck storage update so the built-in code knows the new storage.
 
 Never automate cloud `eas build`: the Free EAS plan allows 15 Android cloud builds a month. Always pass `--platform android` on `eas update`.
 
@@ -48,21 +50,26 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 Import a deck from the home screen. On Android you choose a file; on the web you drop or choose one.
 
 - **Anki**: File → Export → *Notes in Plain Text (.txt)*. Starfall reads Anki's `#separator`, `#html`, `#deck column`, `#notetype column`, `#tags column` and `#guid column` headers, strips HTML, media and cloze markup, and takes the deck name from the file.
-- **CSV / TSV / semicolon / pipe**: one card per line, with the separator detected automatically. Quoted fields are supported.
+- **CSV / TSV / semicolon / pipe**: one card per line, with the separator detected automatically. Quoted fields are supported. Lines at the top that start with `#` are read as Anki headers or comments, so a card starting with `#` can't be the first line.
 
 The first remaining column is the front and the second is the back. You can swap them on the preview screen. `public/samples/anki-spanish-space.txt` is an example Anki export.
 
-Decks, settings and best scores are saved on the device: AsyncStorage on Android, localStorage on the web.
+Decks, settings and best scores are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
 
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
 - Type an answer and press Enter. It destroys the matching rock; if several match, the lowest one goes.
+- With a single rock on screen, one wrong answer is forgiven; a second one puts the card on your review list.
 - If a rock hits the planet, you lose a shield and must retype the correct answer before play continues.
 - Missed cards come back soon and appear more often for the rest of the run.
 - Every 8 correct answers is a new level: rocks fall faster and more are on screen at once. Every third level gives back a shield.
 - Stuck? Tap or click a falling rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card goes on your review list.
 - Forgiving answers (on by default) ignores case, accents and punctuation, accepts any of several answers separated by `,` `;` or ` / `, treats `(parenthesised)` words as optional, and allows one typo on answers of 6 or more characters.
+  - Accents are ignored on Latin and Greek letters, vowel points in Hebrew and Arabic, and stress marks on Cyrillic vowels (ё counts as е). Distinct letters stay distinct: й is not и. Marks that change the letter elsewhere are kept: Japanese が is not か, and Hindi vowel signs count.
+  - A comma between digits is part of a number: `1,000` doesn't accept `1`.
+  - The typo allowance never changes a Chinese, Japanese or Korean character, since one character is a different word. Latin text in a mixed answer keeps it.
+- Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
 ## Code
@@ -72,10 +79,13 @@ Decks, settings and best scores are saved on the device: AsyncStorage on Android
 | `src/app/` | Screens (Expo Router): home, import preview, deck setup, play, results |
 | `src/core/` | Deck parser, answer checking, card picker. Plain TypeScript |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
+| `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
+| `src/game/palette.ts` | Colours used inside the game canvas |
 | `src/game/renderer.ts` | Draws each frame with Skia |
-| `src/game/GameView.tsx` | Game screen: canvas, game loop, HUD, answer box, input handling |
+| `src/game/GameView.tsx` | Game screen: canvas, game loop, layout measuring, pause handling |
+| `src/game/Hud.tsx`, `AnswerBox.tsx`, `Overlays.tsx` | HUD, answer field (owns the typed text), level banner, impact and pause cards |
 | `src/game/Game.web.tsx` | Web only: loads Skia's WebAssembly runtime before the game |
-| `src/state/` | Decks store and persistence |
+| `src/state/` | Decks store (`store.ts`), record format and validation (`persistence.ts`), per-platform storage (`deckStorage.ts` / `.web.ts`) |
 | `src/files/` | Picking and reading deck files (native and web versions) |
 | `src/ui/` | Shared UI components and theme |
 

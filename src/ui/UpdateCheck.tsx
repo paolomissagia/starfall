@@ -34,7 +34,13 @@ export function UpdateCheck() {
         return;
       }
       setStatus('downloading');
-      await Updates.fetchUpdateAsync();
+      const fetched = await Updates.fetchUpdateAsync();
+      // A roll back to the built-in version isn't "new" but still needs a restart to apply.
+      if (!fetched.isNew && !fetched.isRollBackToEmbedded) {
+        toast("You're on the latest version.");
+        setStatus('idle');
+        return;
+      }
       // Restarts the app on the new version.
       await Updates.reloadAsync();
     } catch (e) {

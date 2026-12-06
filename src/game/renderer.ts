@@ -16,8 +16,8 @@ import {
   type SkShader,
 } from '@shopify/react-native-skia';
 
-import { colors } from '../ui/theme';
 import { clamp, LINE_HEIGHT, PAD_Y, REVEAL_SECONDS, type Engine, type Meteor } from './engine';
+import { palette } from './palette';
 
 /**
  * Draws the engine state into an SkPicture each frame.
@@ -101,8 +101,9 @@ export class Renderer {
     canvas.drawRect(Skia.XYWHRect(0, 0, w, h), this.shaded);
 
     canvas.save();
-    if (engine.shake > 0) {
-      canvas.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake);
+    const { shake, flash } = engine.effects;
+    if (shake > 0) {
+      canvas.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
     this.drawStars(canvas, engine);
     this.drawPlanet(canvas, engine);
@@ -111,9 +112,9 @@ export class Renderer {
     this.drawFloaters(canvas, engine);
     canvas.restore();
 
-    if (engine.flash > 0) {
-      this.fill.setColor(color('#ff463c'));
-      this.fill.setAlphaf(engine.flash * 0.28);
+    if (flash > 0) {
+      this.fill.setColor(color(palette.impactFlash));
+      this.fill.setAlphaf(flash * 0.28);
       canvas.drawRect(Skia.XYWHRect(0, 0, w, h), this.fill);
     }
 
@@ -146,28 +147,35 @@ export class Renderer {
 
   private ensureSized(engine: Engine): void {
     const { w, h, planet } = engine;
-    const key = `${w}x${h}`;
+    // The planet moves when the answer box is measured (it sits just above it), which can happen
+    // without the canvas changing size, so its geometry is part of the key.
+    const key = `${w}x${h}@${planet.cx},${planet.cy},${planet.r},${planet.top}`;
     if (key === this.sizedFor) return;
     this.sizedFor = key;
     this.disposeSized();
     this.bg = Skia.Shader.MakeLinearGradient(
       Skia.Point(0, 0),
       Skia.Point(0, h),
-      [color(colors.bg), color('#0d0f2b'), color('#241a45')],
+      [color(palette.skyTop), color(palette.skyMid), color(palette.skyBottom)],
       [0, 0.55, 1],
       TileMode.Clamp,
     );
     this.atmosphere = Skia.Shader.MakeRadialGradient(
       Skia.Point(planet.cx, planet.cy),
       planet.r + 70,
-      [color('rgba(90,220,255,0.45)'), color('rgba(90,220,255,0.45)'), color('rgba(90,160,255,0.18)'), color('rgba(90,160,255,0)')],
+      [
+        color(palette.atmosphereInner),
+        color(palette.atmosphereInner),
+        color(palette.atmosphereEdge),
+        color(palette.atmosphereOuter),
+      ],
       [0, (planet.r - 10) / (planet.r + 70), (planet.r + 10) / (planet.r + 70), 1],
       TileMode.Clamp,
     );
     this.surface = Skia.Shader.MakeLinearGradient(
       Skia.Point(0, planet.top),
       Skia.Point(0, h),
-      [color('#2fb3a3'), color('#1d6f7a'), color('#123049')],
+      [color(palette.surfaceTop), color(palette.surfaceMid), color(palette.surfaceBottom)],
       [0, 0.35, 1],
       TileMode.Clamp,
     );
@@ -196,14 +204,14 @@ export class Renderer {
     const flameShader = Skia.Shader.MakeLinearGradient(
       Skia.Point(0, -len),
       Skia.Point(0, h * 0.5),
-      [color('rgba(255,120,60,0)'), color('rgba(255,150,80,0.55)')],
+      [color(palette.flameTip), color(palette.flameBase)],
       null,
       TileMode.Clamp,
     );
     const body = Skia.Shader.MakeLinearGradient(
       Skia.Point(0, 0),
       Skia.Point(0, h),
-      [color('#776459'), color('#3b2f2b')],
+      [color(palette.rockTop), color(palette.rockBottom)],
       null,
       TileMode.Clamp,
     );
@@ -225,7 +233,7 @@ export class Renderer {
 
   private drawStars(canvas: SkCanvas, engine: Engine): void {
     const { h, time } = engine;
-    this.fill.setColor(color('#dce4ff'));
+    this.fill.setColor(color(palette.star));
     for (const s of engine.stars) {
       const y = (s.y + ((time * (4 + s.depth * 10)) % h)) % h;
       const twinkle = 0.5 + 0.5 * Math.sin(time * (0.8 + s.depth * 2) + s.phase);
@@ -247,7 +255,7 @@ export class Renderer {
     canvas.save();
     canvas.clipRRect(Skia.RRectXY(Skia.XYWHRect(cx - r, cy - r, r * 2, r * 2), r, r), ClipOp.Intersect, true);
     // Subtle continents.
-    this.fill.setColor(color('#a0e6aa'));
+    this.fill.setColor(color(palette.continent));
     this.fill.setAlphaf(0.16);
     for (let i = 0; i < 7; i++) {
       const x = ((i * 197 + 60) % (engine.w + 200)) - 100;
@@ -257,27 +265,27 @@ export class Renderer {
       canvas.drawOval(Skia.XYWHRect(x - rx, y - ry, rx * 2, ry * 2), this.fill);
     }
     // Impact scars: soft glowing ovals.
-    for (const s of engine.scars) {
+    for (const s of engine.effects.scars) {
       const y = engine.surfaceY(s.x) + 4;
       const a = Math.min(1, s.life / 2);
       this.glow.setMaskFilter(this.blur(10));
-      this.glow.setColor(color('#8c3228'));
+      this.glow.setColor(color(palette.scarOuter));
       this.glow.setAlphaf(0.6 * a);
       canvas.drawOval(Skia.XYWHRect(s.x - 46, y - 18, 92, 36), this.glow);
-      this.glow.setColor(color('#ff8c50'));
+      this.glow.setColor(color(palette.scarInner));
       this.glow.setAlphaf(0.85 * a);
       canvas.drawOval(Skia.XYWHRect(s.x - 20, y - 8, 40, 16), this.glow);
     }
     canvas.restore();
 
-    this.stroke.setColor(color('#aaf5ff'));
+    this.stroke.setColor(color(palette.horizon));
     this.stroke.setAlphaf(0.7);
     this.stroke.setStrokeWidth(2);
     canvas.drawCircle(cx, cy, r, this.stroke);
   }
 
   private drawParticles(canvas: SkCanvas, engine: Engine): void {
-    for (const p of engine.particles) {
+    for (const p of engine.effects.particles) {
       const t = p.life / p.max;
       this.additive.setColor(color(p.color));
       this.additive.setAlphaf(t);
@@ -290,7 +298,7 @@ export class Renderer {
     const res = this.meteorResources(engine, m);
     const danger = clamp(m.progress, 0, 1);
     const revealed = m.revealLeft > 0;
-    const rim = revealed ? [79, 214, 196] : mix([255, 178, 92], [255, 72, 60], danger);
+    const rim = revealed ? palette.rimRevealed : mix(palette.rimCalm, palette.rimDanger, danger);
     const rimColor = `rgb(${rim[0]},${rim[1]},${rim[2]})`;
     const radius = Math.min(16, h / 2);
     const left = m.x - w / 2;
@@ -323,7 +331,7 @@ export class Renderer {
     // Craters.
     canvas.save();
     canvas.clipRRect(rrect, ClipOp.Intersect, true);
-    this.fill.setColor(color('#191210'));
+    this.fill.setColor(color(palette.crater));
     this.fill.setAlphaf(0.35);
     const rand = seeded(m.seed);
     const craters = 3 + Math.floor(w / 60);
@@ -343,10 +351,10 @@ export class Renderer {
 
     if (revealed) {
       const t = clamp(m.revealLeft / REVEAL_SECONDS, 0, 1);
-      this.fill.setColor(color(colors.teal));
+      this.fill.setColor(color(palette.revealBar));
       this.fill.setAlphaf(0.85);
       canvas.drawRect(Skia.XYWHRect(radius, h - 4, (w - radius * 2) * t, 2), this.fill);
-      this.fill.setColor(color('#9ff0e4'));
+      this.fill.setColor(color(palette.revealLabel));
       this.fill.setAlphaf(1);
       this.centerText(canvas, 'ANSWER', w / 2, -5, this.fonts.small, this.fill);
     }
@@ -355,10 +363,10 @@ export class Renderer {
     lines.forEach((line, i) => {
       const y = PAD_Y + LINE_HEIGHT * i + this.baselineOffset;
       this.glow.setMaskFilter(this.blur(2));
-      this.glow.setColor(color('#000000'));
+      this.glow.setColor(color(palette.textShadow));
       this.glow.setAlphaf(0.6);
       this.centerText(canvas, line, w / 2, y + 1, this.fonts.text, this.glow);
-      this.fill.setColor(color(revealed ? '#d9fff8' : '#fff8ef'));
+      this.fill.setColor(color(revealed ? palette.textRevealed : palette.text));
       this.fill.setAlphaf(1);
       this.centerText(canvas, line, w / 2, y, this.fonts.text, this.fill);
     });
@@ -367,7 +375,7 @@ export class Renderer {
   }
 
   private drawFloaters(canvas: SkCanvas, engine: Engine): void {
-    for (const f of engine.floaters) {
+    for (const f of engine.effects.floaters) {
       const t = f.life / f.max;
       const alpha = Math.min(1, t * 1.5);
       if (f.kind === 'ring') {
@@ -388,7 +396,7 @@ export class Renderer {
   }
 }
 
-function mix(a: number[], b: number[], t: number): number[] {
+function mix(a: readonly number[], b: readonly number[], t: number): number[] {
   return a.map((v, i) => Math.round(v + (b[i] - v) * t));
 }
 

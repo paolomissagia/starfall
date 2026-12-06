@@ -20,6 +20,21 @@ const SEPARATOR_NAMES: Record<string, string> = {
   colon: ':',
 };
 
+/** Header keys Anki writes in plain-text exports (lower case). */
+const ANKI_HEADERS = new Set([
+  'separator',
+  'html',
+  'deck',
+  'notetype',
+  'tags',
+  'columns',
+  'deck column',
+  'notetype column',
+  'tags column',
+  'guid column',
+  'if matches',
+]);
+
 const CANDIDATE_SEPARATORS = ['\t', ';', '|', ','];
 
 /**
@@ -42,37 +57,37 @@ export function parseDeck(input: string): ParseResult {
   const ignoredColumns = new Set<number>();
 
   let i = 0;
-  while (i < lines.length && lines[i].startsWith('#')) {
+  // Every line at the top starting with "#" is a header or a comment, as Anki and many CSV tools
+  // write them. (So a card starting with "#" can't be the very first line of a file.)
+  for (; i < lines.length && lines[i].startsWith('#'); i++) {
     const match = /^#([a-z ]+):(.*)$/i.exec(lines[i]);
-    if (match) {
-      const key = match[1].trim().toLowerCase();
-      const raw = match[2];
-      const value = raw.trim();
-      const column = Number.parseInt(value, 10) - 1;
-      switch (key) {
-        case 'separator':
-          separator = SEPARATOR_NAMES[value.toLowerCase()] ?? (raw.length > 0 ? raw[0] : undefined);
-          break;
-        case 'html':
-          html = value.toLowerCase() === 'true';
-          break;
-        case 'deck':
-          headerDeckName = value || undefined;
-          break;
-        case 'deck column':
-          if (column >= 0) {
-            deckColumn = column;
-            ignoredColumns.add(column);
-          }
-          break;
-        case 'notetype column':
-        case 'tags column':
-        case 'guid column':
-          if (column >= 0) ignoredColumns.add(column);
-          break;
-      }
+    const key = match?.[1].trim().toLowerCase();
+    if (!match || !key || !ANKI_HEADERS.has(key)) continue;
+    const raw = match[2];
+    const value = raw.trim();
+    const column = Number.parseInt(value, 10) - 1;
+    switch (key) {
+      case 'separator':
+        separator = SEPARATOR_NAMES[value.toLowerCase()] ?? (raw.length > 0 ? raw[0] : undefined);
+        break;
+      case 'html':
+        html = value.toLowerCase() === 'true';
+        break;
+      case 'deck':
+        headerDeckName = value || undefined;
+        break;
+      case 'deck column':
+        if (column >= 0) {
+          deckColumn = column;
+          ignoredColumns.add(column);
+        }
+        break;
+      case 'notetype column':
+      case 'tags column':
+      case 'guid column':
+        if (column >= 0) ignoredColumns.add(column);
+        break;
     }
-    i++;
   }
 
   const body = lines.slice(i).join('\n');
