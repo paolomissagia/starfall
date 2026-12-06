@@ -268,20 +268,23 @@ describe('store persistence', () => {
     expect(s.getState().lastRun?.newBest).toBe(true);
   });
 
-  it('plays the sample without saving it, and saves a copy only when asked', async () => {
+  it('plays a sample without saving it, and saves a copy only when asked', async () => {
     const s = await freshStore();
     await s.loadDecks();
-    const sample = s.getState().sample;
+    const sample = s.getState().samples[0];
+    s.updateDeck(sample.id, { settings: { ...sample.settings, startLevel: 3 } });
     const result = { score: 300, level: 1, correct: 1, attempts: 1, bestStreak: 1, durationSec: 5, missed: [] };
     s.finishRun({ deckId: sample.id, practice: false, cards: sample.cards, result });
     await s.flushWrites();
-    expect(s.getState().sample.best).toBe(300);
+    expect(s.findDeck(s.getState(), sample.id)?.best).toBe(300);
     expect(s.getState().decks).toHaveLength(0);
     expect(records.size).toBe(0);
 
-    const saved = s.saveSample();
+    const saved = s.saveSample(sample.id)!;
     await s.flushWrites();
-    expect(saved.id).not.toBe(s.SAMPLE_ID);
+    expect(saved.id).not.toBe(sample.id);
+    expect(saved.best).toBe(300);
+    expect(saved.settings.startLevel).toBe(3);
     expect(ids(s)).toEqual([saved.id]);
     expect(records.has(saved.id)).toBe(true);
   });

@@ -1,7 +1,8 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { findDeck, SAMPLE_ID, saveSample, useStore } from '../state/store';
+import { isSampleId } from '../core/sample';
+import { findDeck, saveSample, useStore } from '../state/store';
 import { Button, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
@@ -12,7 +13,7 @@ export default function Results() {
   if (!run || !deck) return <Redirect href="/" />;
 
   const { result } = run;
-  const isSample = deck.id === SAMPLE_ID;
+  const isSample = isSampleId(deck.id);
   const accuracy = result.attempts ? `${Math.round((result.correct / result.attempts) * 100)}%` : '—';
   const time = `${Math.floor(result.durationSec / 60)}:${String(result.durationSec % 60).padStart(2, '0')}`;
   const subtitle = run.practice
@@ -73,7 +74,13 @@ export default function Results() {
           <Button variant="ghost" label="← Decks" onPress={() => router.dismissTo('/')} />
           <View style={{ flex: 1 }} />
           {isSample && (
-            <Button label="Save deck" onPress={() => router.replace(`/deck/${saveSample().id}`)} />
+            <Button
+              label="Save deck"
+              onPress={() => {
+                const saved = saveSample(deck.id);
+                if (saved) router.replace(`/deck/${saved.id}`);
+              }}
+            />
           )}
           {result.missed.length > 0 && (
             <Button

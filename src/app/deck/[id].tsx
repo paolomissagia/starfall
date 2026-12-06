@@ -2,7 +2,8 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { deleteDeck, updateDeck, useStore } from '../../state/store';
+import { isSampleId } from '../../core/sample';
+import { deleteDeck, findDeck, saveSample, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck, DeckSettings } from '../../state/types';
 import { confirm } from '../../ui/confirm';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
@@ -11,15 +12,20 @@ import { colors } from '../../ui/theme';
 
 export default function DeckSetup() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const stored = useStore((s) => s.decks.find((d) => d.id === id));
+  const stored = useStore((s) => findDeck(s, id));
   // After a delete the screen keeps showing the deck while it slides away, instead of going blank
   // or redirecting home a second time.
   const [deleted, setDeleted] = useState<Deck | null>(null);
   const deck = stored ?? deleted;
   if (!deck) return <Redirect href="/" />;
 
+  const sample = isSampleId(deck.id);
   const s = deck.settings;
   const change = (patch: Partial<DeckSettings>) => updateDeck(deck.id, { settings: { ...s, ...patch } });
+  const save = () => {
+    const saved = saveSample(deck.id);
+    if (saved) router.replace(`/deck/${saved.id}`);
+  };
   const remove = async () => {
     if (!(await confirm(`Delete “${deck.name}”?`, "This can't be undone.", 'Delete'))) return;
     // Pop back to the existing home screen rather than stacking a second one on top.
@@ -36,6 +42,7 @@ export default function DeckSetup() {
           {deck.name}
         </T>
         <Muted>
+          {sample ? 'Sample · ' : ''}
           {deck.cards.length} cards{deck.best ? ` · best score ${deck.best.toLocaleString()}` : ''}
         </Muted>
 
@@ -83,7 +90,11 @@ export default function DeckSetup() {
           review list).
         </Muted>
       </Panel>
-      <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
+      {sample ? (
+        <Button label="Save to my decks" onPress={save} style={styles.delete} />
+      ) : (
+        <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
+      )}
     </Screen>
   );
 }

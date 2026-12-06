@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import type { Card } from '../core/parser';
-import { SAMPLE_CARDS, SAMPLE_NAME } from '../core/sample';
+import { isSampleId, SAMPLES } from '../core/sample';
 import type { GameResult } from '../game/engine';
 import { deleteDeckRecord, listDeckRecords, SHARES_SPACE_WITH_LEGACY, writeDeckRecord } from './deckStorage';
 import {
@@ -42,25 +42,23 @@ export interface LastRun {
   newBest: boolean;
 }
 
-/** Id of the built-in sample deck. It lives only in memory: never saved, never in `decks`. */
-export const SAMPLE_ID = 'sample';
-
-function sampleDeck(): Deck {
-  return {
-    id: SAMPLE_ID,
-    name: SAMPLE_NAME,
-    cards: SAMPLE_CARDS.map((c) => ({ ...c })),
+/** The built-in sample decks. They live only in memory: never saved, never in `decks`. */
+function sampleDecks(): Deck[] {
+  return SAMPLES.map((d) => ({
+    id: d.id,
+    name: d.name,
+    cards: d.cards.map((c) => ({ ...c })),
     createdAt: 0,
     best: 0,
     settings: defaultSettings(),
-  };
+  }));
 }
 
 interface State {
   loaded: boolean;
   decks: Deck[];
-  /** The sample deck, playable without saving. Its best score lasts until the app closes. */
-  sample: Deck;
+  /** Sample decks, playable without saving. Their settings and best scores last until the app closes. */
+  samples: Deck[];
   pending: PendingImport | null;
   lastRun: LastRun | null;
   saveFailed: boolean;
@@ -71,7 +69,7 @@ interface State {
 let state: State = {
   loaded: false,
   decks: [],
-  sample: sampleDeck(),
+  samples: sampleDecks(),
   pending: null,
   lastRun: null,
   saveFailed: false,
@@ -97,9 +95,9 @@ export function getState(): State {
   return state;
 }
 
-/** A saved deck by id, or the sample deck. */
+/** A saved deck or a sample deck, by id. */
 export function findDeck(s: State, id: string | undefined): Deck | undefined {
-  return id === SAMPLE_ID ? s.sample : s.decks.find((d) => d.id === id);
+  return (isSampleId(id) ? s.samples : s.decks).find((d) => d.id === id);
 }
 
 let loading: Promise<void> | null = null;
@@ -354,14 +352,18 @@ function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-export function addDeck(name: string, cards: Card[]): Deck {
-  const deck: Deck = { id: newId(), name, cards, createdAt: Date.now(), best: 0, settings: defaultSettings() };
+export function addDeck(name: string, cards: Card[], extra?: Partial<Pick<Deck, 'best' | 'settings'>>): Deck {
+  const deck: Deck = { id: newId(), name, cards, createdAt: Date.now(), best: 0, settings: defaultSettings(), ...extra };
   set({ decks: [deck, ...state.decks] });
   saveDeck(deck);
   return deck;
 }
 
 export function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): void {
+  if (isSampleId(id)) {
+    set({ samples: state.samples.map((d) => (d.id === id ? { ...d, ...patch } : d)) });
+    return;
+  }
   const current = state.decks.find((d) => d.id === id);
   if (!current) return;
   const deck = { ...current, ...patch };
@@ -389,9 +391,15 @@ export function deleteDeck(id: string): void {
   );
 }
 
-/** Saves a copy of the sample deck to the player's decks. */
-export function saveSample(): Deck {
-  return addDeck(state.sample.name, state.sample.cards.map((c) => ({ ...c })));
+/** Saves a copy of a sample deck, with its settings and best score, to the player's decks. */
+export function saveSample(id: string): Deck | null {
+  const sample = state.samples.find((d) => d.id === id);
+  if (!sample) return null;
+  return addDeck(
+    sample.name,
+    sample.cards.map((c) => ({ ...c })),
+    { best: sample.best, settings: { ...sample.settings } },
+  );
 }
 
 export function setPending(pending: PendingImport | null): void {
@@ -402,9 +410,6 @@ export function setPending(pending: PendingImport | null): void {
 export function finishRun(run: Omit<LastRun, 'newBest'>): void {
   const deck = findDeck(state, run.deckId);
   const newBest = !!deck && !run.practice && run.result.score > deck.best;
-  if (deck && newBest) {
-    if (deck.id === SAMPLE_ID) set({ sample: { ...deck, best: run.result.score } });
-    else updateDeck(deck.id, { best: run.result.score });
-  }
+  if (deck && newBest) updateDeck(deck.id, { best: run.result.score });
   set({ lastRun: { ...run, newBest } });
 }
