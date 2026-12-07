@@ -1,5 +1,4 @@
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { Canvas, createPicture, Picture, useFont, type SkFont, type SkPicture } from '@shopify/react-native-skia';
+import { Canvas, createPicture, Picture, Skia, type SkFont, type SkPicture } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -18,22 +17,34 @@ import {
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Loading } from '../ui/Loading';
 import { colors } from '../ui/theme';
 import { useCompact } from '../ui/useCompact';
 import { AnswerBox } from './AnswerBox';
 import { Engine, TEXT_SIZE, type HudState } from './engine';
 import { Hud } from './Hud';
+import { BOLD_TTF_BASE64, SEMIBOLD_TTF_BASE64 } from './fontData';
 import { CorrectionCard, LevelBanner, PauseMenu } from './Overlays';
 import { Renderer, type Fonts } from './renderer';
 import type { GameProps } from './types';
 
 export default function GameView(props: GameProps) {
-  const text = useFont(SpaceGrotesk_600SemiBold, TEXT_SIZE);
-  const small = useFont(SpaceGrotesk_600SemiBold, 11);
-  const score = useFont(SpaceGrotesk_700Bold, 18);
-  if (!text || !small || !score) return <Loading />;
-  return <Playfield {...props} fonts={{ text, small, score }} />;
+  return <Playfield {...props} fonts={gameFonts()} />;
+}
+
+// Built from bytes bundled in the JS, not loaded from the .ttf assets: Skia's URI loader never
+// settles when Android can't open the file, which left the game on a spinner forever after an OTA
+// update. Created on first use (on web, CanvasKit has to be loaded first) and kept for the whole
+// app, like the fonts the menus use.
+let fonts: Fonts | null = null;
+function gameFonts(): Fonts {
+  if (fonts) return fonts;
+  const typeface = (base64: string) =>
+    Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBase64(base64)) ?? undefined;
+  const semiBold = typeface(SEMIBOLD_TTF_BASE64);
+  const bold = typeface(BOLD_TTF_BASE64);
+  // An unreadable font falls back to Skia's default typeface rather than blocking the game.
+  fonts = { text: Skia.Font(semiBold, TEXT_SIZE), small: Skia.Font(semiBold, 11), score: Skia.Font(bold, 18) };
+  return fonts;
 }
 
 const isNative = Platform.OS !== 'web';
