@@ -13,8 +13,7 @@
     "lint": "expo lint",
     "test": "vitest run",
     "ota": "node scripts/ota.mjs",
-    "android:release": "node scripts/android-release.mjs",
-    "fonts:embed": "node scripts/embed-fonts.mjs"
+    "android:release": "node scripts/android-release.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/space-grotesk": "^0.4.1",

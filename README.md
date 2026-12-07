@@ -27,7 +27,7 @@ Starfall isn't on Google Play. Android APKs are attached to GitHub Releases, and
 
 Installed apps download updates in the background on launch. Players can also tap **Check for updates** at the bottom of the home screen, which downloads a waiting update and restarts the app on it.
 
-The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK.
+The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK. Editing the `scripts` in `package.json` also changes the fingerprint, so leave them alone between APKs and run helper scripts with `node scripts/…` instead.
 
 **APKs from before per-deck storage (v0.1.0) have only the old storage code built in.** If one of them falls back to its built-in code (a rollback to embedded, or an update that crashes on launch), it still shows decks from the old value, but without changes made since the migration. Decks it adds are copied over when the update applies again; its changes to decks that were already copied are not. Ship a new APK after the per-deck storage update so the built-in code knows the new storage.
 
