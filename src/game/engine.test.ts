@@ -72,7 +72,7 @@ describe('Engine', () => {
     const { engine, events } = setup();
     step(engine, 1);
     const answer = engine.meteors[0].answer;
-    step(engine, 20);
+    step(engine, 30);
     expect(events.correction).toHaveBeenCalledWith(expect.any(String), answer);
     expect(engine.state).toBe('correction');
     expect(engine.hud().lives).toBe(2);
@@ -117,7 +117,7 @@ describe('Engine', () => {
   it('ends the run after the last shield is lost and corrected', () => {
     const { engine, events } = setup();
     for (let i = 0; i < 3; i++) {
-      step(engine, 25);
+      step(engine, 35);
       engine.submit(vi.mocked(events.correction).mock.calls[i][1]);
     }
     expect(engine.state).toBe('over');

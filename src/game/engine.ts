@@ -117,7 +117,7 @@ const SPAWN_GAP = 6;
 export const FADE_IN_SECONDS = 0.35;
 
 function fallSeconds(level: number, answerLength: number): number {
-  const base = Math.max(6, 20 * Math.pow(0.9, level - 1));
+  const base = Math.max(8, 28 * Math.pow(0.92, level - 1));
   const extra = Math.min(4, Math.max(0, answerLength - 10) * 0.15);
   return base + extra;
 }
@@ -407,7 +407,7 @@ export class Engine {
     if (this.meteors.length === 0) this.spawnTimer = Math.min(this.spawnTimer, 0.6);
     if (this.meteors.length < limit && this.spawnTimer <= 0) {
       this.spawn();
-      this.spawnTimer = Math.max(1.8, 4.2 - this.level * 0.2);
+      this.spawnTimer = Math.max(2.4, 5.2 - this.level * 0.2);
     }
 
     for (const m of this.meteors) {
