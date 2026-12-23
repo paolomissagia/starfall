@@ -78,8 +78,7 @@ export default function DeckSetup() {
           <View style={{ flex: 1 }}>
             <T weight="semibold">Forgiving answers</T>
             <Muted style={styles.small}>
-              Ignore capitals, accents and punctuation, accept one typo, and accept any one of several answers separated
-              by “,” or “;”.
+              Ignore capitals, accents and punctuation. Words in (parentheses) are optional.
             </Muted>
           </View>
         </Pressable>

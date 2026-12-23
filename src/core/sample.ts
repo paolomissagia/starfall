@@ -35,7 +35,7 @@ export const SAMPLES: SampleDeck[] = [
     ['comer', '(to) eat'],
     ['beber', '(to) drink'],
     ['dormir', '(to) sleep'],
-    ['mañana', 'tomorrow; morning'],
+    ['mañana', 'tomorrow'],
     ['ayer', 'yesterday'],
     ['siempre', 'always'],
     ['nunca', 'never'],
@@ -44,7 +44,7 @@ export const SAMPLES: SampleDeck[] = [
     ['estrella', 'star'],
   ]),
   deck('it', 'Italian basics', 'ciao, grazie, stella…', [
-    ['ciao', 'hello; goodbye'],
+    ['ciao', 'hello'],
     ['arrivederci', 'goodbye'],
     ['grazie', 'thank you'],
     ['per favore', 'please'],

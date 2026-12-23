@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCorrect, withinOneEdit } from './answer';
+import { isCorrect } from './answer';
 
 describe('isCorrect (lenient)', () => {
   const ok = (input: string, answer: string) => isCorrect(input, answer, true);
@@ -10,18 +10,36 @@ describe('isCorrect (lenient)', () => {
     expect(ok('pequeno', 'pequeño')).toBe(true);
   });
 
-  it('accepts alternatives and optional parentheses', () => {
-    expect(ok('morning', 'tomorrow; morning')).toBe(true);
-    expect(ok('tomorrow', 'tomorrow; morning')).toBe(true);
-    expect(ok('big', 'big, large')).toBe(true);
+  it('treats parenthesised parts as optional', () => {
     expect(ok('eat', '(to) eat')).toBe(true);
     expect(ok('to eat', '(to) eat')).toBe(true);
+    expect(ok('color', 'colo(u)r')).toBe(true);
+    expect(ok('colour', 'colo(u)r')).toBe(true);
+    expect(ok('-', '(to)')).toBe(false);
+    expect(ok('+', '+ (plus)')).toBe(true);
   });
 
-  it('forgives one typo only on longer answers', () => {
-    expect(ok('estrela', 'estrella')).toBe(true);
-    expect(ok('gat', 'gato')).toBe(false);
-    expect(ok('estrrela', 'estrella')).toBe(false);
+  it('requires every word of an answer that lists several', () => {
+    expect(ok('big', 'big, large')).toBe(false);
+    expect(ok('morning', 'tomorrow; morning')).toBe(false);
+    expect(ok('he', 'he / she')).toBe(false);
+    expect(ok('big large', 'big, large')).toBe(true);
+    expect(ok('big large', 'big,large')).toBe(true);
+    expect(ok('he she', 'he / she')).toBe(true);
+  });
+
+  it('accepts punctuation inside a word as is, as a space or left out', () => {
+    for (const input of ['ice-cream', 'ice cream', 'icecream']) expect(ok(input, 'ice-cream')).toBe(true);
+    expect(ok('ice-cream', 'ice cream')).toBe(true);
+    expect(ok('email', 'e-mail')).toBe(true);
+    expect(ok('dont eat ice cream', "don't eat ice-cream")).toBe(true);
+    expect(ok('icecream', 'ice cream')).toBe(false);
+  });
+
+  it('does not forgive typos', () => {
+    expect(ok('estrela', 'estrella')).toBe(false);
+    expect(ok('cansado', 'cansada')).toBe(false);
+    expect(ok('おはようございま', 'おはようございます')).toBe(false);
   });
 
   it('rejects empty and wrong answers', () => {
@@ -67,26 +85,11 @@ describe('isCorrect (lenient)', () => {
     expect(ok('и', 'ѝ')).toBe(false);
   });
 
-  it('does not forgive a typo in Chinese, Japanese or Korean', () => {
-    expect(ok('おはようござる', 'おはようございます')).toBe(false);
-    expect(ok('ありがとうござい', 'ありがとうございます')).toBe(false);
-    expect(ok('图书馆管理员', '图书馆管理处')).toBe(false);
-    expect(ok('おはようございま', 'おはようございます')).toBe(false);
-    expect(ok('コーヒ and milk', 'コーヒー and milk')).toBe(false);
-  });
-
-  it('keeps the typo allowance for the Latin part of a mixed answer', () => {
-    expect(ok('tokyo staton 東京', 'tokyo station 東京')).toBe(true);
-    expect(ok('tokyo station 東亰', 'tokyo station 東京')).toBe(false);
-    expect(ok('tokyo station 東', 'tokyo station 東京')).toBe(false);
-  });
-
   it('treats a comma between digits as part of a number', () => {
     expect(ok('1', '1,000')).toBe(false);
     expect(ok('000', '1,000')).toBe(false);
     expect(ok('1000', '1,000')).toBe(true);
     expect(ok('1,000', '1,000')).toBe(true);
-    expect(ok('apples', 'apples,2 pears')).toBe(true);
   });
 
   it('handles symbol-only answers', () => {
@@ -100,21 +103,5 @@ describe('isCorrect (strict)', () => {
     expect(isCorrect(' adiós ', 'adiós', false)).toBe(true);
     expect(isCorrect('adios', 'adiós', false)).toBe(false);
     expect(isCorrect('Adiós', 'adiós', false)).toBe(false);
-  });
-});
-
-describe('withinOneEdit', () => {
-  it('detects single edits', () => {
-    expect(withinOneEdit('abc', 'abc')).toBe(true);
-    expect(withinOneEdit('abc', 'abd')).toBe(true);
-    expect(withinOneEdit('abc', 'ab')).toBe(true);
-    expect(withinOneEdit('abc', 'xabc')).toBe(true);
-    expect(withinOneEdit('abc', 'acb')).toBe(false);
-    expect(withinOneEdit('abc', 'a')).toBe(false);
-  });
-
-  it('counts characters outside the BMP as one edit', () => {
-    expect(withinOneEdit('a😀b', 'a😃b')).toBe(true);
-    expect(withinOneEdit('a😀b', 'ab')).toBe(true);
   });
 });

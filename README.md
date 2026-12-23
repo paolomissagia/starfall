@@ -65,10 +65,9 @@ Decks, settings and best scores are saved on the device, one record per deck: a 
 - Missed cards come back soon and appear more often for the rest of the run.
 - Every 8 correct answers is a new level: rocks fall faster and more are on screen at once. Every third level gives back a shield.
 - Stuck? Tap or click a falling rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card goes on your review list.
-- Forgiving answers (on by default) ignores case, accents and punctuation, accepts any of several answers separated by `,` `;` or ` / `, treats `(parenthesised)` words as optional, and allows one typo on answers of 6 or more characters.
+- Forgiving answers (on by default) ignores case, accents and punctuation, and treats `(parenthesised)` words as optional. Typos are wrong, and an answer that lists several words (`big, large`) must be typed in full.
   - Accents are ignored on Latin and Greek letters, vowel points in Hebrew and Arabic, and stress marks on Cyrillic vowels (ё counts as е). Distinct letters stay distinct: й is not и. Marks that change the letter elsewhere are kept: Japanese が is not か, and Hindi vowel signs count.
-  - A comma between digits is part of a number: `1,000` doesn't accept `1`.
-  - The typo allowance never changes a Chinese, Japanese or Korean character, since one character is a different word. Latin text in a mixed answer keeps it.
+  - Punctuation inside a word can be typed as is, as a space or left out: `ice-cream` accepts `ice cream` and `icecream`.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
