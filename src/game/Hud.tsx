@@ -13,7 +13,7 @@ interface Props {
   onLayout: (e: LayoutChangeEvent) => void;
 }
 
-/** Score, level, streak and shields (if playing with them) across the top of the game. Re-renders only when they change. */
+/** Score, level (or cards left in a review), streak and shields (if playing with them) across the top of the game. Re-renders only when they change. */
 export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout }: Props) {
   return (
     <View
@@ -21,12 +21,16 @@ export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout
       style={[styles.hud, compact && styles.hudCompact, { paddingTop: topInset + (compact ? 6 : 10) }]}
     >
       <HudItem label="Score" value={hud.score.toLocaleString()} compact={compact} />
-      <View>
-        <HudItem label="Level" value={String(hud.level)} compact={compact} />
-        <View style={styles.levelBar}>
-          <View style={[styles.levelFill, { width: `${Math.round(hud.levelProgress * 100)}%` }]} />
+      {hud.remaining !== null ? (
+        <HudItem label="Left" value={String(hud.remaining)} compact={compact} />
+      ) : (
+        <View>
+          <HudItem label="Level" value={String(hud.level)} compact={compact} />
+          <View style={styles.levelBar}>
+            <View style={[styles.levelFill, { width: `${Math.round(hud.levelProgress * 100)}%` }]} />
+          </View>
         </View>
-      </View>
+      )}
       <HudItem label="Streak" value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)} compact={compact} />
       {hud.maxLives > 0 && (
         <View accessibilityLabel={`Shields: ${hud.lives} of ${hud.maxLives}`}>

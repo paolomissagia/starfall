@@ -2,11 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import type { Card } from '../core/parser';
+import { reviewSchedule, type Side } from '../core/schedule';
 import { isSampleId, SAMPLES } from '../core/sample';
 import type { GameResult } from '../game/engine';
-import { deleteDeckRecord, listDeckRecords, SHARES_SPACE_WITH_LEGACY, writeDeckRecord } from './deckStorage';
+import {
+  deleteDeckRecord,
+  listDeckRecords,
+  readDeckRecord,
+  SHARES_SPACE_WITH_LEGACY,
+  writeDeckRecord,
+} from './deckStorage';
 import {
   DELETED_KEY,
+  keepNewerProgress,
   LEGACY_KEY,
   legacyFingerprint,
   MIGRATION_KEY,
@@ -17,7 +25,7 @@ import {
   serializeDeck,
   sortDecks,
 } from './persistence';
-import { defaultSettings, type Deck } from './types';
+import { defaultSettings, type AnswerWith, type Deck } from './types';
 
 /**
  * A tiny app-wide store. Each deck persists as its own record (a file on
@@ -37,7 +45,11 @@ export interface PendingImport {
 export interface LastRun {
   deckId: string;
   practice: boolean;
+  /** A scheduled review. Its cards are already turned so the back is the side to type. */
+  review?: boolean;
   cards: Card[];
+  /** Which side of `cards` was typed, to repeat the run the same way. */
+  answerWith?: AnswerWith;
   result: GameResult;
   newBest: boolean;
 }
@@ -276,7 +288,8 @@ async function legacyStillHolds(id: string): Promise<boolean> {
  * freeing the deck's old copy, which is put back if the retry fails too.
  */
 async function persistDeck(deck: Deck): Promise<void> {
-  const text = serializeDeck(deck);
+  const stored = await readDeckRecord(deck.id).catch(() => null);
+  const text = serializeDeck(stored ? keepNewerProgress(deck, parseDeckRecord(stored)) : deck);
   try {
     await writeDeckRecord(deck.id, text);
   } catch (error) {
@@ -334,11 +347,17 @@ export async function flushWrites(): Promise<void> {
 
 const exists = (id: string) => state.decks.some((d) => d.id === id);
 
+// Decks with a save queued but not started. It writes the deck as it is by then, so one is enough.
+const saveQueued = new Set<string>();
+
 function saveDeck(deck: Deck): void {
+  if (saveQueued.has(deck.id)) return;
+  saveQueued.add(deck.id);
   void enqueue(
     deck.id,
     async () => {
-      await persistDeck(deck);
+      saveQueued.delete(deck.id);
+      await persistDeck(state.decks.find((d) => d.id === deck.id) ?? deck);
       unsaved.delete(deck.id);
     },
     () => {
@@ -389,6 +408,17 @@ export function deleteDeck(id: string): void {
       transientFailure = true;
     },
   );
+}
+
+/** Schedules a card's next review. Saved right away, so closing the app mid-run loses nothing. */
+export function recordReview(deckId: string, cardIndex: number, side: Side, remembered: boolean, now = Date.now()): void {
+  const deck = findDeck(state, deckId);
+  const card = deck?.cards[cardIndex];
+  if (!deck || !card) return;
+  const schedule = reviewSchedule(card.srs?.[side], remembered, now);
+  const cards = [...deck.cards];
+  cards[cardIndex] = { ...card, srs: { ...card.srs, [side]: schedule } };
+  updateDeck(deckId, { cards });
 }
 
 /** Saves a copy of a sample deck, with its settings and best score, to the player's decks. */

@@ -40,6 +40,7 @@ vi.mock('./deckStorage', () => ({
     if (fail.list) throw new Error('no access');
     return { texts: [...records.values()], ids: [...records.keys()], unreadable: fail.unreadable };
   },
+  readDeckRecord: async (id: string) => (fail.shares ? (records.get(id) ?? null) : null),
   writeDeckRecord: async (id: string, text: string) => {
     if (fail.write || fail.writeIds.has(id)) throw new Error('disk full');
     if (fail.quota && (kv.get(LEGACY_KEY) ?? '').includes(`"${id}"`)) throw new Error('QuotaExceededError');
@@ -490,5 +491,67 @@ describe('legacy migration on web with little space', () => {
     await s.loadDecks();
     expect(ids(s)).toEqual(['big']);
     expect(s.getState().saveFailed).toBe(true);
+  });
+});
+
+describe('review progress', () => {
+  const two = [
+    { front: 'a', back: 'b' },
+    { front: 'c', back: 'd' },
+  ];
+
+  it('is saved per card and side, and survives a reload', async () => {
+    let s = await freshStore();
+    await s.loadDecks();
+    const { id } = s.addDeck('deck', two);
+    s.recordReview(id, 1, 'back', true);
+    s.recordReview(id, 1, 'front', false);
+    await s.flushWrites();
+    const before = s.getState().decks[0].cards;
+    expect(before[0].srs).toBeUndefined();
+    expect(before[1].srs?.back?.log).toHaveLength(1);
+
+    s = await freshStore();
+    await s.loadDecks();
+    expect(s.getState().decks[0].cards).toEqual(before);
+  });
+
+  it('drops damaged progress but keeps the card', async () => {
+    const d = deck('x');
+    records.set('x', JSON.stringify({ v: 1, deck: { ...d, cards: [{ ...d.cards[0], srs: { back: { due: 'x' } } }] } }));
+    const s = await freshStore();
+    await s.loadDecks();
+    expect(s.getState().decks[0].cards).toEqual([{ front: 'a', back: 'b' }]);
+    expect(s.getState().loadFailed).toBe(false);
+  });
+
+  it("isn't lost when another tab that loaded earlier saves the deck", async () => {
+    fail.shares = true;
+    const first = await freshStore();
+    await first.loadDecks();
+    const { id } = first.addDeck('deck', two);
+    await first.flushWrites();
+    const stale = await freshStore();
+    await stale.loadDecks();
+
+    first.recordReview(id, 0, 'back', true);
+    await first.flushWrites();
+    stale.updateDeck(id, { best: 50 });
+    stale.recordReview(id, 1, 'back', true);
+    await stale.flushWrites();
+
+    const s = await freshStore();
+    await s.loadDecks();
+    const [saved] = s.getState().decks;
+    expect(saved.best).toBe(50);
+    expect(saved.cards.map((c) => c.srs?.back?.log.length)).toEqual([1, 1]);
+  });
+
+  it('never changes the best score', async () => {
+    const s = await freshStore();
+    await s.loadDecks();
+    const { id } = s.addDeck('deck', two);
+    s.finishRun({ deckId: id, practice: false, review: true, cards: two, answerWith: 'back', result: runResult(900, false) });
+    expect(s.getState().decks[0].best).toBe(0);
   });
 });

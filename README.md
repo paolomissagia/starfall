@@ -10,7 +10,7 @@ Built with Expo (React Native), so one codebase runs on Android and in the brows
 npm install
 npm start          # Expo dev server: press a for Android, w for web
 npm run web        # web only
-npm test           # parser, answer checking, card picker and game engine tests
+npm test           # parser, answer checking, card picker, scheduling, storage and game engine tests
 npm run typecheck
 npm run lint
 npm run build:web  # static site in dist/ (what Vercel deploys)
@@ -72,12 +72,24 @@ Decks, settings and best scores are saved on the device, one record per deck: a 
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
+## Review mode
+
+Each saved deck has a **Review** button next to **Launch**. It schedules cards with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), so each one comes back about when you'd forget it. Launch (the arcade game) never changes the schedule.
+
+- A review shows the cards due today, longest overdue first, then up to 10 new ones. One rock at a time, a fixed gentle speed, no shields, extra time for long answers. It ends when every card is done; **End run** stops early and the rest stays due.
+- Grading is automatic. Typing the answer (one slip is forgiven) counts as remembered. Peeking, a landing or two wrong answers counts as forgotten: the card returns during the session until you type it from memory, and again the next day.
+- Only the first result of a card counts each day; the repeats are practice.
+- If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
+- Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily 10 counts sides.
+- A study day starts at 4 am local time.
+- Schedules and the review log are stored on the card in the deck's record (`srs`). They don't change the schema version, so older app code keeps them. On the web, a save keeps the longer log if another tab has reviewed since. Importing a deck again creates a new deck without progress.
+
 ## Code
 
 | Path | What it does |
 | --- | --- |
 | `src/app/` | Screens (Expo Router): home, import preview, deck setup, play, results |
-| `src/core/` | Deck parser, answer checking, card picker. Plain TypeScript |
+| `src/core/` | Deck parser, answer checking, card picker, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |

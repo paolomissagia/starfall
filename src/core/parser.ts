@@ -1,6 +1,10 @@
+import type { Schedule, Side } from './schedule';
+
 export interface Card {
   front: string;
   back: string;
+  /** Review schedules, by the side the player types. Missing until first reviewed. */
+  srs?: Partial<Record<Side, Schedule>>;
 }
 
 export interface ParseResult {

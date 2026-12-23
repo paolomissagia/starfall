@@ -58,7 +58,7 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, settings, review, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
@@ -77,6 +77,7 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
           startLevel: settings.startLevel,
           lenient: settings.lenient,
           withLives: settings.withLives,
+          review,
         },
         (s) => measureWidth(fonts.text, s),
       ),
@@ -95,9 +96,10 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
         else if (kind === 'wrong') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         else if (kind === 'correct') void Haptics.selectionAsync();
       },
+      graded: (index, remembered) => onGraded?.(index, remembered),
       over: onOver,
     });
-  }, [engine, onOver]);
+  }, [engine, onGraded, onOver]);
 
   const picture = useSharedValue(getEmptyPicture());
 

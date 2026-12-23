@@ -1,4 +1,5 @@
 import type { Card } from '../core/parser';
+import { normalizeSchedule, type Side } from '../core/schedule';
 import { defaultSettings, type AnswerWith, type Deck, type DeckSettings } from './types';
 
 /**
@@ -109,9 +110,9 @@ export function parseLegacyDecks(text: string): { decks: Deck[]; invalid: unknow
 /** Validates loosely typed data into a Deck, filling in defaults for missing fields. */
 export function normalizeDeck(value: unknown): Deck | null {
   if (!isObject(value) || typeof value.id !== 'string' || !value.id || !Array.isArray(value.cards)) return null;
-  const cards: Card[] = value.cards.filter(
-    (c): c is Card => isObject(c) && typeof c.front === 'string' && typeof c.back === 'string',
-  );
+  const cards: Card[] = value.cards
+    .filter((c): c is Card => isObject(c) && typeof c.front === 'string' && typeof c.back === 'string')
+    .map(normalizeProgress);
   if (cards.length === 0) return null;
   return {
     id: value.id,
@@ -121,6 +122,46 @@ export function normalizeDeck(value: unknown): Deck | null {
     best: finiteNumber(value.best, 0),
     settings: normalizeSettings(value.settings),
   };
+}
+
+const SIDES: readonly Side[] = ['back', 'front'];
+
+/** Checks a card's review schedules. A bad one is repaired or dropped; the card is always kept. */
+function normalizeProgress(card: Card): Card {
+  if (card.srs === undefined) return card;
+  const { srs, ...rest } = card;
+  const valid: Card['srs'] = {};
+  for (const side of SIDES) {
+    const schedule = normalizeSchedule(isObject(srs) ? srs[side] : undefined);
+    if (schedule) valid[side] = schedule;
+  }
+  return Object.keys(valid).length > 0 ? { ...rest, srs: valid } : rest;
+}
+
+/**
+ * Keeps review progress that `stored` has and `deck` doesn't, by the longer
+ * review log. Another browser tab may have saved reviews since this one loaded.
+ */
+export function keepNewerProgress(deck: Deck, stored: Deck | null): Deck {
+  if (!stored || stored.cards.length !== deck.cards.length) return deck;
+  let changed = false;
+  const cards = deck.cards.map((card, i) => {
+    const other = stored.cards[i];
+    if (!other.srs || other.front !== card.front || other.back !== card.back) return card;
+    const srs = { ...card.srs };
+    let newer = false;
+    for (const side of SIDES) {
+      const theirs = other.srs[side];
+      if (theirs && theirs.log.length > (srs[side]?.log.length ?? 0)) {
+        srs[side] = theirs;
+        newer = true;
+      }
+    }
+    if (!newer) return card;
+    changed = true;
+    return { ...card, srs };
+  });
+  return changed ? { ...deck, cards } : deck;
 }
 
 const ANSWER_WITH: readonly AnswerWith[] = ['back', 'front', 'mixed'];

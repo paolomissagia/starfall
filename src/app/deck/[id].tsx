@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { describeDay } from '../../core/review';
 import { isSampleId } from '../../core/sample';
 import { deleteDeck, findDeck, saveSample, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck, DeckSettings } from '../../state/types';
@@ -9,6 +10,7 @@ import { confirm } from '../../ui/confirm';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
 import { colors } from '../../ui/theme';
+import { useReviewSummary } from '../../ui/useReviewSummary';
 
 export default function DeckSetup() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -87,7 +89,13 @@ export default function DeckSetup() {
           />
         </View>
 
-        <Button variant="primary" big label="Launch ▸" onPress={() => router.push(`/play/${deck.id}`)} />
+        {!sample && <ReviewSection deck={deck} />}
+        <Button
+          variant={sample ? 'primary' : 'secondary'}
+          big
+          label="Launch ▸"
+          onPress={() => router.push(`/play/${deck.id}`)}
+        />
         <Muted style={styles.hint}>
           Press Enter to submit an answer. Stuck? Tap a rock to peek at the answer (half points, and it goes on your
           review list).
@@ -99,6 +107,29 @@ export default function DeckSetup() {
         <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
       )}
     </Screen>
+  );
+}
+
+/** Starts today's scheduled review. Speed and shields don't apply to it. */
+function ReviewSection({ deck }: { deck: Deck }) {
+  const { count, fresh, nextDay, now } = useReviewSummary(deck);
+  const due = count - fresh;
+  const parts = [due > 0 && `${due} due`, fresh > 0 && `${fresh} new`].filter(Boolean).join(' · ');
+  return (
+    <View style={styles.review}>
+      <Button
+        variant="primary"
+        big
+        disabled={count === 0}
+        label={count === 0 ? 'Nothing to review' : `Review ${count} card${count === 1 ? '' : 's'}`}
+        onPress={() => router.push(`/play/${deck.id}?mode=review`)}
+      />
+      <Muted style={styles.hint}>
+        {count === 0
+          ? `Next review ${describeDay(nextDay, now)}. Launch to play in the meantime.`
+          : `${parts}. Gentle speed, no shields: each card returns just before you’d forget it.`}
+      </Muted>
+    </View>
   );
 }
 
@@ -144,6 +175,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   tick: { color: colors.accentText, fontSize: 15, lineHeight: 18 },
   small: { fontSize: 14 },
+  review: { marginBottom: 16 },
   hint: { fontSize: 13, textAlign: 'center', marginTop: 12 },
   delete: { alignSelf: 'center', marginTop: 16 },
 });

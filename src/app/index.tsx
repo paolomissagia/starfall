@@ -12,6 +12,7 @@ import { Button, Muted, T } from '../ui/kit';
 import { HeroMeteors } from '../ui/HeroMeteors';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
+import { useReviewSummary } from '../ui/useReviewSummary';
 import { toast } from '../ui/toast';
 import { UpdateCheck } from '../ui/UpdateCheck';
 import { useCompact } from '../ui/useCompact';
@@ -50,7 +51,7 @@ export default function Home() {
   const dragging = useFileDrop(importPicked, showFileError);
 
   useEffect(() => {
-    if (saveFailed) toast('Saving failed, so new decks may be lost when you close the app.');
+    if (saveFailed) toast('Saving failed, so new decks and review progress may be lost when you close the app.');
   }, [saveFailed]);
 
   useEffect(() => {
@@ -149,6 +150,7 @@ function SectionLabel({ label, style }: { label: string; style?: object }) {
 }
 
 function DeckRow({ deck }: { deck: Deck }) {
+  const { count } = useReviewSummary(deck);
   return (
     <View style={styles.deck}>
       <Pressable
@@ -161,7 +163,9 @@ function DeckRow({ deck }: { deck: Deck }) {
           {deck.name}
         </T>
         <Muted style={styles.small} numberOfLines={1}>
-          {deck.cards.length} cards{deck.best ? ` · best ${deck.best.toLocaleString()}` : ''}
+          {deck.cards.length} cards
+          {count > 0 && <Muted style={styles.toReview}> · {count} to review</Muted>}
+          {deck.best ? ` · best ${deck.best.toLocaleString()}` : ''}
         </Muted>
       </Pressable>
       <Pressable
@@ -241,6 +245,7 @@ const styles = StyleSheet.create({
   deckName: { fontSize: 17 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.04)' },
   small: { fontSize: 13 },
+  toReview: { fontSize: 13, color: colors.accent },
   play: {
     width: 44,
     height: 44,

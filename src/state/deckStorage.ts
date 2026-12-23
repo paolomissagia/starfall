@@ -75,6 +75,11 @@ export async function listDeckRecords(): Promise<StoredRecords> {
   return { texts, ids: [...files.keys()], unreadable };
 }
 
+/** Only one copy of the app runs, so what's in memory is always the newest: nothing to re-read. */
+export async function readDeckRecord(_id: string): Promise<string | null> {
+  return null;
+}
+
 /** Writes to a temporary file first, so a crash mid-write never leaves a half-written deck. */
 export async function writeDeckRecord(id: string, text: string): Promise<void> {
   const d = dir();

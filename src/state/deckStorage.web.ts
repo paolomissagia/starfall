@@ -20,6 +20,11 @@ export async function listDeckRecords(): Promise<StoredRecords> {
   return { texts, ids: keys.map((k) => k.slice(PREFIX.length)), unreadable };
 }
 
+/** The record as it is now: another tab may have saved it since this one loaded. */
+export async function readDeckRecord(id: string): Promise<string | null> {
+  return AsyncStorage.getItem(PREFIX + id);
+}
+
 export async function writeDeckRecord(id: string, text: string): Promise<void> {
   await AsyncStorage.setItem(PREFIX + id, text);
 }

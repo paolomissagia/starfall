@@ -1,21 +1,26 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import type { GameResult } from '../game/engine';
+import { describeDay } from '../core/review';
 import { isSampleId } from '../core/sample';
 import { findDeck, saveSample, useStore } from '../state/store';
+import type { Deck } from '../state/types';
 import { Button, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
+import { useReviewSummary } from '../ui/useReviewSummary';
 
 export default function Results() {
   const run = useStore((s) => s.lastRun);
   const deck = useStore((s) => findDeck(s, run?.deckId));
   if (!run || !deck) return <Redirect href="/" />;
+  if (run.review) return <ReviewResults deck={deck} result={run.result} />;
 
   const { result } = run;
   const isSample = isSampleId(deck.id);
   const accuracy = result.attempts ? `${Math.round((result.correct / result.attempts) * 100)}%` : '—';
-  const time = `${Math.floor(result.durationSec / 60)}:${String(result.durationSec % 60).padStart(2, '0')}`;
+  const time = formatTime(result.durationSec);
   const subtitle = run.practice
     ? 'Practice run'
     : !result.withLives
@@ -37,40 +42,15 @@ export default function Results() {
         </T>
         {!!subtitle && <Muted style={styles.center}>{subtitle}</Muted>}
 
-        <View style={styles.stats}>
-          {[
+        <Stats
+          stats={[
             ['Level', String(result.level)],
             ['Accuracy', accuracy],
             ['Best streak', String(result.bestStreak)],
             ['Time', time],
-          ].map(([label, value]) => (
-            <View key={label} style={styles.stat}>
-              <Muted style={styles.statLabel}>{label.toUpperCase()}</Muted>
-              <T weight="bold" style={styles.statValue}>
-                {value}
-              </T>
-            </View>
-          ))}
-        </View>
-
-        {result.missed.length > 0 && (
-          <>
-            <T weight="semibold" style={styles.h3}>
-              To review
-            </T>
-            <View style={styles.missed}>
-              {result.missed.map((m, i) => (
-                <View key={i} style={[styles.missedRow, i === result.missed.length - 1 && { borderBottomWidth: 0 }]}>
-                  <T style={{ flexShrink: 1 }}>{m.prompt}</T>
-                  <Muted>→</Muted>
-                  <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
-                    {m.answer}
-                  </T>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
+          ]}
+        />
+        <Missed title="To review" missed={result.missed} />
 
         <View style={styles.actions}>
           <Button variant="ghost" label="← Decks" onPress={() => router.dismissTo('/')} />
@@ -99,6 +79,98 @@ export default function Results() {
       </Panel>
     </Screen>
   );
+}
+
+function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
+  const { count, nextDay, now } = useReviewSummary(deck);
+  const { graded, remembered } = result.review ?? { graded: 0, remembered: 0 };
+  return (
+    <Screen narrow>
+      <Panel>
+        <T weight="semibold" style={styles.eyebrow}>
+          {count > 0 ? 'REVIEW PAUSED' : 'REVIEW COMPLETE'}
+        </T>
+        <T weight="bold" style={styles.score}>
+          {remembered}/{graded}
+        </T>
+        <Muted style={styles.center}>
+          remembered ·{' '}
+          {count > 0 ? `${count} still to review today` : `next review ${describeDay(nextDay, now)}`}
+        </Muted>
+
+        <Stats
+          stats={[
+            ['Best streak', String(result.bestStreak)],
+            ['Time', formatTime(result.durationSec)],
+          ]}
+        />
+        <Missed title="Back tomorrow" missed={result.missed} />
+
+        <View style={styles.actions}>
+          <Button
+            variant={count > 0 ? 'ghost' : 'primary'}
+            label="← Decks"
+            onPress={() => router.dismissTo('/')}
+          />
+          <View style={{ flex: 1 }} />
+          {result.missed.length > 0 && (
+            <Button
+              label={`Practice missed (${result.missed.length})`}
+              onPress={() => router.replace(`/play/${deck.id}?mode=missed`)}
+            />
+          )}
+          {count > 0 && (
+            <Button
+              variant="primary"
+              label={`Keep reviewing (${count})`}
+              onPress={() => router.replace(`/play/${deck.id}?mode=review`)}
+            />
+          )}
+        </View>
+      </Panel>
+    </Screen>
+  );
+}
+
+function Stats({ stats }: { stats: [label: string, value: string][] }) {
+  return (
+    <View style={styles.stats}>
+      {stats.map(([label, value]) => (
+        <View key={label} style={styles.stat}>
+          <Muted style={styles.statLabel}>{label.toUpperCase()}</Muted>
+          <T weight="bold" style={styles.statValue}>
+            {value}
+          </T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Missed({ title, missed }: { title: string; missed: GameResult['missed'] }) {
+  if (missed.length === 0) return null;
+  return (
+    <>
+      <T weight="semibold" style={styles.h3}>
+        {title}
+      </T>
+      <View style={styles.missed}>
+        {missed.map((m, i) => (
+          <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
+            <T style={{ flexShrink: 1 }}>{m.prompt}</T>
+            <Muted>→</Muted>
+            <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
+              {m.answer}
+            </T>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function formatTime(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 const styles = StyleSheet.create({
