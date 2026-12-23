@@ -1,9 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import type { GameResult } from '../game/engine';
-import { describeDay } from '../core/review';
+import { describeNext } from '../core/review';
 import { isSampleId } from '../core/sample';
+import type { GameResult } from '../game/engine';
 import { findDeck, saveSample, useStore } from '../state/store';
 import type { Deck } from '../state/types';
 import { Button, Muted, Panel, T } from '../ui/kit';
@@ -15,75 +15,19 @@ export default function Results() {
   const run = useStore((s) => s.lastRun);
   const deck = useStore((s) => findDeck(s, run?.deckId));
   if (!run || !deck) return <Redirect href="/" />;
-  if (run.review) return <ReviewResults deck={deck} result={run.result} />;
-
-  const { result } = run;
-  const isSample = isSampleId(deck.id);
-  const accuracy = result.attempts ? `${Math.round((result.correct / result.attempts) * 100)}%` : '—';
-  const time = formatTime(result.durationSec);
-  const subtitle = run.practice
-    ? 'Practice run'
-    : !result.withLives
-      ? 'Played without shields (not a best-score run)'
-      : run.newBest
-        ? '★ New best score!'
-        : deck.best
-          ? `Best: ${deck.best.toLocaleString()}`
-          : '';
-
-  return (
-    <Screen narrow>
-      <Panel>
-        <T weight="semibold" style={styles.eyebrow}>
-          RUN COMPLETE
-        </T>
-        <T weight="bold" style={styles.score}>
-          {result.score.toLocaleString()}
-        </T>
-        {!!subtitle && <Muted style={styles.center}>{subtitle}</Muted>}
-
-        <Stats
-          stats={[
-            ['Level', String(result.level)],
-            ['Accuracy', accuracy],
-            ['Best streak', String(result.bestStreak)],
-            ['Time', time],
-          ]}
-        />
-        <Missed title="To review" missed={result.missed} />
-
-        <View style={styles.actions}>
-          <Button variant="ghost" label="← Decks" onPress={() => router.dismissTo('/')} />
-          <View style={{ flex: 1 }} />
-          {isSample && (
-            <Button
-              label="Save deck"
-              onPress={() => {
-                const saved = saveSample(deck.id);
-                if (saved) router.replace(`/deck/${saved.id}`);
-              }}
-            />
-          )}
-          {result.missed.length > 0 && (
-            <Button
-              label={`Practice missed (${result.missed.length})`}
-              onPress={() => router.replace(`/play/${deck.id}?mode=missed`)}
-            />
-          )}
-          <Button
-            variant="primary"
-            label="Play again"
-            onPress={() => router.replace(`/play/${deck.id}${run.practice ? '?mode=repeat' : ''}`)}
-          />
-        </View>
-      </Panel>
-    </Screen>
-  );
+  return <ReviewResults deck={deck} result={run.result} />;
 }
 
 function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
-  const { count, nextDay, now } = useReviewSummary(deck);
-  const { graded, remembered } = result.review ?? { graded: 0, remembered: 0 };
+  const summary = useReviewSummary(deck);
+  const { count } = summary;
+  const { missed } = result;
+  const sample = isSampleId(deck.id);
+  const save = () => {
+    const saved = saveSample(deck.id);
+    if (saved) router.replace(`/deck/${saved.id}`);
+  };
+
   return (
     <Screen narrow>
       <Panel>
@@ -91,86 +35,68 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
           {count > 0 ? 'REVIEW PAUSED' : 'REVIEW COMPLETE'}
         </T>
         <T weight="bold" style={styles.score}>
-          {remembered}/{graded}
+          {result.remembered}/{result.graded}
         </T>
         <Muted style={styles.center}>
-          remembered ·{' '}
-          {count > 0 ? `${count} still to review today` : `next review ${describeDay(nextDay, now)}`}
+          remembered · {count > 0 ? `${count} still to review today` : describeNext(summary, summary.now)}
         </Muted>
 
-        <Stats
-          stats={[
+        <View style={styles.stats}>
+          {[
+            ['Score', result.score.toLocaleString()],
             ['Best streak', String(result.bestStreak)],
-            ['Time', formatTime(result.durationSec)],
-          ]}
-        />
-        <Missed title="Back tomorrow" missed={result.missed} />
+            ['Time', `${Math.floor(result.durationSec / 60)}:${String(result.durationSec % 60).padStart(2, '0')}`],
+          ].map(([label, value]) => (
+            <View key={label} style={styles.stat}>
+              <Muted style={styles.statLabel}>{label.toUpperCase()}</Muted>
+              <T weight="bold" style={styles.statValue}>
+                {value}
+              </T>
+            </View>
+          ))}
+        </View>
 
+        {missed.length > 0 && (
+          <>
+            <T weight="semibold" style={styles.h3}>
+              Back tomorrow
+            </T>
+            <View style={styles.missed}>
+              {missed.map((m, i) => (
+                <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
+                  <T style={{ flexShrink: 1 }}>{m.prompt}</T>
+                  <Muted>→</Muted>
+                  <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
+                    {m.answer}
+                  </T>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        {sample && (
+          <Muted style={styles.sampleNote}>Save this sample to keep your progress after you close the app.</Muted>
+        )}
         <View style={styles.actions}>
           <Button
-            variant={count > 0 ? 'ghost' : 'primary'}
+            variant={count > 0 || sample ? 'ghost' : 'primary'}
             label="← Decks"
             onPress={() => router.dismissTo('/')}
           />
           <View style={{ flex: 1 }} />
-          {result.missed.length > 0 && (
-            <Button
-              label={`Practice missed (${result.missed.length})`}
-              onPress={() => router.replace(`/play/${deck.id}?mode=missed`)}
-            />
-          )}
+          {sample && <Button variant={count > 0 ? 'secondary' : 'primary'} label="Save deck" onPress={save} />}
           {count > 0 && (
             <Button
               variant="primary"
               label={`Keep reviewing (${count})`}
-              onPress={() => router.replace(`/play/${deck.id}?mode=review`)}
+              onPress={() => router.replace(`/play/${deck.id}`)}
             />
           )}
         </View>
       </Panel>
     </Screen>
   );
-}
-
-function Stats({ stats }: { stats: [label: string, value: string][] }) {
-  return (
-    <View style={styles.stats}>
-      {stats.map(([label, value]) => (
-        <View key={label} style={styles.stat}>
-          <Muted style={styles.statLabel}>{label.toUpperCase()}</Muted>
-          <T weight="bold" style={styles.statValue}>
-            {value}
-          </T>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Missed({ title, missed }: { title: string; missed: GameResult['missed'] }) {
-  if (missed.length === 0) return null;
-  return (
-    <>
-      <T weight="semibold" style={styles.h3}>
-        {title}
-      </T>
-      <View style={styles.missed}>
-        {missed.map((m, i) => (
-          <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
-            <T style={{ flexShrink: 1 }}>{m.prompt}</T>
-            <Muted>→</Muted>
-            <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
-              {m.answer}
-            </T>
-          </View>
-        ))}
-      </View>
-    </>
-  );
-}
-
-function formatTime(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 const styles = StyleSheet.create({
@@ -180,7 +106,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
   stat: {
     flexGrow: 1,
-    flexBasis: 110,
+    flexBasis: 90,
     backgroundColor: colors.subtle,
     borderRadius: 12,
     padding: 12,
@@ -201,5 +127,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.panelBorder,
     borderBottomWidth: 1,
   },
+  sampleNote: { fontSize: 14, textAlign: 'center', marginTop: 20 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 22 },
 });

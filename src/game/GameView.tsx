@@ -23,7 +23,7 @@ import { AnswerBox } from './AnswerBox';
 import { Engine, TEXT_SIZE, type HudState } from './engine';
 import { Hud } from './Hud';
 import { BOLD_TTF_BASE64, SEMIBOLD_TTF_BASE64 } from './fontData';
-import { CorrectionCard, LevelBanner, PauseMenu } from './Overlays';
+import { CorrectionCard, PauseMenu } from './Overlays';
 import { Renderer, type Fonts } from './renderer';
 import type { GameProps } from './types';
 
@@ -58,29 +58,17 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, settings, review, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, otherAnswers, lenient, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
   const inputRef = useRef<TextInputInstance>(null);
   const [correction, setCorrection] = useState<{ prompt: string; answer: string } | null>(null);
   const [paused, setPaused] = useState(false);
-  const [levelUp, setLevelUp] = useState(0);
 
   // The engine lives for the whole run; handlers are (re)attached in an effect below.
   const [engine] = useState(
-    () =>
-      new Engine(
-        {
-          cards,
-          answerWith: settings.answerWith,
-          startLevel: settings.startLevel,
-          lenient: settings.lenient,
-          withLives: settings.withLives,
-          review,
-        },
-        (s) => measureWidth(fonts.text, s),
-      ),
+    () => new Engine({ cards, otherAnswers, lenient }, (s) => measureWidth(fonts.text, s)),
   );
   const [hud, setHud] = useState<HudState>(() => engine.hud());
 
@@ -89,14 +77,13 @@ function Playfield({ cards, settings, review, onGraded, onOver, fonts }: GamePro
       hud: setHud,
       correction: (prompt, ans) => setCorrection({ prompt, answer: ans }),
       correctionDone: () => setCorrection(null),
-      levelUp: setLevelUp,
       feedback: (kind) => {
         if (!isNative) return;
         if (kind === 'impact') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         else if (kind === 'wrong') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         else if (kind === 'correct') void Haptics.selectionAsync();
       },
-      graded: (index, remembered) => onGraded?.(index, remembered),
+      graded: onGraded,
       over: onOver,
     });
   }, [engine, onGraded, onOver]);
@@ -228,7 +215,6 @@ function Playfield({ cards, settings, review, onGraded, onOver, fonts }: GamePro
         </View>
 
         <Hud hud={hud} compact={compact} topInset={insets.top} onPause={pause} onLayout={onHudLayout} />
-        <LevelBanner level={levelUp} />
         {correction && !paused && <CorrectionCard prompt={correction.prompt} answer={correction.answer} />}
         {paused && <PauseMenu onResume={resume} onEnd={endRun} />}
 

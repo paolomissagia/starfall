@@ -1,6 +1,6 @@
 import type { Card } from '../core/parser';
 import { normalizeSchedule, type Side } from '../core/schedule';
-import { defaultSettings, type AnswerWith, type Deck, type DeckSettings } from './types';
+import { defaultSettings, LIMITS, type AnswerWith, type Deck, type DeckSettings } from './types';
 
 /**
  * How decks are written to storage, and how stored data is read back safely.
@@ -119,7 +119,6 @@ export function normalizeDeck(value: unknown): Deck | null {
     name: typeof value.name === 'string' && value.name ? value.name : 'Untitled deck',
     cards,
     createdAt: finiteNumber(value.createdAt, 0),
-    best: finiteNumber(value.best, 0),
     settings: normalizeSettings(value.settings),
   };
 }
@@ -171,10 +170,14 @@ function normalizeSettings(value: unknown): DeckSettings {
   if (!isObject(value)) return s;
   return {
     answerWith: ANSWER_WITH.includes(value.answerWith as AnswerWith) ? (value.answerWith as AnswerWith) : s.answerWith,
-    startLevel: Math.max(1, Math.round(finiteNumber(value.startLevel, s.startLevel))),
     lenient: typeof value.lenient === 'boolean' ? value.lenient : s.lenient,
-    withLives: typeof value.withLives === 'boolean' ? value.withLives : s.withLives,
+    newPerDay: limit(value.newPerDay, LIMITS.newPerDay, s.newPerDay),
+    reviewsPerDay: limit(value.reviewsPerDay, LIMITS.reviewsPerDay, s.reviewsPerDay),
   };
+}
+
+function limit(value: unknown, { min, max }: { min: number; max: number }, fallback: number): number {
+  return Math.min(max, Math.max(min, Math.round(finiteNumber(value, fallback))));
 }
 
 /** Newest first, the order the home screen shows. */

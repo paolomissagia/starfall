@@ -1,8 +1,6 @@
 import { isCorrect } from '../core/answer';
 import type { Card } from '../core/parser';
-import { Picker } from '../core/picker';
 import { ReviewQueue } from '../core/review';
-import type { AnswerWith } from '../state/types';
 import { Effects } from './effects';
 import { palette } from './palette';
 
@@ -16,62 +14,41 @@ import { palette } from './palette';
  */
 
 export interface GameOptions {
+  /** Today's cards in order, each turned so the back is the side to type. */
   cards: Card[];
-  answerWith: AnswerWith;
-  startLevel: number;
-  lenient: boolean;
-  /** When false, landings never end the run; only quit() does. */
-  withLives: boolean;
-  /**
-   * Review run: each card once, in order, one at a time at a fixed gentle
-   * speed. Missed cards return until typed from memory, then the run ends.
-   */
-  review?: ReviewOptions;
-}
-
-export interface ReviewOptions {
   /** For each card, answers of other cards in the deck with the same prompt. They aren't mistakes. */
   otherAnswers: string[][];
+  lenient: boolean;
 }
 
 export interface HudState {
   score: number;
-  level: number;
-  lives: number;
-  /** 0 when playing without lives. */
-  maxLives: number;
   streak: number;
-  levelProgress: number;
-  /** Cards left in a review run, or null in other runs. */
-  remaining: number | null;
+  /** Cards left in the review, including the one on screen. */
+  remaining: number;
 }
 
 export interface MissedCard {
   prompt: string;
   answer: string;
-  card: Card;
 }
 
 export interface GameResult {
   score: number;
-  level: number;
-  correct: number;
-  attempts: number;
   bestStreak: number;
   durationSec: number;
-  withLives: boolean;
+  /** Cards graded, and how many of them were remembered. */
+  graded: number;
+  remembered: number;
   missed: MissedCard[];
-  /** Review runs only: cards graded, and how many of them were remembered. */
-  review?: { graded: number; remembered: number };
 }
 
 export interface GameEvents {
   hud(state: HudState): void;
   correction(prompt: string, answer: string): void;
   correctionDone(): void;
-  levelUp(level: number): void;
   feedback(kind: 'correct' | 'wrong' | 'impact' | 'peek'): void;
-  /** Review runs only, once per card, as soon as it's clear whether the player remembered it. */
+  /** Once per card, as soon as it's clear whether the player remembered it. */
   graded(cardIndex: number, remembered: boolean): void;
   over(result: GameResult): void;
 }
@@ -102,7 +79,7 @@ export interface Meteor {
   fallTime: number;
   revealLeft: number;
   peeked: boolean;
-  /** Wrong answers typed while this was the only rock on screen. */
+  /** Wrong answers typed for this rock. */
   wrongs: number;
   /** Peeked, or answered wrong too often: typing it now doesn't count as remembering. */
   missed: boolean;
@@ -124,43 +101,27 @@ export interface Planet {
   top: number;
 }
 
-const MAX_LIVES = 3;
-const PER_LEVEL = 8;
 export const REVEAL_SECONDS = 2.5;
 export const TEXT_SIZE = 17;
 export const LINE_HEIGHT = 22;
 const PAD_X = 16;
 /** Most lines of text a rock shows; longer text ends with an ellipsis. */
 export const MAX_LINES = 5;
-/** Wrong answers on a lone rock before its card counts as missed (one slip is forgiven). */
+/** Wrong answers before a card counts as missed (one slip is forgiven). */
 const WRONGS_FOR_MISS = 2;
 export const PAD_Y = 11;
 /** Gap between the bottom of the HUD and the top of a newly spawned rock. */
 const SPAWN_GAP = 6;
 /** Seconds a new rock takes to fade in below the HUD. */
 export const FADE_IN_SECONDS = 0.35;
-/** Pause after the last review card, so its explosion is seen before the results. */
+/** Pause between cards. */
+const SPAWN_DELAY_SECONDS = 0.6;
+/** Pause after the last card, so its explosion is seen before the results. */
 const REVIEW_END_SECONDS = 0.9;
 
-function fallSeconds(level: number, answerLength: number): number {
-  const base = Math.max(8, 28 * Math.pow(0.92, level - 1));
-  return base + Math.min(4, extraSeconds(answerLength));
-}
-
-/** Reviews test memory, not typing speed, so long answers get all the time they need. */
-function reviewFallSeconds(answerLength: number): number {
-  return fallSeconds(1, 0) + extraSeconds(answerLength);
-}
-
-function extraSeconds(answerLength: number): number {
-  return Math.max(0, answerLength - 10) * 0.15;
-}
-
-function maxOnScreen(level: number): number {
-  if (level < 3) return 1;
-  if (level < 5) return 2;
-  if (level < 8) return 3;
-  return 4;
+/** Slow and the same for every card: reviews test memory, not typing speed. Long answers get more time. */
+function fallSeconds(answerLength: number): number {
+  return 28 + Math.max(0, answerLength - 10) * 0.15;
 }
 
 /** Share of the width rocks may use: wide on phones, narrower on big screens. */
@@ -173,7 +134,6 @@ const NO_EVENTS: GameEvents = {
   hud: () => {},
   correction: () => {},
   correctionDone: () => {},
-  levelUp: () => {},
   graded: () => {},
   feedback: () => {},
   over: () => {},
@@ -192,22 +152,14 @@ export class Engine {
   state: State = 'playing';
 
   private stateBeforePause: State = 'playing';
-  private level: number;
   private score = 0;
-  private readonly maxLives: number;
-  private lives: number;
   private streak = 0;
   private bestStreak = 0;
-  private correct = 0;
-  private attempts = 0;
-  private levelCount = 0;
-  private spawnTimer = 0.6;
+  private spawnTimer = SPAWN_DELAY_SECONDS;
   private elapsed = 0;
   private correctionAnswer = '';
   private missed = new Map<string, MissedCard>();
-  private picker: Picker;
-  /** Set in review runs, where it decides what falls instead of the picker. */
-  private readonly queue: ReviewQueue | null;
+  private readonly queue: ReviewQueue;
   private readonly grades = new Map<number, boolean>();
   private endTimer = REVIEW_END_SECONDS;
   private nextId = 1;
@@ -218,11 +170,7 @@ export class Engine {
     private readonly options: GameOptions,
     private readonly measure: MeasureText,
   ) {
-    this.level = options.review ? 1 : Math.max(1, options.startLevel);
-    this.maxLives = options.withLives && !options.review ? MAX_LIVES : 0;
-    this.lives = this.maxLives;
-    this.picker = new Picker(options.cards.length);
-    this.queue = options.review ? new ReviewQueue(options.cards.length) : null;
+    this.queue = new ReviewQueue(options.cards.length);
   }
 
   // ---------------------------------------------------------------- control
@@ -239,12 +187,8 @@ export class Engine {
   hud(): HudState {
     return {
       score: this.score,
-      level: this.level,
-      lives: this.lives,
-      maxLives: this.maxLives,
       streak: this.streak,
-      levelProgress: this.levelCount / PER_LEVEL,
-      remaining: this.queue ? this.queue.length + this.meteors.length : null,
+      remaining: this.queue.length + this.meteors.length,
     };
   }
 
@@ -263,39 +207,28 @@ export class Engine {
     if (this.state === 'correction') {
       if (!isCorrect(text, this.correctionAnswer, this.options.lenient)) return 'wrong';
       this.events.correctionDone();
-      if (this.maxLives > 0 && this.lives <= 0) this.quit();
-      else this.state = 'playing';
+      this.state = 'playing';
       return 'correct';
     }
     if (this.state !== 'playing') return 'ignored';
     if (!text.trim()) return 'empty';
-    // Between review cards there is nothing to answer, so an early Enter isn't a mistake.
-    if (this.queue && this.meteors.length === 0) return 'ignored';
+    // Between cards there is nothing to answer, so an early Enter isn't a mistake.
+    const m = this.meteors.at(0);
+    if (!m) return 'ignored';
 
-    const target = this.meteors
-      .filter((m) => isCorrect(text, m.answer, this.options.lenient))
-      .sort((a, b) => this.bottom(b) - this.bottom(a))[0];
-    if (!target && this.isOtherAnswer(text)) {
-      const [m] = this.meteors;
-      this.effects.text(m.x, this.bottom(m) - m.face.h - 8, 'Another word', palette.points);
-      return 'other';
-    }
-    this.attempts++;
-
-    if (target) {
-      this.destroyMeteor(target);
+    if (isCorrect(text, m.answer, this.options.lenient)) {
+      this.destroyMeteor(m);
       this.events.feedback('correct');
       return 'correct';
     }
+    if (this.isOtherAnswer(text, m)) {
+      this.effects.text(m.x, this.bottom(m) - m.face.h - 8, 'Another word', palette.points);
+      return 'other';
+    }
 
     this.streak = 0;
-    // With a single rock on screen the wrong answer clearly belongs to it. One slip is forgiven;
-    // a second wrong answer marks the card as missed.
-    if (this.meteors.length === 1) {
-      const only = this.meteors[0];
-      only.wrongs++;
-      if (only.wrongs === WRONGS_FOR_MISS) this.recordMiss(only);
-    }
+    m.wrongs++;
+    if (m.wrongs === WRONGS_FOR_MISS) this.recordMiss(m);
     this.emitHud();
     this.events.feedback('wrong');
     return 'wrong';
@@ -303,7 +236,7 @@ export class Engine {
 
   /**
    * Shows the answer on the rock under (x, y) for a few seconds. A peeked rock
-   * still has to be typed, scores half points and goes on the review list.
+   * still has to be typed, scores half points and counts as forgotten.
    * Tapping a rock that is already showing its answer flips it back early.
    */
   peek(x: number, y: number): boolean {
@@ -449,18 +382,17 @@ export class Engine {
     if (this.state !== 'playing') return;
     this.elapsed += dt;
 
-    if (this.queue && this.queue.length === 0 && this.meteors.length === 0) {
-      this.endTimer -= dt;
-      if (this.endTimer <= 0) this.quit();
-      return;
-    }
-
-    const limit = Math.min(maxOnScreen(this.level), this.options.cards.length);
-    this.spawnTimer -= dt;
-    if (this.meteors.length === 0) this.spawnTimer = Math.min(this.spawnTimer, 0.6);
-    if (this.meteors.length < limit && this.spawnTimer <= 0) {
-      this.spawn();
-      this.spawnTimer = Math.max(2.4, 5.2 - this.level * 0.2);
+    if (this.meteors.length === 0) {
+      if (this.queue.length === 0) {
+        this.endTimer -= dt;
+        if (this.endTimer <= 0) this.quit();
+        return;
+      }
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawn();
+        this.spawnTimer = SPAWN_DELAY_SECONDS;
+      }
     }
 
     for (const m of this.meteors) {
@@ -479,28 +411,11 @@ export class Engine {
   // ---------------------------------------------------------------- rules
 
   private spawn(): void {
-    const onScreen = new Set(this.meteors.map((m) => m.cardIndex));
-    const cardIndex = this.queue ? this.queue.next() : this.picker.next(onScreen);
+    const cardIndex = this.queue.next();
     if (cardIndex === undefined) return;
-    const card = this.options.cards[cardIndex];
-    const reverse =
-      this.options.answerWith === 'front' || (this.options.answerWith === 'mixed' && Math.random() < 0.5);
-    const prompt = reverse ? card.back : card.front;
-    const answer = reverse ? card.front : card.back;
+    const { front: prompt, back: answer } = this.options.cards[cardIndex];
     const promptFace = this.makeFace(prompt);
-    const w = promptFace.w;
-
-    const [minX, maxX] = this.xRange(w);
-    let x = minX + Math.random() * (maxX - minX);
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const clear = this.meteors.every(
-        (m) =>
-          Math.abs(m.x - x) > (m.face.w + w) / 2 + 12 ||
-          this.bottom(m) - m.face.h - this.ceiling > promptFace.h * 2.5,
-      );
-      if (clear) break;
-      x = minX + Math.random() * (maxX - minX);
-    }
+    const [minX, maxX] = this.xRange(promptFace.w);
 
     this.meteors.push({
       id: this.nextId++,
@@ -510,9 +425,9 @@ export class Engine {
       promptFace,
       answerFace: this.makeFace(answer),
       face: promptFace,
-      x,
+      x: minX + Math.random() * (maxX - minX),
       progress: 0,
-      fallTime: this.queue ? reviewFallSeconds(answer.length) : fallSeconds(this.level, answer.length),
+      fallTime: fallSeconds(answer.length),
       revealLeft: 0,
       peeked: false,
       wrongs: 0,
@@ -524,13 +439,11 @@ export class Engine {
   private destroyMeteor(m: Meteor): void {
     this.streak++;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
-    this.correct++;
-    const full = (100 + 150 * (1 - m.progress)) * this.level * (1 + Math.min(this.streak - 1, 10) * 0.1);
+    const full = (100 + 150 * (1 - m.progress)) * (1 + Math.min(this.streak - 1, 10) * 0.1);
     const points = Math.round(m.peeked ? full / 2 : full);
     this.score += points;
-    if (!this.queue) this.picker.hit(m.cardIndex);
     // Typing an answer that was just shown isn't remembering it: the card comes back.
-    else if (m.missed) this.queue.retry(m.cardIndex);
+    if (m.missed) this.queue.retry(m.cardIndex);
     else this.grade(m.cardIndex, true);
     this.meteors = this.meteors.filter((other) => other !== m);
 
@@ -541,22 +454,14 @@ export class Engine {
     this.effects.ring(cx, cy, 0.5, palette.hitRing);
     this.effects.text(cx, bottom - m.face.h - 8, `+${points}`, palette.points);
 
-    if (!this.queue) this.levelCount++;
-    if (this.levelCount >= PER_LEVEL) {
-      this.level++;
-      this.levelCount = 0;
-      if (this.level % 3 === 0 && this.lives < this.maxLives) this.lives++;
-      this.events.levelUp(this.level);
-    }
     this.emitHud();
   }
 
   private impact(m: Meteor): void {
     this.meteors = this.meteors.filter((other) => other !== m);
-    if (this.maxLives > 0) this.lives--;
     this.streak = 0;
     this.recordMiss(m);
-    this.queue?.retry(m.cardIndex);
+    this.queue.retry(m.cardIndex);
 
     const y = this.surfaceY(m.x);
     this.effects.burst(m.x, y - 6, 46, palette.impact, 460, -1);
@@ -570,10 +475,9 @@ export class Engine {
     this.emitHud();
   }
 
-  /** Review runs: whether `text` answers this prompt on another card of the deck (a synonym, say). */
-  private isOtherAnswer(text: string): boolean {
-    if (!this.options.review || this.meteors.length === 0) return false;
-    const others = this.options.review.otherAnswers[this.meteors[0].cardIndex] ?? [];
+  /** Whether `text` answers this prompt on another card of the deck (a synonym, say). */
+  private isOtherAnswer(text: string, m: Meteor): boolean {
+    const others = this.options.otherAnswers[m.cardIndex] ?? [];
     return others.some((answer) => isCorrect(text, answer, this.options.lenient));
   }
 
@@ -586,30 +490,24 @@ export class Engine {
 
   private recordMiss(m: Meteor): void {
     m.missed = true;
-    if (this.queue) this.grade(m.cardIndex, false);
-    else this.picker.miss(m.cardIndex);
+    this.grade(m.cardIndex, false);
     const key = `${m.prompt}\u0000${m.answer}`;
     if (!this.missed.has(key)) {
-      this.missed.set(key, { prompt: m.prompt, answer: m.answer, card: this.options.cards[m.cardIndex] });
+      this.missed.set(key, { prompt: m.prompt, answer: m.answer });
     }
   }
 
-  /** Ends the run and reports the result (also used when the last shield is lost). */
+  /** Ends the run and reports the result. Cards not graded yet stay due. */
   quit(): void {
     if (this.state === 'over') return;
     this.state = 'over';
     this.events.over({
       score: this.score,
-      level: this.level,
-      correct: this.correct,
-      attempts: this.attempts,
       bestStreak: this.bestStreak,
       durationSec: Math.round(this.elapsed),
-      withLives: this.maxLives > 0,
+      graded: this.grades.size,
+      remembered: [...this.grades.values()].filter(Boolean).length,
       missed: [...this.missed.values()],
-      ...(this.queue && {
-        review: { graded: this.grades.size, remembered: [...this.grades.values()].filter(Boolean).length },
-      }),
     });
   }
 

@@ -1,15 +1,15 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { describeDay } from '../../core/review';
+import { describeNext } from '../../core/review';
 import { isSampleId } from '../../core/sample';
 import { deleteDeck, findDeck, saveSample, updateDeck, useStore } from '../../state/store';
-import type { AnswerWith, Deck, DeckSettings } from '../../state/types';
+import { LIMITS, type AnswerWith, type Deck, type DeckSettings } from '../../state/types';
 import { confirm } from '../../ui/confirm';
-import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
+import { BackButton, Button, fieldStyle, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
-import { colors } from '../../ui/theme';
+import { colors, fonts } from '../../ui/theme';
 import { useReviewSummary } from '../../ui/useReviewSummary';
 
 export default function DeckSetup() {
@@ -45,7 +45,27 @@ export default function DeckSetup() {
         </T>
         <Muted>
           {sample ? 'Sample · ' : ''}
-          {deck.cards.length} cards{deck.best ? ` · best score ${deck.best.toLocaleString()}` : ''}
+          {deck.cards.length} cards
+        </Muted>
+
+        <ReviewSection deck={deck} />
+
+        <View style={styles.limits}>
+          <NumberField
+            label="New cards a day"
+            value={s.newPerDay}
+            range={LIMITS.newPerDay}
+            onChange={(newPerDay) => change({ newPerDay })}
+          />
+          <NumberField
+            label="Total cards a day"
+            value={s.reviewsPerDay}
+            range={LIMITS.reviewsPerDay}
+            onChange={(reviewsPerDay) => change({ reviewsPerDay })}
+          />
+        </View>
+        <Muted style={styles.small}>
+          The total covers reviews and new cards. Reviews go first, so new cards wait while you catch up.
         </Muted>
 
         <Muted style={styles.legend}>What falls, and what you type</Muted>
@@ -59,17 +79,6 @@ export default function DeckSetup() {
           ]}
         />
 
-        <Muted style={styles.legend}>Starting speed</Muted>
-        <Segmented<number>
-          value={s.startLevel}
-          onChange={(startLevel) => change({ startLevel })}
-          options={[
-            { value: 1, label: 'Gentle' },
-            { value: 3, label: 'Brisk' },
-            { value: 6, label: 'Frantic' },
-          ]}
-        />
-
         <View style={styles.toggles}>
           <Toggle
             label="Forgiving answers"
@@ -77,28 +86,11 @@ export default function DeckSetup() {
             checked={s.lenient}
             onChange={(lenient) => change({ lenient })}
           />
-          <Toggle
-            label="Shields"
-            hint={
-              s.withLives
-                ? 'Lose all three and the run ends. Turn off to study for as long as you like.'
-                : 'Play until you decide to stop: pause, then tap End run. Your best score won’t change.'
-            }
-            checked={s.withLives}
-            onChange={(withLives) => change({ withLives })}
-          />
         </View>
 
-        {!sample && <ReviewSection deck={deck} />}
-        <Button
-          variant={sample ? 'primary' : 'secondary'}
-          big
-          label="Launch ▸"
-          onPress={() => router.push(`/play/${deck.id}`)}
-        />
         <Muted style={styles.hint}>
-          Press Enter to submit an answer. Stuck? Tap a rock to peek at the answer (half points, and it goes on your
-          review list).
+          Type the answer before the rock lands and press Enter. Stuck? Tap the rock to see the answer: the card then
+          counts as forgotten and comes back tomorrow.
         </Muted>
       </Panel>
       {sample ? (
@@ -110,25 +102,59 @@ export default function DeckSetup() {
   );
 }
 
-/** Starts today's scheduled review. Speed and shields don't apply to it. */
+/** Starts today's review, or says when the next one is. */
 function ReviewSection({ deck }: { deck: Deck }) {
-  const { count, fresh, nextDay, now } = useReviewSummary(deck);
+  const summary = useReviewSummary(deck);
+  const { count, fresh, over, now } = summary;
   const due = count - fresh;
-  const parts = [due > 0 && `${due} due`, fresh > 0 && `${fresh} new`].filter(Boolean).join(' · ');
+  const parts = [due > 0 && `${due} due`, fresh > 0 && `${fresh} new`, over > 0 && `${over} more over today’s limit`];
+  const next = describeNext(summary, now);
   return (
     <View style={styles.review}>
       <Button
         variant="primary"
         big
         disabled={count === 0}
-        label={count === 0 ? 'Nothing to review' : `Review ${count} card${count === 1 ? '' : 's'}`}
-        onPress={() => router.push(`/play/${deck.id}?mode=review`)}
+        label={count === 0 ? 'Nothing to review' : `Review ${count} card${count === 1 ? '' : 's'} ▸`}
+        onPress={() => router.push(`/play/${deck.id}`)}
       />
       <Muted style={styles.hint}>
-        {count === 0
-          ? `Next review ${describeDay(nextDay, now)}. Launch to play in the meantime.`
-          : `${parts}. Gentle speed, no shields: each card returns just before you’d forget it.`}
+        {count === 0 ? `${next[0].toUpperCase()}${next.slice(1)}` : parts.filter(Boolean).join(' · ')}
       </Muted>
+    </View>
+  );
+}
+
+interface NumberFieldProps {
+  label: string;
+  value: number;
+  range: { min: number; max: number };
+  onChange: (value: number) => void;
+}
+
+/** A whole number. Can be emptied while typing; leaving it empty restores the last value. */
+function NumberField({ label, value, range, onChange }: NumberFieldProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const edit = (text: string) => {
+    const digits = text.replace(/\D/g, '');
+    setDraft(digits);
+    if (digits) onChange(Math.min(range.max, Math.max(range.min, Number(digits))));
+  };
+  return (
+    <View style={styles.limit}>
+      <Muted style={styles.limitLabel}>{label}</Muted>
+      <TextInput
+        value={draft ?? String(value)}
+        onChangeText={edit}
+        onBlur={() => setDraft(null)}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={String(range.max).length}
+        selectTextOnFocus
+        returnKeyType="done"
+        accessibilityLabel={label}
+        style={[fieldStyle, styles.limitInput]}
+      />
     </View>
   );
 }
@@ -160,7 +186,7 @@ function Toggle({ label, hint, checked, onChange }: ToggleProps) {
 const styles = StyleSheet.create({
   title: { fontSize: 24, marginBottom: 2 },
   legend: { fontSize: 13, marginTop: 20, marginBottom: 8 },
-  toggles: { gap: 16, marginTop: 22, marginBottom: 18 },
+  toggles: { gap: 16, marginTop: 22, marginBottom: 6 },
   toggle: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   check: {
     width: 24,
@@ -175,7 +201,11 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   tick: { color: colors.accentText, fontSize: 15, lineHeight: 18 },
   small: { fontSize: 14 },
-  review: { marginBottom: 16 },
+  review: { marginTop: 18 },
+  limits: { flexDirection: 'row', gap: 10, marginTop: 20, marginBottom: 8 },
+  limit: { flex: 1 },
+  limitLabel: { fontSize: 13, marginBottom: 8 },
+  limitInput: { fontFamily: fonts.medium, fontSize: 17, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44 },
   hint: { fontSize: 13, textAlign: 'center', marginTop: 12 },
   delete: { alignSelf: 'center', marginTop: 16 },
 });

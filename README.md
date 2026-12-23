@@ -1,6 +1,6 @@
 # Starfall
 
-A typing game for studying flashcards. Prompts fall toward a planet and you type the answer before they hit the ground.
+A spaced repetition game for studying flashcards. Prompts fall toward a planet and you type the answer before they hit the ground; each card comes back about when you'd forget it.
 
 Built with Expo (React Native), so one codebase runs on Android and in the browser. iOS works too.
 
@@ -10,7 +10,7 @@ Built with Expo (React Native), so one codebase runs on Android and in the brows
 npm install
 npm start          # Expo dev server: press a for Android, w for web
 npm run web        # web only
-npm test           # parser, answer checking, card picker, scheduling, storage and game engine tests
+npm test           # parser, answer checking, scheduling, review queue, storage and game engine tests
 npm run typecheck
 npm run lint
 npm run build:web  # static site in dist/ (what Vercel deploys)
@@ -54,48 +54,46 @@ Import a deck from the home screen. On Android you choose a file; on the web you
 
 The first remaining column is the front and the second is the back. You can swap them on the preview screen. `public/samples/anki-spanish-space.txt` is an example Anki export.
 
-Decks, settings and best scores are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
+Decks, settings and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
 
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
-- Type an answer and press Enter. It destroys the matching rock; if several match, the lowest one goes.
-- With a single rock on screen, one wrong answer is forgiven; a second one puts the card on your review list.
-- If a rock hits the planet, you lose a shield and must retype the correct answer before play continues. Losing all three shields ends the run.
-- Shields are on by default. Turn them off on a deck's setup screen to study for as long as you like: a landing still breaks your streak, puts the card on your review list and makes you retype the answer, but the run only ends when you pause and tap **End run**. Runs without shields never set the deck's best score.
-- Missed cards come back soon and appear more often for the rest of the run.
-- Every 8 correct answers is a new level: rocks fall faster and more are on screen at once. Every third level gives back a lost shield.
-- Stuck? Tap or click a falling rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card goes on your review list.
+- Rocks fall one at a time, slowly and at the same speed for every card. Long answers get extra time.
+- Type the answer and press Enter. One wrong answer is forgiven; a second one counts the card as forgotten.
+- If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
+- Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
+- A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due.
 - Forgiving answers (on by default) ignores case, accents and punctuation, and treats `(parenthesised)` words as optional. Typos are wrong, and an answer that lists several words (`big, large`) must be typed in full.
   - Accents are ignored on Latin and Greek letters, vowel points in Hebrew and Arabic, and stress marks on Cyrillic vowels (ё counts as е). Distinct letters stay distinct: й is not и. Marks that change the letter elsewhere are kept: Japanese が is not か, and Hindi vowel signs count.
   - Punctuation inside a word can be typed as is, as a space or left out: `ice-cream` accepts `ice cream` and `icecream`.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
-## Review mode
+## Scheduling
 
-Each saved deck has a **Review** button next to **Launch**. It schedules cards with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), so each one comes back about when you'd forget it. Launch (the arcade game) never changes the schedule.
+Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice.
 
-- A review shows the cards due today, longest overdue first, then up to 10 new ones. One rock at a time, a fixed gentle speed, no shields, extra time for long answers. It ends when every card is done; **End run** stops early and the rest stays due.
-- Grading is automatic. Typing the answer (one slip is forgiven) counts as remembered. Peeking, a landing or two wrong answers counts as forgotten: the card returns during the session until you type it from memory, and again the next day.
-- Only the first result of a card counts each day; the repeats are practice.
+- **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
+- **Daily limits**, set per deck, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so new cards wait while there's a backlog.
 - If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
-- Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily 10 counts sides.
+- Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily limits count sides.
 - A study day starts at 4 am local time.
 - Schedules and the review log are stored on the card in the deck's record (`srs`). They don't change the schema version, so older app code keeps them. On the web, a save keeps the longer log if another tab has reviewed since. Importing a deck again creates a new deck without progress.
+- Sample decks can be reviewed too, but their progress is lost when the app closes unless the deck is saved.
 
 ## Code
 
 | Path | What it does |
 | --- | --- |
 | `src/app/` | Screens (Expo Router): home, import preview, deck setup, play, results |
-| `src/core/` | Deck parser, answer checking, card picker, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
+| `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |
 | `src/game/renderer.ts` | Draws each frame with Skia |
 | `src/game/GameView.tsx` | Game screen: canvas, game loop, layout measuring, pause handling |
-| `src/game/Hud.tsx`, `AnswerBox.tsx`, `Overlays.tsx` | HUD, answer field (owns the typed text), level banner, impact and pause cards |
+| `src/game/Hud.tsx`, `AnswerBox.tsx`, `Overlays.tsx` | HUD, answer field (owns the typed text), impact and pause cards |
 | `src/game/Game.web.tsx` | Web only: loads Skia's WebAssembly runtime before the game |
 | `src/state/` | Decks store (`store.ts`), record format and validation (`persistence.ts`), per-platform storage (`deckStorage.ts` / `.web.ts`) |
 | `src/files/` | Picking and reading deck files (native and web versions) |

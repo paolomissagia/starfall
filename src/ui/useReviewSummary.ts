@@ -12,23 +12,22 @@ import type { Deck } from '../state/types';
  * as every graded card changes the deck.
  */
 export function useReviewSummary(deck: Deck): ReviewSummary & { now: number } {
-  const { cards } = deck;
-  const { answerWith } = deck.settings;
-  const [summary, setSummary] = useState(() => count(cards, answerWith));
+  const { cards, settings } = deck;
+  const [summary, setSummary] = useState(() => count(cards, settings));
   useFocusEffect(
     useCallback(() => {
-      const update = () => setSummary(count(cards, answerWith));
+      const update = () => setSummary(count(cards, settings));
       update();
       const sub = AppState.addEventListener('change', (s) => {
         if (s === 'active') update();
       });
       return () => sub.remove();
-    }, [cards, answerWith]),
+    }, [cards, settings]),
   );
   return summary;
 }
 
-function count(cards: Deck['cards'], answerWith: Deck['settings']['answerWith']) {
+function count(cards: Deck['cards'], settings: Deck['settings']) {
   const now = Date.now();
-  return { ...summarize(cards, answerWith, now), now };
+  return { ...summarize(cards, settings, now), now };
 }

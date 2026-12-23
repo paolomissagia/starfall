@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { GameResult } from '../game/engine';
 import { LEGACY_KEY, MIGRATION_KEY, serializeDeck } from './persistence';
 import { defaultSettings, type Deck } from './types';
 
@@ -56,11 +55,7 @@ vi.mock('./deckStorage', () => ({
 }));
 
 function deck(id: string, createdAt = 1): Deck {
-  return { id, name: id, cards: [{ front: 'a', back: 'b' }], createdAt, best: 0, settings: defaultSettings() };
-}
-
-function runResult(score: number, withLives = true): GameResult {
-  return { score, level: 1, correct: 1, attempts: 1, bestStreak: 1, durationSec: 5, withLives, missed: [] };
+  return { id, name: id, cards: [{ front: 'a', back: 'b' }], createdAt, settings: defaultSettings() };
 }
 
 async function freshStore() {
@@ -108,9 +103,9 @@ describe('store persistence', () => {
     const s = await freshStore();
     await s.loadDecks();
     const d = s.addDeck('deck', [{ front: 'a', back: 'b' }]);
-    for (let best = 1; best <= 5; best++) s.updateDeck(d.id, { best });
+    for (let i = 1; i <= 5; i++) s.updateDeck(d.id, { name: `deck ${i}` });
     await s.flushWrites();
-    expect(JSON.parse(records.get(d.id)!).deck.best).toBe(5);
+    expect(JSON.parse(records.get(d.id)!).deck.name).toBe('deck 5');
   });
 
   it('flags corrupt or unreadable records and leaves them in place', async () => {
@@ -167,7 +162,7 @@ describe('store persistence', () => {
     const a = s.addDeck('a', [{ front: 'a', back: 'b' }]);
     await s.flushWrites();
     fail.writeIds.add(a.id);
-    s.updateDeck(a.id, { best: 10 });
+    s.updateDeck(a.id, { name: 'renamed' });
     s.deleteDeck(a.id);
     await s.flushWrites();
     expect(s.getState().saveFailed).toBe(false);
@@ -262,71 +257,49 @@ describe('store persistence', () => {
     expect(s.getState().decks).toHaveLength(0);
   });
 
-  it('only records a new best for non-practice runs', async () => {
-    const s = await freshStore();
-    await s.loadDecks();
-    const d = s.addDeck('deck', [{ front: 'a', back: 'b' }]);
-    const result = runResult(500);
-    s.finishRun({ deckId: d.id, practice: true, cards: d.cards, result });
-    expect(s.getState().decks[0].best).toBe(0);
-    s.finishRun({ deckId: d.id, practice: false, cards: d.cards, result });
-    expect(s.getState().decks[0].best).toBe(500);
-    expect(s.getState().lastRun?.newBest).toBe(true);
-  });
-
-  it('never sets or replaces the best score with a run without lives', async () => {
-    const s = await freshStore();
-    await s.loadDecks();
-    const d = s.addDeck('deck', [{ front: 'a', back: 'b' }]);
-    const run = { deckId: d.id, practice: false, cards: d.cards };
-    s.finishRun({ ...run, result: runResult(500, false) });
-    expect(s.getState().decks[0].best).toBe(0);
-    expect(s.getState().lastRun).toMatchObject({ newBest: false, result: { score: 500 } });
-
-    s.finishRun({ ...run, result: runResult(100) });
-    s.finishRun({ ...run, result: runResult(900, false) });
-    expect(s.getState().decks[0].best).toBe(100);
-    expect(s.getState().lastRun?.newBest).toBe(false);
-  });
-
-  it('loads a deck saved before the lives setting existed with lives on, keeping its other settings', async () => {
-    const old = { ...deck('old'), best: 42, settings: { answerWith: 'mixed', startLevel: 3, lenient: false } };
+  it('loads a deck saved by the version with the arcade game, dropping its scores and speed', async () => {
+    const { settings: _, ...base } = deck('old');
+    const old = { ...base, best: 42, settings: { answerWith: 'mixed', startLevel: 3, lenient: false, withLives: true } };
     records.set('old', JSON.stringify({ v: 1, deck: old }));
     const s = await freshStore();
     await s.loadDecks();
     expect(s.getState().loadFailed).toBe(false);
-    expect(s.getState().decks).toEqual([{ ...old, settings: { ...old.settings, withLives: true } }]);
+    expect(s.getState().decks).toEqual([
+      { ...base, settings: { answerWith: 'mixed', lenient: false, newPerDay: 10, reviewsPerDay: 200 } },
+    ]);
   });
 
-  it('remembers that a deck is played without lives', async () => {
+  it('remembers the daily limits, and keeps them in range', async () => {
     let s = await freshStore();
     await s.loadDecks();
     const d = s.addDeck('deck', [{ front: 'a', back: 'b' }]);
-    expect(d.settings.withLives).toBe(true);
-    s.updateDeck(d.id, { settings: { ...d.settings, withLives: false } });
+    s.updateDeck(d.id, { settings: { ...d.settings, newPerDay: 0, reviewsPerDay: 35 } });
     await s.flushWrites();
     s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().decks[0].settings.withLives).toBe(false);
+    expect(s.getState().decks[0].settings).toMatchObject({ newPerDay: 0, reviewsPerDay: 35 });
+
+    records.set(d.id, JSON.stringify({ v: 1, deck: { ...d, settings: { newPerDay: -5, reviewsPerDay: 1e9 } } }));
+    s = await freshStore();
+    await s.loadDecks();
+    expect(s.getState().decks[0].settings).toMatchObject({ newPerDay: 0, reviewsPerDay: 9999 });
   });
 
-  it('plays a sample without saving it, and saves a copy only when asked', async () => {
+  it('reviews a sample without saving it, and saves a copy with its progress only when asked', async () => {
     const s = await freshStore();
     await s.loadDecks();
     const sample = s.getState().samples[0];
-    s.updateDeck(sample.id, { settings: { ...sample.settings, startLevel: 3 } });
-    const result = runResult(300);
-    s.finishRun({ deckId: sample.id, practice: false, cards: sample.cards, result });
+    s.updateDeck(sample.id, { settings: { ...sample.settings, newPerDay: 3 } });
+    s.recordReview(sample.id, 2, 'back', true);
     await s.flushWrites();
-    expect(s.findDeck(s.getState(), sample.id)?.best).toBe(300);
     expect(s.getState().decks).toHaveLength(0);
     expect(records.size).toBe(0);
 
     const saved = s.saveSample(sample.id)!;
     await s.flushWrites();
     expect(saved.id).not.toBe(sample.id);
-    expect(saved.best).toBe(300);
-    expect(saved.settings.startLevel).toBe(3);
+    expect(saved.cards[2].srs?.back?.log).toHaveLength(1);
+    expect(saved.settings.newPerDay).toBe(3);
     expect(ids(s)).toEqual([saved.id]);
     expect(records.has(saved.id)).toBe(true);
   });
@@ -471,9 +444,9 @@ describe('legacy migration on web with little space', () => {
     expect(records.has('big')).toBe(false);
     expect(legacyIds()).toEqual(['big']);
     fail.writeIds.clear();
-    s.updateDeck('big', { best: 99 });
+    s.updateDeck('big', { name: 'renamed' });
     await s.flushWrites();
-    expect(JSON.parse(records.get('big')!).deck.best).toBe(99);
+    expect(JSON.parse(records.get('big')!).deck.name).toBe('renamed');
     expect(s.getState().saveFailed).toBe(false);
   });
 
@@ -536,22 +509,14 @@ describe('review progress', () => {
 
     first.recordReview(id, 0, 'back', true);
     await first.flushWrites();
-    stale.updateDeck(id, { best: 50 });
+    stale.updateDeck(id, { name: 'renamed' });
     stale.recordReview(id, 1, 'back', true);
     await stale.flushWrites();
 
     const s = await freshStore();
     await s.loadDecks();
     const [saved] = s.getState().decks;
-    expect(saved.best).toBe(50);
+    expect(saved.name).toBe('renamed');
     expect(saved.cards.map((c) => c.srs?.back?.log.length)).toEqual([1, 1]);
-  });
-
-  it('never changes the best score', async () => {
-    const s = await freshStore();
-    await s.loadDecks();
-    const { id } = s.addDeck('deck', two);
-    s.finishRun({ deckId: id, practice: false, review: true, cards: two, answerWith: 'back', result: runResult(900, false) });
-    expect(s.getState().decks[0].best).toBe(0);
   });
 });

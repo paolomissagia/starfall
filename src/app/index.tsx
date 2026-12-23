@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { parseDeck } from '../core/parser';
+import { describeNext } from '../core/review';
 import { pickDeckFile } from '../files/pickDeckFile';
 import type { PickedFile } from '../files/shared';
 import { useFileDrop } from '../files/useFileDrop';
@@ -150,7 +151,8 @@ function SectionLabel({ label, style }: { label: string; style?: object }) {
 }
 
 function DeckRow({ deck }: { deck: Deck }) {
-  const { count } = useReviewSummary(deck);
+  const summary = useReviewSummary(deck);
+  const { count } = summary;
   return (
     <View style={styles.deck}>
       <Pressable
@@ -164,21 +166,26 @@ function DeckRow({ deck }: { deck: Deck }) {
         </T>
         <Muted style={styles.small} numberOfLines={1}>
           {deck.cards.length} cards
-          {count > 0 && <Muted style={styles.toReview}> · {count} to review</Muted>}
-          {deck.best ? ` · best ${deck.best.toLocaleString()}` : ''}
+          {count > 0 ? (
+            <Muted style={styles.toReview}> · {count} to review</Muted>
+          ) : (
+            ` · ${describeNext(summary, summary.now)}`
+          )}
         </Muted>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Play ${deck.name}`}
-        onPress={() => router.push(`/play/${deck.id}`)}
-        style={({ pressed }) => [styles.play, pressed && styles.playPressed]}
-        hitSlop={4}
-      >
-        <T weight="bold" style={styles.playIcon}>
-          ▶
-        </T>
-      </Pressable>
+      {count > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Review ${deck.name}`}
+          onPress={() => router.push(`/play/${deck.id}`)}
+          style={({ pressed }) => [styles.play, pressed && styles.playPressed]}
+          hitSlop={4}
+        >
+          <T weight="bold" style={styles.playIcon}>
+            ▶
+          </T>
+        </Pressable>
+      )}
     </View>
   );
 }

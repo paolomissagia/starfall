@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { Engine, fallbackClusters, laneWidth, MAX_LINES, wrapText, type GameEvents } from './engine';
+import {
+  Engine,
+  fallbackClusters,
+  laneWidth,
+  MAX_LINES,
+  wrapText,
+  type GameEvents,
+  type GameResult,
+} from './engine';
 
 const cards = [
   { front: 'hola', back: 'hello' },
@@ -8,35 +16,24 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup(withLives = true) {
-  const events: GameEvents = {
+function setup(count = 3, otherAnswers: string[][] = []) {
+  const events = {
     hud: vi.fn(),
     correction: vi.fn(),
     correctionDone: vi.fn(),
-    levelUp: vi.fn(),
     feedback: vi.fn(),
     graded: vi.fn(),
     over: vi.fn(),
-  };
+  } satisfies GameEvents;
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine(
-    { cards, answerWith: 'back', startLevel: 1, lenient: true, withLives },
-    (s) => s.length * 9,
-  );
+  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers, lenient: true }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
-  return { engine, events };
+  return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
 }
 
 function step(engine: Engine, seconds: number) {
   for (let t = 0; t < seconds; t += 0.05) engine.update(0.05);
-}
-
-function playToLevel(engine: Engine, level: number) {
-  while (engine.hud().level < level) {
-    step(engine, 1);
-    engine.submit(engine.meteors[0].answer);
-  }
 }
 
 describe('Engine', () => {
@@ -86,170 +83,49 @@ describe('Engine', () => {
     step(engine, 30);
     expect(events.correction).toHaveBeenCalledWith(expect.any(String), answer);
     expect(engine.state).toBe('correction');
-    expect(engine.hud().lives).toBe(2);
     expect(engine.submit('nope')).toBe('wrong');
     expect(engine.submit(answer)).toBe('correct');
     expect(engine.state).toBe('playing');
   });
 
-  it('peeking reveals the answer, halves the score and marks the card for review', () => {
-    const { engine, events } = setup();
+  it('peeking reveals the answer for a moment and halves the score', () => {
+    const { engine } = setup();
     step(engine, 3);
     const m = engine.meteors[0];
-    const y = engine.bottom(m) - m.face.h / 2;
-    expect(engine.peek(m.x, y)).toBe(true);
+    expect(engine.peek(m.x, engine.bottom(m) - m.face.h / 2)).toBe(true);
     expect(m.face).toBe(m.answerFace);
     step(engine, 3);
     expect(m.face).toBe(m.promptFace);
     engine.submit(m.answer);
-    engine.quit();
-    const result = vi.mocked(events.over).mock.calls[0][0];
-    expect(result.missed.map((x) => x.answer)).toContain(m.answer);
+    expect(engine.hud().score).toBeLessThan(125);
   });
 
   it('tapping a peeked rock again hides the answer early but keeps the penalty', () => {
-    const { engine, events } = setup();
+    const { engine } = setup();
     step(engine, 3);
     const m = engine.meteors[0];
-    const y = engine.bottom(m) - m.face.h / 2;
-    expect(engine.peek(m.x, y)).toBe(true);
-    expect(m.face).toBe(m.answerFace);
-    const y2 = engine.bottom(m) - m.face.h / 2;
-    expect(engine.peek(m.x, y2)).toBe(true);
+    engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
+    expect(engine.peek(m.x, engine.bottom(m) - m.face.h / 2)).toBe(true);
     expect(m.face).toBe(m.promptFace);
     expect(m.revealLeft).toBe(0);
     expect(m.peeked).toBe(true);
-    engine.submit(m.answer);
-    engine.quit();
-    const result = vi.mocked(events.over).mock.calls[0][0];
-    expect(result.missed.map((x) => x.answer)).toContain(m.answer);
-  });
-
-  it('ends the run after the last shield is lost and corrected', () => {
-    const { engine, events } = setup();
-    for (let i = 0; i < 3; i++) {
-      step(engine, 35);
-      engine.submit(vi.mocked(events.correction).mock.calls[i][1]);
-    }
-    expect(engine.state).toBe('over');
-    expect(events.over).toHaveBeenCalledOnce();
-    expect(vi.mocked(events.over).mock.calls[0][0].withLives).toBe(true);
-  });
-
-  it('gives back a lost shield at every third level', () => {
-    const { engine, events } = setup();
-    step(engine, 35);
-    engine.submit(vi.mocked(events.correction).mock.calls[0][1]);
-    expect(engine.hud()).toMatchObject({ lives: 2, maxLives: 3 });
-    playToLevel(engine, 3);
-    expect(engine.hud()).toMatchObject({ lives: 3, maxLives: 3 });
-  });
-});
-
-describe('Engine without lives', () => {
-  it('never ends the run on a landing, but still requires retyping and counts the miss', () => {
-    const { engine, events } = setup(false);
-    step(engine, 1);
-    engine.submit(engine.meteors[0].answer);
-    expect(engine.hud().streak).toBe(1);
-
-    const landed = new Set<string>();
-    for (let i = 0; i < 6; i++) {
-      step(engine, 35);
-      expect(engine.state).toBe('correction');
-      expect(events.feedback).toHaveBeenLastCalledWith('impact');
-      expect(engine.hud().streak).toBe(0);
-      const answer = vi.mocked(events.correction).mock.calls[i][1];
-      landed.add(answer);
-      expect(engine.submit('nope')).toBe('wrong');
-      expect(engine.state).toBe('correction');
-      expect(engine.submit(answer)).toBe('correct');
-      expect(engine.state).toBe('playing');
-    }
-    expect(events.over).not.toHaveBeenCalled();
-
-    engine.pause();
-    engine.quit();
-    expect(events.over).toHaveBeenCalledOnce();
-    const result = vi.mocked(events.over).mock.calls[0][0];
-    expect(result.withLives).toBe(false);
-    expect(new Set(result.missed.map((m) => m.answer))).toEqual(landed);
-  });
-
-  it('can be ended while a correction is pending', () => {
-    const { engine, events } = setup(false);
-    step(engine, 35);
-    expect(engine.state).toBe('correction');
-    engine.pause();
-    engine.quit();
-    expect(events.over).toHaveBeenCalledOnce();
-  });
-
-  it('shows no lives, and levelling up gives none', () => {
-    const { engine } = setup(false);
-    expect(engine.hud()).toMatchObject({ lives: 0, maxLives: 0 });
-    playToLevel(engine, 3);
-    expect(engine.hud()).toMatchObject({ level: 3, lives: 0, maxLives: 0 });
-  });
-});
-
-describe('Engine answers', () => {
-  it('forgives one wrong answer on a lone rock, then marks its card as missed', () => {
-    const { engine, events } = setup();
-    step(engine, 1);
-    const m = engine.meteors[0];
-    expect(engine.submit('zzz')).toBe('wrong');
-    engine.submit(m.answer);
-    engine.quit();
-    expect(vi.mocked(events.over).mock.calls[0][0].missed).toHaveLength(0);
-
-    const second = setup();
-    step(second.engine, 1);
-    const n = second.engine.meteors[0];
-    second.engine.submit('zzz');
-    second.engine.submit('zzz');
-    second.engine.submit(n.answer);
-    second.engine.quit();
-    const missed = vi.mocked(second.events.over).mock.calls[0][0].missed;
-    expect(missed.map((x) => x.answer)).toEqual([n.answer]);
   });
 });
 
 describe('Engine review runs', () => {
-  function review(count = 2, otherAnswers: string[][] = []) {
-    const events = {
-      hud: vi.fn(),
-      correction: vi.fn(),
-      correctionDone: vi.fn(),
-      levelUp: vi.fn(),
-      feedback: vi.fn(),
-      graded: vi.fn(),
-      over: vi.fn(),
-    };
-    const engine = new Engine(
-      {
-        cards: cards.slice(0, count),
-        answerWith: 'back',
-        startLevel: 6,
-        lenient: true,
-        withLives: true,
-        review: { otherAnswers },
-      },
-      (s) => s.length * 9,
-    );
-    engine.listen(events);
-    engine.resize(400, 800);
-    step(engine, 1);
-    return { engine, events, result: () => events.over.mock.calls[0][0] };
+  function review(count: number, otherAnswers?: string[][]) {
+    const run = setup(count, otherAnswers);
+    step(run.engine, 1);
+    return run;
   }
   const tap = (engine: Engine) => {
     const [m] = engine.meteors;
     engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
   };
 
-  it('shows each card once, one at a time without speed or shields, then ends by itself', () => {
+  it('shows each card once, in order and one at a time, then ends by itself', () => {
     const { engine, events, result } = review(3);
-    expect(engine.hud()).toMatchObject({ level: 1, maxLives: 0, remaining: 3 });
+    expect(engine.hud()).toEqual({ score: 0, streak: 0, remaining: 3 });
     for (const card of cards) {
       expect(engine.meteors.map((m) => m.answer)).toEqual([card.back]);
       engine.submit(card.back);
@@ -260,7 +136,7 @@ describe('Engine review runs', () => {
     step(engine, 2);
     expect(events.over).toHaveBeenCalledOnce();
     expect(events.graded.mock.calls).toEqual([[0, true], [1, true], [2, true]]);
-    expect(result()).toMatchObject({ withLives: false, missed: [], review: { graded: 3, remembered: 3 } });
+    expect(result()).toMatchObject({ missed: [], graded: 3, remembered: 3, bestStreak: 3 });
   });
 
   it('grades a peeked card as forgotten and repeats it until typed from memory', () => {
@@ -273,7 +149,7 @@ describe('Engine review runs', () => {
     engine.submit('hello');
     step(engine, 2);
     expect(events.graded).toHaveBeenCalledOnce();
-    expect(result().review).toEqual({ graded: 1, remembered: 0 });
+    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
     expect(result().missed).toHaveLength(1);
   });
 
@@ -305,10 +181,11 @@ describe('Engine review runs', () => {
   it('keeps the grade but not the unanswered card when ended during a correction', () => {
     const { engine, events, result } = review(2);
     step(engine, 40);
+    expect(engine.state).toBe('correction');
     engine.pause();
     engine.quit();
     expect(events.graded.mock.calls).toEqual([[0, false]]);
-    expect(result().review).toEqual({ graded: 1, remembered: 0 });
+    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
   });
 
   it("doesn't count another card's answer to the same prompt as wrong", () => {
@@ -321,7 +198,7 @@ describe('Engine review runs', () => {
   it('gives long answers more time', () => {
     const answer = 'x'.repeat(120);
     const engine = new Engine(
-      { cards: [{ front: 'a', back: answer }], answerWith: 'back', startLevel: 1, lenient: true, withLives: false, review: { otherAnswers: [] } },
+      { cards: [{ front: 'a', back: answer }], otherAnswers: [], lenient: true },
       (s) => s.length,
     );
     engine.resize(400, 800);

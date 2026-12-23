@@ -1,4 +1,4 @@
-import type { AnswerWith } from '../state/types';
+import type { AnswerWith, DeckSettings } from '../state/types';
 import type { Card } from './parser';
 import {
   DAY_MS,
@@ -12,7 +12,6 @@ import {
 
 /** Which cards to review today, and in which order they fall. */
 
-export const NEW_PER_DAY = 10;
 /** Other cards shown before a missed one comes back. */
 const RETRY_AFTER = 3;
 
@@ -27,39 +26,52 @@ export interface ReviewSummary {
   /** Cards to review now: those due plus today's new ones. */
   count: number;
   fresh: number;
-  /** When nothing is left now, the start of the study day with the next cards. */
-  nextDay: number;
+  /** Cards due today but over the daily review limit. */
+  over: number;
+  /** Start of the study day after today with the next cards, or null if none will come (new cards turned off). */
+  nextDay: number | null;
 }
+
+type PlanSettings = Pick<DeckSettings, 'answerWith' | 'newPerDay' | 'reviewsPerDay'>;
 
 const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], front: ['front'], mixed: ['back', 'front'] };
 
 /**
- * Today's reviews: due cards first (longest overdue first), then new ones in
- * deck order, up to the daily limit. A card shows only one side per day, since
- * seeing one side gives away the other.
+ * Today's reviews: due cards first (longest overdue first, shuffled within a
+ * day), then new ones picked at random from the whole deck. A card shows only
+ * one side per day, since seeing one side gives away the other.
+ *
+ * The daily limits work like Anki's: one for new cards, and one for all cards,
+ * so new ones wait while there's a backlog. The shuffle is fixed for the day:
+ * stopping and continuing later gives the same words.
  */
-export function buildQueue(cards: readonly Card[], answerWith: AnswerWith, now: number): ReviewItem[] {
-  return plan(cards, answerWith, now).items;
+export function buildQueue(cards: readonly Card[], settings: PlanSettings, now: number): ReviewItem[] {
+  return plan(cards, settings, now).items;
 }
 
-export function summarize(cards: readonly Card[], answerWith: AnswerWith, now: number): ReviewSummary {
-  const { items, moreTomorrow, earliestDue } = plan(cards, answerWith, now);
+export function summarize(cards: readonly Card[], settings: PlanSettings, now: number): ReviewSummary {
+  const { items, over, moreTomorrow, earliestDue } = plan(cards, settings, now);
   const tomorrow = nextDayStart(now);
+  const later = earliestDue === Infinity ? null : Math.max(tomorrow, dayStart(earliestDue));
   return {
     count: items.length,
     fresh: items.filter((i) => i.fresh).length,
-    nextDay: moreTomorrow ? tomorrow : Math.max(tomorrow, dayStart(earliestDue)),
+    over,
+    nextDay: moreTomorrow ? tomorrow : later,
   };
 }
 
-function plan(cards: readonly Card[], answerWith: AnswerWith, now: number) {
+function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay }: PlanSettings, now: number) {
   const sides = SIDES[answerWith];
-  const due: (ReviewItem & { due: number })[] = [];
-  const unseen: ReviewItem[] = [];
+  const seed = Math.round(dayStart(now) / DAY_MS);
+  const due: { item: ReviewItem; day: number; rank: number }[] = [];
+  const unseen: { item: ReviewItem; rank: number }[] = [];
   const pairs = new Set<string>();
   let introduced = 0;
-  // Something is ready but held back until tomorrow (other side shown today, or over the limit).
-  let moreTomorrow = false;
+  let repeated = 0;
+  // Held back until tomorrow because the card's other side is shown today.
+  let dueWaiting = false;
+  let freshWaiting = false;
   let earliestDue = Infinity;
 
   cards.forEach((card, cardIndex) => {
@@ -67,39 +79,68 @@ function plan(cards: readonly Card[], answerWith: AnswerWith, now: number) {
     const duplicate = pairs.has(pair);
     pairs.add(pair);
 
-    const all = [card.srs?.back, card.srs?.front];
-    for (const s of all) if (s && introducedToday(s, now)) introduced++;
-    const seenToday = all.some((s) => s && reviewedToday(s, now));
+    let seenToday = false;
+    for (const s of [card.srs?.back, card.srs?.front]) {
+      if (!s) continue;
+      if (introducedToday(s, now)) introduced++;
+      else if (reviewedToday(s, now)) repeated++;
+      seenToday ||= reviewedToday(s, now);
+    }
 
-    let best: (ReviewItem & { due: number }) | undefined;
-    let fresh: ReviewItem | undefined;
+    const rank = shuffleRank(cardIndex, seed);
+    const dueSides: { side: Side; due: number }[] = [];
+    const freshSides: Side[] = [];
     for (const side of sides) {
       const s = card.srs?.[side];
       if (!s) {
-        if (!duplicate) fresh ??= { cardIndex, side, fresh: true };
+        if (!duplicate) freshSides.push(side);
       } else if (isDue(s, now)) {
-        if (best) moreTomorrow = true;
-        if (!best || s.due < best.due) best = { cardIndex, side, fresh: false, due: s.due };
+        dueSides.push({ side, due: s.due });
       } else {
         earliestDue = Math.min(earliestDue, s.due);
       }
     }
-    if (seenToday || best) {
-      if (fresh || (seenToday && best)) moreTomorrow = true;
-      if (best && !seenToday) due.push(best);
-    } else if (fresh) {
-      unseen.push(fresh);
+    dueSides.sort((a, b) => a.due - b.due);
+
+    if (seenToday) {
+      dueWaiting ||= dueSides.length > 0;
+      freshWaiting ||= freshSides.length > 0;
+    } else if (dueSides.length > 0) {
+      const [first] = dueSides;
+      due.push({ item: { cardIndex, side: first.side, fresh: false }, day: dayStart(first.due), rank });
+      dueWaiting ||= dueSides.length > 1;
+      freshWaiting ||= freshSides.length > 0;
+    } else if (freshSides.length > 0) {
+      unseen.push({ item: { cardIndex, side: freshSides[rank % freshSides.length], fresh: true }, rank });
+      freshWaiting ||= freshSides.length > 1;
     }
   });
 
-  due.sort((a, b) => a.due - b.due);
-  const room = Math.max(0, NEW_PER_DAY - introduced);
-  if (unseen.length > room) moreTomorrow = true;
-  const items: ReviewItem[] = [
-    ...due.map(({ cardIndex, side, fresh }) => ({ cardIndex, side, fresh })),
-    ...unseen.slice(0, room),
-  ];
-  return { items, moreTomorrow, earliestDue: Number.isFinite(earliestDue) ? earliestDue : now };
+  due.sort((a, b) => a.day - b.day || a.rank - b.rank);
+  unseen.sort((a, b) => a.rank - b.rank);
+  const room = Math.max(0, reviewsPerDay - introduced - repeated);
+  const dueNow = due.slice(0, room);
+  const newNow = unseen.slice(0, Math.max(0, Math.min(newPerDay - introduced, room - dueNow.length)));
+  const over = due.length - dueNow.length;
+  return {
+    items: [...dueNow, ...newNow].map(({ item }) => item),
+    over,
+    moreTomorrow:
+      over > 0 || dueWaiting || (newPerDay > 0 && (freshWaiting || unseen.length > newNow.length)),
+    earliestDue,
+  };
+}
+
+/** A card's place in the day's random order (murmur3's integer mixer): no two cards get the same one. */
+function shuffleRank(cardIndex: number, seed: number): number {
+  return mix(cardIndex + mix(seed));
+}
+
+function mix(n: number): number {
+  let h = n | 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
 }
 
 /** The card as it falls: the side shown is the front, the side to type is the back. */
@@ -143,6 +184,12 @@ function sameKey(text: string): string {
 export function describeDay(day: number, now: number): string {
   const days = Math.round((dayStart(day) - dayStart(now)) / DAY_MS);
   return days <= 1 ? 'tomorrow' : `in ${days} days`;
+}
+
+/** What follows once nothing is left to review now, e.g. "next review tomorrow". */
+export function describeNext({ over, nextDay }: ReviewSummary, now: number): string {
+  if (over > 0) return `daily limit reached, ${over} more due`;
+  return nextDay === null ? 'no more cards scheduled' : `next review ${describeDay(nextDay, now)}`;
 }
 
 /** Hands out the session's cards in order; a missed card returns until it's typed from memory. */

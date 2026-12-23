@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { AnswerWith } from '../state/types';
 import type { Card } from './parser';
-import { buildQueue, describeDay, NEW_PER_DAY, orient, otherAnswers, ReviewQueue, summarize } from './review';
-import { nextDayStart, reviewSchedule, type Side } from './schedule';
+import { buildQueue, describeDay, describeNext, orient, otherAnswers, ReviewQueue, summarize } from './review';
+import { reviewSchedule, type Side } from './schedule';
 
 const at = (day: number, hour = 10) => new Date(2026, 0, day, hour).getTime();
 const deck = (n: number): Card[] => Array.from({ length: n }, (_, i) => ({ front: `f${i}`, back: `b${i}` }));
@@ -12,69 +13,130 @@ function review(cards: Card[], index: number, side: Side, ok: boolean, now: numb
   cards[index] = { ...card, srs: { ...card.srs, [side]: reviewSchedule(card.srs?.[side], ok, now) } };
 }
 
+const limits = (newPerDay = 10, reviewsPerDay = 200, answerWith: AnswerWith = 'back') => ({
+  answerWith,
+  newPerDay,
+  reviewsPerDay,
+});
+const indexes = (cards: Card[], settings: ReturnType<typeof limits>, now: number) =>
+  buildQueue(cards, settings, now).map((i) => i.cardIndex);
+
 describe('buildQueue', () => {
   it('introduces a limited number of new cards per day, counting those already done', () => {
     const cards = deck(30);
-    expect(buildQueue(cards, 'back', at(1)).map((i) => i.cardIndex)).toEqual([...Array(NEW_PER_DAY).keys()]);
-    for (let i = 0; i < 4; i++) review(cards, i, 'back', true, at(1));
-    expect(buildQueue(cards, 'back', at(1))).toHaveLength(NEW_PER_DAY - 4);
-    for (let i = 4; i < 10; i++) review(cards, i, 'back', true, at(1));
-    expect(buildQueue(cards, 'back', at(1, 23))).toEqual([]);
-    expect(buildQueue(cards, 'back', at(2))).toHaveLength(NEW_PER_DAY);
+    const today = indexes(cards, limits(5), at(1));
+    expect(today).toHaveLength(5);
+    review(cards, today[0], 'back', true, at(1));
+    review(cards, today[1], 'back', false, at(1));
+    // The rest of the day's words stay the same after a break.
+    expect(indexes(cards, limits(5), at(1, 23))).toEqual(today.slice(2));
+    for (const i of today.slice(2)) review(cards, i, 'back', true, at(1));
+    expect(buildQueue(cards, limits(5), at(1, 23))).toEqual([]);
+    // Raising the limit gives more right away.
+    expect(buildQueue(cards, limits(8), at(1, 23))).toHaveLength(3);
+    expect(buildQueue(cards, limits(5), at(2)).filter((i) => i.fresh)).toHaveLength(5);
   });
 
-  it('puts due cards first, longest overdue first', () => {
-    const cards = deck(3);
-    review(cards, 2, 'back', false, at(1));
-    review(cards, 1, 'back', false, at(2));
-    expect(buildQueue(cards, 'back', at(5)).map((i) => [i.cardIndex, i.fresh])).toEqual([
-      [2, false],
-      [1, false],
-      [0, true],
-    ]);
+  it('picks new cards at random from the whole deck, differently each day', () => {
+    const cards = deck(1000);
+    const days = [1, 2, 3, 4].map((d) => indexes(cards, limits(20), at(d)));
+    for (const picked of days) {
+      expect(new Set(picked).size).toBe(20);
+      expect(picked).not.toEqual([...picked].sort((a, b) => a - b));
+      expect(Math.max(...picked)).toBeGreaterThan(700);
+      expect(Math.min(...picked)).toBeLessThan(300);
+    }
+    expect(new Set(days.flat()).size).toBeGreaterThan(60);
+    // Every card gets a place of its own.
+    expect(new Set(indexes(cards, limits(1000, 1000), at(1))).size).toBe(1000);
+  });
+
+  it('puts due cards first, longest overdue first, shuffled within a day', () => {
+    const cards = deck(40);
+    for (let i = 20; i < 40; i++) review(cards, i, 'back', false, at(2));
+    for (let i = 0; i < 20; i++) review(cards, i, 'back', false, at(3));
+    const queue = indexes([...cards, { front: 'new', back: 'neu' }], limits(), at(6));
+    expect(queue.slice(0, 20).every((i) => i >= 20)).toBe(true);
+    expect(queue.slice(20, 40).every((i) => i < 20)).toBe(true);
+    expect(queue[40]).toBe(40);
+    expect(queue.slice(0, 20)).not.toEqual([...Array(20).keys()].map((i) => i + 20));
+  });
+
+  it('caps reviews and new cards together, so a backlog holds back new cards', () => {
+    const cards = deck(30);
+    for (let i = 0; i < 12; i++) review(cards, i, 'back', false, at(1));
+    const count = (settings: ReturnType<typeof limits>) => {
+      const { count: total, fresh, over } = summarize(cards, settings, at(2));
+      return { total, fresh, over };
+    };
+    expect(count(limits(10, 200))).toEqual({ total: 22, fresh: 10, over: 0 });
+    expect(count(limits(10, 15))).toEqual({ total: 15, fresh: 3, over: 0 });
+    expect(count(limits(10, 8))).toEqual({ total: 8, fresh: 0, over: 4 });
+    for (const i of indexes(cards, limits(10, 8), at(2))) review(cards, i, 'back', true, at(2));
+    expect(count(limits(10, 8))).toEqual({ total: 0, fresh: 0, over: 4 });
   });
 
   it('never shows both sides of a card on the same day', () => {
     const cards = deck(1);
-    expect(buildQueue(cards, 'mixed', at(1))).toEqual([{ cardIndex: 0, side: 'back', fresh: true }]);
+    const mixed = limits(10, 200, 'mixed');
+    expect(buildQueue(cards, mixed, at(1))).toHaveLength(1);
     review(cards, 0, 'back', false, at(1));
-    expect(buildQueue(cards, 'mixed', at(1))).toEqual([]);
+    expect(buildQueue(cards, mixed, at(1))).toEqual([]);
     review(cards, 0, 'front', false, at(1, 11));
-    expect(buildQueue(cards, 'mixed', at(2))).toHaveLength(1);
+    expect(buildQueue(cards, mixed, at(2))).toHaveLength(1);
+  });
+
+  it('starts mixed decks with both directions', () => {
+    const sides = buildQueue(deck(100), limits(40, 200, 'mixed'), at(1)).map((i) => i.side);
+    expect(new Set(sides)).toEqual(new Set(['back', 'front']));
   });
 
   it('keeps a schedule per side', () => {
     const cards = deck(1);
     review(cards, 0, 'back', true, at(1));
-    expect(buildQueue(cards, 'front', at(2))).toEqual([{ cardIndex: 0, side: 'front', fresh: true }]);
-    expect(buildQueue(cards, 'back', at(2))).toEqual([]);
+    expect(buildQueue(cards, limits(10, 200, 'front'), at(2))).toEqual([{ cardIndex: 0, side: 'front', fresh: true }]);
+    expect(buildQueue(cards, limits(), at(2))).toEqual([]);
   });
 
   it('skips exact duplicates of an earlier card', () => {
     const cards = [...deck(1), { front: 'F0 ', back: 'b0' }];
-    expect(buildQueue(cards, 'back', at(1))).toHaveLength(1);
+    expect(buildQueue(cards, limits(), at(1))).toHaveLength(1);
   });
 });
 
-describe('summarize', () => {
-  it('says tomorrow while new cards or held-back sides remain', () => {
+describe('what comes next', () => {
+  const next = (cards: Card[], settings: ReturnType<typeof limits>, now: number) =>
+    describeNext(summarize(cards, settings, now), now);
+
+  it('is tomorrow while new cards or held-back sides remain', () => {
     const cards = deck(11);
-    for (let i = 0; i < 10; i++) review(cards, i, 'back', true, at(1));
-    expect(summarize(cards, 'back', at(1))).toEqual({ count: 0, fresh: 0, nextDay: nextDayStart(at(1)) });
+    for (const i of indexes(cards, limits(), at(1))) review(cards, i, 'back', true, at(1));
+    expect(next(cards, limits(), at(1))).toBe('next review tomorrow');
 
     const one = deck(1);
     review(one, 0, 'back', true, at(1));
-    expect(summarize(one, 'mixed', at(1)).nextDay).toBe(nextDayStart(at(1)));
+    expect(next(one, limits(10, 200, 'mixed'), at(1))).toBe('next review tomorrow');
   });
 
-  it('otherwise gives the day the earliest card is due, when there is something to review', () => {
-    const cards = deck(1);
+  it('is otherwise the day the earliest card is due, when there is something to review', () => {
+    const cards = deck(2);
     review(cards, 0, 'back', true, at(1));
-    const { count, nextDay } = summarize(cards, 'back', at(1));
+    const { count, nextDay } = summarize(cards, limits(0), at(1));
     expect(count).toBe(0);
-    expect(describeDay(nextDay, at(1))).toMatch(/^in [45] days$/);
-    expect(summarize(cards, 'back', nextDay).count).toBe(1);
-    expect(buildQueue(cards, 'back', nextDay - 1)).toEqual([]);
+    expect(describeDay(nextDay!, at(1))).toMatch(/^in [45] days$/);
+    expect(summarize(cards, limits(0), nextDay!).count).toBe(1);
+    expect(buildQueue(cards, limits(0), nextDay! - 1)).toEqual([]);
+  });
+
+  it('is nothing when new cards are turned off and none were started', () => {
+    expect(next(deck(3), limits(0), at(1))).toBe('no more cards scheduled');
+  });
+
+  it('says when the daily limit holds back due cards', () => {
+    const cards = deck(3);
+    for (let i = 0; i < 3; i++) review(cards, i, 'back', false, at(1));
+    review(cards, indexes(cards, limits(0, 1), at(2))[0], 'back', true, at(2));
+    expect(next(cards, limits(0, 1), at(2))).toBe('daily limit reached, 2 more due');
   });
 });
 

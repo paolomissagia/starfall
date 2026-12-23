@@ -13,7 +13,7 @@ export default function TrySample() {
       <Panel>
         <BackButton label="← Back" />
         <H2>Try a sample deck</H2>
-        <Muted style={styles.intro}>Play one now. It isn’t added to your decks unless you save it.</Muted>
+        <Muted style={styles.intro}>Review one now. It isn’t added to your decks, and your progress isn’t kept, unless you save it.</Muted>
         {SAMPLES.map((d) => (
           <Pressable
             key={d.id}

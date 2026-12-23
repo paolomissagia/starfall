@@ -25,7 +25,7 @@ import {
   serializeDeck,
   sortDecks,
 } from './persistence';
-import { defaultSettings, type AnswerWith, type Deck } from './types';
+import { defaultSettings, type Deck } from './types';
 
 /**
  * A tiny app-wide store. Each deck persists as its own record (a file on
@@ -44,14 +44,7 @@ export interface PendingImport {
 
 export interface LastRun {
   deckId: string;
-  practice: boolean;
-  /** A scheduled review. Its cards are already turned so the back is the side to type. */
-  review?: boolean;
-  cards: Card[];
-  /** Which side of `cards` was typed, to repeat the run the same way. */
-  answerWith?: AnswerWith;
   result: GameResult;
-  newBest: boolean;
 }
 
 /** The built-in sample decks. They live only in memory: never saved, never in `decks`. */
@@ -61,7 +54,6 @@ function sampleDecks(): Deck[] {
     name: d.name,
     cards: d.cards.map((c) => ({ ...c })),
     createdAt: 0,
-    best: 0,
     settings: defaultSettings(),
   }));
 }
@@ -69,7 +61,7 @@ function sampleDecks(): Deck[] {
 interface State {
   loaded: boolean;
   decks: Deck[];
-  /** Sample decks, playable without saving. Their settings and best scores last until the app closes. */
+  /** Sample decks, playable without saving. Their settings and review progress last until the app closes. */
   samples: Deck[];
   pending: PendingImport | null;
   lastRun: LastRun | null;
@@ -371,8 +363,8 @@ function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-export function addDeck(name: string, cards: Card[], extra?: Partial<Pick<Deck, 'best' | 'settings'>>): Deck {
-  const deck: Deck = { id: newId(), name, cards, createdAt: Date.now(), best: 0, settings: defaultSettings(), ...extra };
+export function addDeck(name: string, cards: Card[], settings = defaultSettings()): Deck {
+  const deck: Deck = { id: newId(), name, cards, createdAt: Date.now(), settings };
   set({ decks: [deck, ...state.decks] });
   saveDeck(deck);
   return deck;
@@ -421,14 +413,14 @@ export function recordReview(deckId: string, cardIndex: number, side: Side, reme
   updateDeck(deckId, { cards });
 }
 
-/** Saves a copy of a sample deck, with its settings and best score, to the player's decks. */
+/** Saves a copy of a sample deck, with its settings and review progress, to the player's decks. */
 export function saveSample(id: string): Deck | null {
   const sample = state.samples.find((d) => d.id === id);
   if (!sample) return null;
   return addDeck(
     sample.name,
     sample.cards.map((c) => ({ ...c })),
-    { best: sample.best, settings: { ...sample.settings } },
+    { ...sample.settings },
   );
 }
 
@@ -436,13 +428,6 @@ export function setPending(pending: PendingImport | null): void {
   set({ pending });
 }
 
-/**
- * Records a finished run and updates the deck's best score. Practice runs don't count, nor do
- * runs without lives: those can go on forever, so their scores aren't comparable.
- */
-export function finishRun(run: Omit<LastRun, 'newBest'>): void {
-  const deck = findDeck(state, run.deckId);
-  const newBest = !!deck && !run.practice && run.result.withLives && run.result.score > deck.best;
-  if (deck && newBest) updateDeck(deck.id, { best: run.result.score });
-  set({ lastRun: { ...run, newBest } });
+export function finishRun(lastRun: LastRun): void {
+  set({ lastRun });
 }

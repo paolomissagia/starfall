@@ -13,7 +13,7 @@ interface Props {
   onLayout: (e: LayoutChangeEvent) => void;
 }
 
-/** Score, level (or cards left in a review), streak and shields (if playing with them) across the top of the game. Re-renders only when they change. */
+/** Score, cards left and streak across the top of the game. Re-renders only when they change. */
 export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout }: Props) {
   return (
     <View
@@ -21,27 +21,8 @@ export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout
       style={[styles.hud, compact && styles.hudCompact, { paddingTop: topInset + (compact ? 6 : 10) }]}
     >
       <HudItem label="Score" value={hud.score.toLocaleString()} compact={compact} />
-      {hud.remaining !== null ? (
-        <HudItem label="Left" value={String(hud.remaining)} compact={compact} />
-      ) : (
-        <View>
-          <HudItem label="Level" value={String(hud.level)} compact={compact} />
-          <View style={styles.levelBar}>
-            <View style={[styles.levelFill, { width: `${Math.round(hud.levelProgress * 100)}%` }]} />
-          </View>
-        </View>
-      )}
+      <HudItem label="Left" value={String(hud.remaining)} compact={compact} />
       <HudItem label="Streak" value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)} compact={compact} />
-      {hud.maxLives > 0 && (
-        <View accessibilityLabel={`Shields: ${hud.lives} of ${hud.maxLives}`}>
-          <Muted style={styles.label}>SHIELDS</Muted>
-          <View style={styles.shields}>
-            {Array.from({ length: hud.maxLives }, (_, i) => (
-              <View key={i} style={[styles.shield, i >= hud.lives && styles.shieldLost]} />
-            ))}
-          </View>
-        </View>
-      )}
       <View style={styles.spacer} />
       <Pressable
         accessibilityRole="button"
@@ -90,26 +71,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, letterSpacing: 1.3 },
   value: { fontSize: 20, fontVariant: ['tabular-nums'] },
   valueCompact: { fontSize: 17 },
-  levelBar: {
-    width: 48,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    marginTop: 2,
-    overflow: 'hidden',
-  },
-  levelFill: { height: '100%', backgroundColor: colors.teal },
-  shields: { flexDirection: 'row', gap: 5, paddingTop: 6 },
-  shield: {
-    width: 14,
-    height: 17,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
-    backgroundColor: colors.teal,
-  },
-  shieldLost: { backgroundColor: 'rgba(255,255,255,0.15)' },
   spacer: { flex: 1 },
   pause: {
     width: 44,

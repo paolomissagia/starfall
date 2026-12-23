@@ -12,7 +12,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Your decks stay on your device',
-    'Decks you import, your settings, your best scores and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). They are never uploaded to a server. Uninstalling the app or clearing your browser data deletes them.',
+    'Decks you import, your settings and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). They are never uploaded to a server. Uninstalling the app or clearing your browser data deletes them.',
   ],
   [
     'Files you import',
