@@ -23,6 +23,20 @@ describe('isCorrect', () => {
     expect(ok('thankyou', 'thank you')).toBe(false);
   });
 
+  it('ignores the mark at the end of a sentence, but not inside it', () => {
+    for (const input of ['Es regnet.', 'Es regnet', 'Es regnet!']) expect(ok(input, 'Es regnet.')).toBe(true);
+    expect(ok("Wie geht's", "Wie geht's?")).toBe(true);
+    expect(ok('Danke.', 'Danke')).toBe(true);
+    expect(ok('Ça va', 'Ça va ?')).toBe(true);
+    expect(ok('Wie geht es Ihnen', 'Wie geht es Ihnen? (cortesia)')).toBe(true);
+    expect(ok('Gut, danke', 'Gut, danke.')).toBe(true);
+    expect(ok('Gut danke', 'Gut, danke.')).toBe(false);
+    expect(ok('es regnet', 'Es regnet.')).toBe(false);
+    expect(ok('?', '?')).toBe(true);
+    expect(ok('?', '!')).toBe(false);
+    expect(ok('?', 'hola')).toBe(false);
+  });
+
   it('makes text in parentheses optional', () => {
     for (const input of ['eat', '(to) eat', 'to eat']) expect(ok(input, '(to) eat')).toBe(true);
     for (const input of ['bank', 'bank (money)', 'bank money']) expect(ok(input, 'bank (money)')).toBe(true);

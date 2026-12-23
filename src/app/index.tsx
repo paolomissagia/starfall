@@ -39,9 +39,8 @@ function showFileError(e: unknown): void {
   toast(e instanceof Error ? e.message : 'Could not read that file.');
 }
 
-/** Opens the sample picker. Samples aren't saved unless the player chooses to. */
-function trySample(): void {
-  router.push('/try');
+function browse(): void {
+  router.push('/library');
 }
 
 export default function Home() {
@@ -84,8 +83,8 @@ export default function Home() {
 
       {empty ? (
         <View style={styles.section}>
-          <Button variant="primary" big label="Import a deck" onPress={() => void choose()} />
-          <Button big label="Try a sample deck" onPress={trySample} />
+          <Button variant="primary" big label="Browse decks" onPress={browse} />
+          <Button big label="Import a deck" onPress={() => void choose()} />
           <Muted style={styles.formats}>
             Anki plain-text export (.txt), CSV or TSV{isWeb ? '. You can also drop a file here.' : ''}
           </Muted>
@@ -99,8 +98,8 @@ export default function Home() {
 
           <SectionLabel label="Add a deck" style={{ marginTop: 18 }} />
           <View style={styles.addRow}>
-            <AddChip icon="⇪" label={isWeb ? 'File' : 'Import'} onPress={() => void choose()} />
-            <AddChip icon="✦" label="Sample" onPress={trySample} />
+            <AddChip icon="✦" label="Browse decks" onPress={browse} />
+            <AddChip icon="⇪" label="Import a file" onPress={() => void choose()} />
           </View>
         </View>
       )}

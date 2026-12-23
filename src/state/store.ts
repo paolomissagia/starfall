@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import type { Topic } from '../core/library';
 import type { Card } from '../core/parser';
 import { dailyUsage, type PlanSettings } from '../core/review';
 import { reviewSchedule, type Side } from '../core/schedule';
-import { isSampleId, SAMPLES } from '../core/sample';
 import type { GameResult } from '../game/engine';
 import {
   deleteDeckRecord,
@@ -50,22 +50,9 @@ export interface LastRun {
   result: GameResult;
 }
 
-/** The built-in sample decks. They live only in memory: never saved, never in `decks`. */
-function sampleDecks(): Deck[] {
-  return SAMPLES.map((d) => ({
-    id: d.id,
-    name: d.name,
-    cards: d.cards.map((c) => ({ ...c })),
-    createdAt: 0,
-    settings: defaultSettings(),
-  }));
-}
-
 interface State {
   loaded: boolean;
   decks: Deck[];
-  /** Sample decks, playable without saving. Their settings and review progress last until the app closes. */
-  samples: Deck[];
   limits: DailyLimits;
   pending: PendingImport | null;
   lastRun: LastRun | null;
@@ -77,7 +64,6 @@ interface State {
 let state: State = {
   loaded: false,
   decks: [],
-  samples: sampleDecks(),
   limits: DEFAULT_LIMITS,
   pending: null,
   lastRun: null,
@@ -104,9 +90,8 @@ export function getState(): State {
   return state;
 }
 
-/** A saved deck or a sample deck, by id. */
 export function findDeck(s: State, id: string | undefined): Deck | undefined {
-  return (isSampleId(id) ? s.samples : s.decks).find((d) => d.id === id);
+  return s.decks.find((d) => d.id === id);
 }
 
 let loading: Promise<void> | null = null;
@@ -369,18 +354,21 @@ function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-export function addDeck(name: string, cards: Card[], settings = defaultSettings()): Deck {
-  const deck: Deck = { id: newId(), name, cards, createdAt: Date.now(), settings };
+export function addDeck(name: string, cards: Card[], source?: string): Deck {
+  const deck: Deck = {
+    id: newId(),
+    ...(source && { source }),
+    name,
+    cards,
+    createdAt: Date.now(),
+    settings: defaultSettings(),
+  };
   set({ decks: [deck, ...state.decks] });
   saveDeck(deck);
   return deck;
 }
 
 export function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): void {
-  if (isSampleId(id)) {
-    set({ samples: state.samples.map((d) => (d.id === id ? { ...d, ...patch } : d)) });
-    return;
-  }
   const current = state.decks.find((d) => d.id === id);
   if (!current) return;
   const deck = { ...current, ...patch };
@@ -419,15 +407,9 @@ export function recordReview(deckId: string, cardIndex: number, side: Side, reme
   updateDeck(deckId, { cards });
 }
 
-/** Saves a copy of a sample deck, with its settings and review progress, to the player's decks. */
-export function saveSample(id: string): Deck | null {
-  const sample = state.samples.find((d) => d.id === id);
-  if (!sample) return null;
-  return addDeck(
-    sample.name,
-    sample.cards.map((c) => ({ ...c })),
-    { ...sample.settings },
-  );
+/** Adds a built-in deck, or returns the one already added. */
+export function addTopic(topic: Topic): Deck {
+  return state.decks.find((d) => d.source === topic.id) ?? addDeck(topic.name, topic.cards, topic.id);
 }
 
 export function setPending(pending: PendingImport | null): void {
@@ -448,13 +430,11 @@ export function updateLimits(patch: Partial<DailyLimits>): void {
 
 /**
  * What decides a deck's reviews now: its direction, the limits, and how much of
- * them is used up. Saved decks share the limits. A sample only counts its own
- * cards, so trying one never takes from the day's reviews.
+ * them all decks together have used up.
  */
 export function planSettings(deck: Deck, now: number): PlanSettings {
-  const decks = isSampleId(deck.id) ? [deck] : state.decks;
   const used = { fresh: 0, total: 0 };
-  for (const { cards } of decks) {
+  for (const { cards } of state.decks) {
     const usage = dailyUsage(cards, now);
     used.fresh += usage.fresh;
     used.total += usage.total;

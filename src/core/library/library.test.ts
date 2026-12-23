@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+
+import { isCorrect } from '../answer';
+import { LIBRARY } from '.';
+
+const topics = LIBRARY.flatMap((c) => c.topics);
+const cards = topics.flatMap((t) => t.cards);
+
+describe('built-in decks', () => {
+  it('have well-formed cards', () => {
+    for (const card of cards) {
+      expect(card.id).toMatch(/^[a-z0-9-]+\/[a-z0-9]+\/\d+$/);
+      for (const text of [card.front, card.back]) {
+        expect(text).toBeTruthy();
+        expect(text).toBe(text.normalize('NFC').replace(/\s+/g, ' ').trim());
+        expect(text).not.toContain('|');
+        expect(isCorrect(text, text)).toBe(true);
+      }
+    }
+  });
+
+  it('have unique ids', () => {
+    expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+  });
+
+  it('never show the same prompt for two cards of a topic', () => {
+    for (const t of topics) expect(new Set(t.cards.map((c) => c.front)).size).toBe(t.cards.length);
+  });
+
+  // Saved decks refer to these ids.
+  it('keep the ids that were published', () => {
+    const german = LIBRARY.find((c) => c.id === 'de-a1-it')!;
+    expect(german.topics.map((t) => t.cards.length)).toEqual([36, 34, 35, 41, 37, 58, 33, 35, 39, 37, 32, 37, 40]);
+    const card = (id: string) => cards.find((c) => c.id === id);
+    expect(card('de-a1-it/01/1')?.back).toBe('Guten Tag');
+    expect(card('de-a1-it/03/19')?.back).toBe('der Ehemann');
+    expect(card('samples-en/es/1')?.front).toBe('hola');
+    expect(card('samples-en/fr/1')?.front).toBe('bonjour');
+    expect(card('de-a1-it/13/40')?.back).toBe('niemand');
+  });
+});

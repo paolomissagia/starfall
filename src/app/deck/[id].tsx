@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { describeNext } from '../../core/review';
-import { isSampleId } from '../../core/sample';
-import { deleteDeck, findDeck, saveSample, updateDeck, useStore } from '../../state/store';
+import { deleteDeck, findDeck, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck } from '../../state/types';
 import { confirm } from '../../ui/confirm';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
@@ -20,11 +19,6 @@ export default function DeckSetup() {
   const deck = stored ?? deleted;
   if (!deck) return <Redirect href="/" />;
 
-  const sample = isSampleId(deck.id);
-  const save = () => {
-    const saved = saveSample(deck.id);
-    if (saved) router.replace(`/deck/${saved.id}`);
-  };
   const remove = async () => {
     if (!(await confirm(`Delete “${deck.name}”?`, "This can't be undone.", 'Delete'))) return;
     // Pop back to the existing home screen rather than stacking a second one on top.
@@ -36,14 +30,11 @@ export default function DeckSetup() {
   return (
     <Screen narrow>
       <Panel>
-        <BackButton label="← Decks" />
+        <BackButton label="← Back" />
         <T weight="semibold" style={styles.title}>
           {deck.name}
         </T>
-        <Muted>
-          {sample ? 'Sample · ' : ''}
-          {deck.cards.length} cards
-        </Muted>
+        <Muted>{deck.cards.length} cards</Muted>
 
         <ReviewSection deck={deck} />
 
@@ -63,11 +54,7 @@ export default function DeckSetup() {
           rock to see the answer: the card then counts as forgotten and comes back tomorrow.
         </Muted>
       </Panel>
-      {sample ? (
-        <Button label="Save to my decks" onPress={save} style={styles.delete} />
-      ) : (
-        <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
-      )}
+      <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
     </Screen>
   );
 }

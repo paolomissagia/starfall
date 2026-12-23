@@ -56,6 +56,12 @@ The first remaining column is the front and the second is the back. You can swap
 
 The daily limits are saved in one AsyncStorage value (`starfall.settings`). Decks and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
 
+## Built-in decks
+
+**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (494 words and phrases in 13 topics). Adding a topic copies it into a normal saved deck.
+
+Each collection is a file in `src/core/library/`, one card a line (`number|front|back`), so decks ship with over-the-air updates. Topic and card numbers are permanent, because saved decks store them (`source` on the deck, `id` on the card). Editing a card changes it for people who add the deck later; decks already added keep the old text.
+
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
@@ -64,7 +70,7 @@ The daily limits are saved in one AsyncStorage value (`starfall.settings`). Deck
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
 - A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due.
-- Answers must be typed exactly: capitals, accents and punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms).
+- Answers must be typed exactly: capitals, accents and punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces and a missing `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms).
 - Text in parentheses is context and optional: `bank (money)` accepts `bank`, `bank (money)` and `bank money`. Any context typed must be right.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
@@ -74,19 +80,19 @@ The daily limits are saved in one AsyncStorage value (`starfall.settings`). Deck
 Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice.
 
 - **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
-- **Daily limits**, set on the Settings page and shared by all saved decks, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog. A sample deck only counts its own cards.
+- **Daily limits**, set on the Settings page and shared by all decks, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog.
 - If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
 - Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily limits count sides.
 - A study day starts at 4 am local time.
 - Schedules and the review log are stored on the card in the deck's record (`srs`). They don't change the schema version, so older app code keeps them. On the web, a save keeps the longer log if another tab has reviewed since. Importing a deck again creates a new deck without progress.
-- Sample decks can be reviewed too, but their progress is lost when the app closes unless the deck is saved.
 
 ## Code
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, settings, import preview, deck setup, play, results |
+| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, play, results |
 | `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
+| `src/core/library/` | The built-in decks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |

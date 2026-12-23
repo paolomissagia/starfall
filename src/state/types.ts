@@ -6,7 +6,7 @@ export interface DeckSettings {
   answerWith: AnswerWith;
 }
 
-/** Daily limits shared by all saved decks. */
+/** Daily limits shared by all decks. */
 export interface DailyLimits {
   /** Most new cards to introduce per study day (0 for none). */
   newPerDay: number;
@@ -16,6 +16,8 @@ export interface DailyLimits {
 
 export interface Deck {
   id: string;
+  /** The built-in topic this deck was added from. Imported decks have none. */
+  source?: string;
   name: string;
   cards: Card[];
   createdAt: number;

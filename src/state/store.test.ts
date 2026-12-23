@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LIBRARY } from '../core/library';
 import { buildQueue } from '../core/review';
 import { LEGACY_KEY, MIGRATION_KEY, serializeDeck } from './persistence';
 import { defaultSettings, type Deck } from './types';
@@ -291,7 +292,7 @@ describe('store persistence', () => {
     }
   });
 
-  it('shares the daily limits between saved decks, but not with samples', async () => {
+  it('shares the daily limits between decks', async () => {
     const s = await freshStore();
     await s.loadDecks();
     const cards = (p: string) => Array.from({ length: 20 }, (_, i) => ({ front: p + i, back: p + i }));
@@ -302,33 +303,36 @@ describe('store persistence', () => {
       const d = s.findDeck(s.getState(), id)!;
       return buildQueue(d.cards, s.planSettings(d, now), now).length;
     };
-    const sample = s.getState().samples[0].id;
-    expect([left(a.id), left(b.id), left(sample)]).toEqual([10, 10, 10]);
+    expect([left(a.id), left(b.id)]).toEqual([10, 10]);
     for (let i = 0; i < 6; i++) s.recordReview(a.id, i, 'back', true, now);
-    for (let i = 0; i < 2; i++) s.recordReview(sample, i, 'back', true, now);
-    expect([left(a.id), left(b.id), left(sample)]).toEqual([4, 4, 8]);
+    expect([left(a.id), left(b.id)]).toEqual([4, 4]);
     s.updateLimits({ reviewsPerDay: 7 });
-    expect([left(a.id), left(b.id), left(sample)]).toEqual([1, 1, 5]);
+    expect([left(a.id), left(b.id)]).toEqual([1, 1]);
     await s.flushWrites();
   });
 
-  it('reviews a sample without saving it, and saves a copy with its progress only when asked', async () => {
-    const s = await freshStore();
+  it('adds a built-in deck once, and keeps its ids and progress', async () => {
+    const topic = LIBRARY[0].topics[0];
+    let s = await freshStore();
     await s.loadDecks();
-    const sample = s.getState().samples[0];
-    s.updateDeck(sample.id, { settings: { answerWith: 'mixed' } });
-    s.recordReview(sample.id, 2, 'back', true);
+    const added = s.addTopic(topic);
+    expect(s.addTopic(topic)).toBe(added);
+    s.recordReview(added.id, 2, 'back', true);
     await s.flushWrites();
-    expect(s.getState().decks).toHaveLength(0);
-    expect(records.size).toBe(0);
+    expect(topic.cards[2].srs).toBeUndefined();
 
-    const saved = s.saveSample(sample.id)!;
-    await s.flushWrites();
-    expect(saved.id).not.toBe(sample.id);
+    s = await freshStore();
+    await s.loadDecks();
+    const [saved] = s.getState().decks;
+    expect(s.getState().decks).toHaveLength(1);
+    expect(saved).toMatchObject({ id: added.id, source: topic.id, name: topic.name });
+    expect(saved.cards.map((c) => c.id)).toEqual(topic.cards.map((c) => c.id));
     expect(saved.cards[2].srs?.back?.log).toHaveLength(1);
-    expect(saved.settings.answerWith).toBe('mixed');
-    expect(ids(s)).toEqual([saved.id]);
-    expect(records.has(saved.id)).toBe(true);
+
+    // Deleting it allows adding it again.
+    s.deleteDeck(saved.id);
+    expect(s.addTopic(topic).id).not.toBe(saved.id);
+    await s.flushWrites();
   });
 });
 

@@ -142,6 +142,7 @@ export function normalizeDeck(value: unknown): Deck | null {
   if (cards.length === 0) return null;
   return {
     id: value.id,
+    ...(typeof value.source === 'string' && { source: value.source }),
     name: typeof value.name === 'string' && value.name ? value.name : 'Untitled deck',
     cards,
     createdAt: finiteNumber(value.createdAt, 0),

@@ -1,8 +1,9 @@
 /**
  * Answer checking. An answer must be typed exactly: capitals, accents and
- * punctuation count. Only two things are optional:
+ * punctuation count. Only three things are optional:
  *
  * - Extra spaces.
+ * - The full stop, question mark or exclamation mark at the end.
  * - Text in parentheses, which decks use for context ("bank (money)"). It can
  *   be left out, or typed with or without the parentheses.
  *
@@ -21,6 +22,11 @@ function normalize(s: string): string {
     .trim();
 }
 
+/** An answer that is only marks is kept. */
+function withoutEndMark(s: string): string {
+  return s.replace(/\s*[.!?。]+$/, '') || s;
+}
+
 function acceptedAnswers(answer: string): string[] {
   const full = normalize(answer);
   let without = full;
@@ -37,5 +43,5 @@ function acceptedAnswers(answer: string): string[] {
 
 export function isCorrect(input: string, answer: string): boolean {
   const given = normalize(input);
-  return given !== '' && acceptedAnswers(answer).includes(given);
+  return given !== '' && acceptedAnswers(answer).some((a) => withoutEndMark(a) === withoutEndMark(given));
 }

@@ -1,6 +1,8 @@
 import type { Schedule, Side } from './schedule';
 
 export interface Card {
+  /** Permanent id of a card from a built-in deck. Imported cards have none. */
+  id?: string;
   front: string;
   back: string;
   /** Review schedules, by the side the player types. Missing until first reviewed. */

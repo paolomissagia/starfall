@@ -2,9 +2,8 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { describeNext } from '../core/review';
-import { isSampleId } from '../core/sample';
 import type { GameResult } from '../game/engine';
-import { findDeck, saveSample, useStore } from '../state/store';
+import { findDeck, useStore } from '../state/store';
 import type { Deck } from '../state/types';
 import { Button, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
@@ -22,11 +21,6 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
   const summary = useReviewSummary(deck);
   const { count } = summary;
   const { missed } = result;
-  const sample = isSampleId(deck.id);
-  const save = () => {
-    const saved = saveSample(deck.id);
-    if (saved) router.replace(`/deck/${saved.id}`);
-  };
 
   return (
     <Screen narrow>
@@ -75,17 +69,13 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
           </>
         )}
 
-        {sample && (
-          <Muted style={styles.sampleNote}>Save this sample to keep your progress after you close the app.</Muted>
-        )}
         <View style={styles.actions}>
           <Button
-            variant={count > 0 || sample ? 'ghost' : 'primary'}
+            variant={count > 0 ? 'ghost' : 'primary'}
             label="← Decks"
             onPress={() => router.dismissTo('/')}
           />
           <View style={{ flex: 1 }} />
-          {sample && <Button variant={count > 0 ? 'secondary' : 'primary'} label="Save deck" onPress={save} />}
           {count > 0 && (
             <Button
               variant="primary"
@@ -127,6 +117,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.panelBorder,
     borderBottomWidth: 1,
   },
-  sampleNote: { fontSize: 14, textAlign: 'center', marginTop: 20 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 22 },
 });
