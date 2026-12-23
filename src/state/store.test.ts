@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { buildQueue } from '../core/review';
 import { LEGACY_KEY, MIGRATION_KEY, serializeDeck } from './persistence';
 import { defaultSettings, type Deck } from './types';
 
@@ -257,39 +258,65 @@ describe('store persistence', () => {
     expect(s.getState().decks).toHaveLength(0);
   });
 
-  it('loads a deck saved by the version with the arcade game, dropping its scores and speed', async () => {
+  it('loads a deck saved by an older version, dropping settings that no longer exist', async () => {
     const { settings: _, ...base } = deck('old');
-    const old = { ...base, best: 42, settings: { answerWith: 'mixed', startLevel: 3, lenient: false, withLives: true } };
+    const old = { ...base, best: 42, settings: { answerWith: 'mixed', startLevel: 3, lenient: false, newPerDay: 5 } };
     records.set('old', JSON.stringify({ v: 1, deck: old }));
     const s = await freshStore();
     await s.loadDecks();
     expect(s.getState().loadFailed).toBe(false);
-    expect(s.getState().decks).toEqual([
-      { ...base, settings: { answerWith: 'mixed', lenient: false, newPerDay: 10, reviewsPerDay: 200 } },
-    ]);
+    expect(s.getState().decks).toEqual([{ ...base, settings: { answerWith: 'mixed' } }]);
   });
 
   it('remembers the daily limits, and keeps them in range', async () => {
     let s = await freshStore();
     await s.loadDecks();
-    const d = s.addDeck('deck', [{ front: 'a', back: 'b' }]);
-    s.updateDeck(d.id, { settings: { ...d.settings, newPerDay: 0, reviewsPerDay: 35 } });
+    expect(s.getState().limits).toEqual({ newPerDay: 10, reviewsPerDay: 200 });
+    s.updateLimits({ newPerDay: 3 });
+    s.updateLimits({ newPerDay: 0, reviewsPerDay: 35 });
     await s.flushWrites();
     s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().decks[0].settings).toMatchObject({ newPerDay: 0, reviewsPerDay: 35 });
+    expect(s.getState().limits).toEqual({ newPerDay: 0, reviewsPerDay: 35 });
 
-    records.set(d.id, JSON.stringify({ v: 1, deck: { ...d, settings: { newPerDay: -5, reviewsPerDay: 1e9 } } }));
-    s = await freshStore();
+    for (const [stored, limits] of [
+      ['{"newPerDay":-5,"reviewsPerDay":1e9}', { newPerDay: 0, reviewsPerDay: 9999 }],
+      ['not json', { newPerDay: 10, reviewsPerDay: 200 }],
+    ] as const) {
+      kv.set('starfall.settings', stored);
+      s = await freshStore();
+      await s.loadDecks();
+      expect(s.getState().limits).toEqual(limits);
+      expect(s.getState().loadFailed).toBe(false);
+    }
+  });
+
+  it('shares the daily limits between saved decks, but not with samples', async () => {
+    const s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().decks[0].settings).toMatchObject({ newPerDay: 0, reviewsPerDay: 9999 });
+    const cards = (p: string) => Array.from({ length: 20 }, (_, i) => ({ front: p + i, back: p + i }));
+    const a = s.addDeck('a', cards('a'));
+    const b = s.addDeck('b', cards('b'));
+    const now = Date.now();
+    const left = (id: string) => {
+      const d = s.findDeck(s.getState(), id)!;
+      return buildQueue(d.cards, s.planSettings(d, now), now).length;
+    };
+    const sample = s.getState().samples[0].id;
+    expect([left(a.id), left(b.id), left(sample)]).toEqual([10, 10, 10]);
+    for (let i = 0; i < 6; i++) s.recordReview(a.id, i, 'back', true, now);
+    for (let i = 0; i < 2; i++) s.recordReview(sample, i, 'back', true, now);
+    expect([left(a.id), left(b.id), left(sample)]).toEqual([4, 4, 8]);
+    s.updateLimits({ reviewsPerDay: 7 });
+    expect([left(a.id), left(b.id), left(sample)]).toEqual([1, 1, 5]);
+    await s.flushWrites();
   });
 
   it('reviews a sample without saving it, and saves a copy with its progress only when asked', async () => {
     const s = await freshStore();
     await s.loadDecks();
     const sample = s.getState().samples[0];
-    s.updateDeck(sample.id, { settings: { ...sample.settings, newPerDay: 3 } });
+    s.updateDeck(sample.id, { settings: { answerWith: 'mixed' } });
     s.recordReview(sample.id, 2, 'back', true);
     await s.flushWrites();
     expect(s.getState().decks).toHaveLength(0);
@@ -299,7 +326,7 @@ describe('store persistence', () => {
     await s.flushWrites();
     expect(saved.id).not.toBe(sample.id);
     expect(saved.cards[2].srs?.back?.log).toHaveLength(1);
-    expect(saved.settings.newPerDay).toBe(3);
+    expect(saved.settings.answerWith).toBe('mixed');
     expect(ids(s)).toEqual([saved.id]);
     expect(records.has(saved.id)).toBe(true);
   });

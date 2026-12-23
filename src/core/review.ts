@@ -1,4 +1,4 @@
-import type { AnswerWith, DeckSettings } from '../state/types';
+import type { AnswerWith, DailyLimits, DeckSettings } from '../state/types';
 import type { Card } from './parser';
 import {
   DAY_MS,
@@ -32,7 +32,16 @@ export interface ReviewSummary {
   nextDay: number | null;
 }
 
-type PlanSettings = Pick<DeckSettings, 'answerWith' | 'newPerDay' | 'reviewsPerDay'>;
+/** Cards already done today. `total` includes the new ones. */
+export interface DailyUsage {
+  fresh: number;
+  total: number;
+}
+
+export interface PlanSettings extends DeckSettings, DailyLimits {
+  /** Today's usage across every deck that shares the limits, this one included. */
+  used: DailyUsage;
+}
 
 const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], front: ['front'], mixed: ['back', 'front'] };
 
@@ -42,7 +51,7 @@ const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], front: ['fr
  * one side per day, since seeing one side gives away the other.
  *
  * The daily limits work like Anki's: one for new cards, and one for all cards,
- * so new ones wait while there's a backlog. The shuffle is fixed for the day:
+ * so new ones wait while there's a backlog. All decks share them. The shuffle is fixed for the day:
  * stopping and continuing later gives the same words.
  */
 export function buildQueue(cards: readonly Card[], settings: PlanSettings, now: number): ReviewItem[] {
@@ -61,14 +70,12 @@ export function summarize(cards: readonly Card[], settings: PlanSettings, now: n
   };
 }
 
-function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay }: PlanSettings, now: number) {
+function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay, used }: PlanSettings, now: number) {
   const sides = SIDES[answerWith];
   const seed = Math.round(dayStart(now) / DAY_MS);
   const due: { item: ReviewItem; day: number; rank: number }[] = [];
   const unseen: { item: ReviewItem; rank: number }[] = [];
   const pairs = new Set<string>();
-  let introduced = 0;
-  let repeated = 0;
   // Held back until tomorrow because the card's other side is shown today.
   let dueWaiting = false;
   let freshWaiting = false;
@@ -79,14 +86,7 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay }: 
     const duplicate = pairs.has(pair);
     pairs.add(pair);
 
-    let seenToday = false;
-    for (const s of [card.srs?.back, card.srs?.front]) {
-      if (!s) continue;
-      if (introducedToday(s, now)) introduced++;
-      else if (reviewedToday(s, now)) repeated++;
-      seenToday ||= reviewedToday(s, now);
-    }
-
+    const seenToday = [card.srs?.back, card.srs?.front].some((s) => s && reviewedToday(s, now));
     const rank = shuffleRank(cardIndex, seed);
     const dueSides: { side: Side; due: number }[] = [];
     const freshSides: Side[] = [];
@@ -118,9 +118,9 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay }: 
 
   due.sort((a, b) => a.day - b.day || a.rank - b.rank);
   unseen.sort((a, b) => a.rank - b.rank);
-  const room = Math.max(0, reviewsPerDay - introduced - repeated);
+  const room = Math.max(0, reviewsPerDay - used.total);
   const dueNow = due.slice(0, room);
-  const newNow = unseen.slice(0, Math.max(0, Math.min(newPerDay - introduced, room - dueNow.length)));
+  const newNow = unseen.slice(0, Math.max(0, Math.min(newPerDay - used.fresh, room - dueNow.length)));
   const over = due.length - dueNow.length;
   return {
     items: [...dueNow, ...newNow].map(({ item }) => item),
@@ -129,6 +129,27 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay }: 
       over > 0 || dueWaiting || (newPerDay > 0 && (freshWaiting || unseen.length > newNow.length)),
     earliestDue,
   };
+}
+
+// Decks are only replaced, never changed in place, so each version is counted once a day.
+const usageCache = new WeakMap<readonly Card[], { day: number; usage: DailyUsage }>();
+
+/** How many of a deck's cards were done today, each side counted separately. */
+export function dailyUsage(cards: readonly Card[], now: number): DailyUsage {
+  const day = dayStart(now);
+  const cached = usageCache.get(cards);
+  if (cached?.day === day) return cached.usage;
+  const usage = { fresh: 0, total: 0 };
+  for (const { srs } of cards) {
+    for (const s of [srs?.back, srs?.front]) {
+      if (!s) continue;
+      const introduced = introducedToday(s, now);
+      if (introduced) usage.fresh++;
+      if (introduced || reviewedToday(s, now)) usage.total++;
+    }
+  }
+  usageCache.set(cards, { day, usage });
+  return usage;
 }
 
 /** A card's place in the day's random order (murmur3's integer mixer): no two cards get the same one. */

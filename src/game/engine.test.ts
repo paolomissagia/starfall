@@ -26,7 +26,7 @@ function setup(count = 3, otherAnswers: string[][] = []) {
     over: vi.fn(),
   } satisfies GameEvents;
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers, lenient: true }, (s) => s.length * 9);
+  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -71,7 +71,7 @@ describe('Engine', () => {
     const { engine } = setup();
     step(engine, 1);
     const m = engine.meteors[0];
-    expect(engine.submit(m.answer.toUpperCase())).toBe('correct');
+    expect(engine.submit(` ${m.answer} `)).toBe('correct');
     expect(engine.meteors).toHaveLength(0);
     expect(engine.hud().score).toBeGreaterThan(0);
   });
@@ -190,7 +190,7 @@ describe('Engine review runs', () => {
 
   it("doesn't count another card's answer to the same prompt as wrong", () => {
     const { engine, events } = review(1, [['hi']]);
-    for (let i = 0; i < 3; i++) expect(engine.submit('Hi!')).toBe('other');
+    for (let i = 0; i < 3; i++) expect(engine.submit('hi')).toBe('other');
     engine.submit('hello');
     expect(events.graded.mock.calls).toEqual([[0, true]]);
   });
@@ -198,7 +198,7 @@ describe('Engine review runs', () => {
   it('gives long answers more time', () => {
     const answer = 'x'.repeat(120);
     const engine = new Engine(
-      { cards: [{ front: 'a', back: answer }], otherAnswers: [], lenient: true },
+      { cards: [{ front: 'a', back: answer }], otherAnswers: [] },
       (s) => s.length,
     );
     engine.resize(400, 800);

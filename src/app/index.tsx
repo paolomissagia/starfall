@@ -138,6 +138,8 @@ function BrandBar() {
       <T weight="bold" style={styles.brandTitle}>
         Starfall
       </T>
+      <View style={{ flex: 1 }} />
+      <Button variant="ghost" label="Settings" onPress={() => router.push('/settings')} style={styles.settings} />
     </View>
   );
 }
@@ -225,6 +227,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
   },
+  settings: { marginRight: -8 },
   brandTitle: { fontSize: 26, letterSpacing: -0.8 },
   section: { gap: 10, marginBottom: 14 },
   sectionLabel: { fontSize: 12, letterSpacing: 1.4, marginBottom: 2 },

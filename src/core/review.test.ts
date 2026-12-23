@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import type { AnswerWith } from '../state/types';
 import type { Card } from './parser';
-import { buildQueue, describeDay, describeNext, orient, otherAnswers, ReviewQueue, summarize } from './review';
+import {
+  buildQueue as buildQueueWith,
+  dailyUsage,
+  describeDay,
+  describeNext,
+  orient,
+  otherAnswers,
+  ReviewQueue,
+  summarize as summarizeWith,
+} from './review';
 import { reviewSchedule, type Side } from './schedule';
 
 const at = (day: number, hour = 10) => new Date(2026, 0, day, hour).getTime();
@@ -18,6 +27,12 @@ const limits = (newPerDay = 10, reviewsPerDay = 200, answerWith: AnswerWith = 'b
   newPerDay,
   reviewsPerDay,
 });
+// One deck on its own: only its own cards count towards the limits. Copied, as the tests change cards in place.
+type Limits = ReturnType<typeof limits>;
+const buildQueue = (cards: Card[], l: Limits, now: number) =>
+  buildQueueWith(cards, { ...l, used: dailyUsage([...cards], now) }, now);
+const summarize = (cards: Card[], l: Limits, now: number) =>
+  summarizeWith(cards, { ...l, used: dailyUsage([...cards], now) }, now);
 const indexes = (cards: Card[], settings: ReturnType<typeof limits>, now: number) =>
   buildQueue(cards, settings, now).map((i) => i.cardIndex);
 

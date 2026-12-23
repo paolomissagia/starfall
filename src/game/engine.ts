@@ -18,7 +18,6 @@ export interface GameOptions {
   cards: Card[];
   /** For each card, answers of other cards in the deck with the same prompt. They aren't mistakes. */
   otherAnswers: string[][];
-  lenient: boolean;
 }
 
 export interface HudState {
@@ -205,7 +204,7 @@ export class Engine {
 
   submit(text: string): SubmitResult {
     if (this.state === 'correction') {
-      if (!isCorrect(text, this.correctionAnswer, this.options.lenient)) return 'wrong';
+      if (!isCorrect(text, this.correctionAnswer)) return 'wrong';
       this.events.correctionDone();
       this.state = 'playing';
       return 'correct';
@@ -216,7 +215,7 @@ export class Engine {
     const m = this.meteors.at(0);
     if (!m) return 'ignored';
 
-    if (isCorrect(text, m.answer, this.options.lenient)) {
+    if (isCorrect(text, m.answer)) {
       this.destroyMeteor(m);
       this.events.feedback('correct');
       return 'correct';
@@ -478,7 +477,7 @@ export class Engine {
   /** Whether `text` answers this prompt on another card of the deck (a synonym, say). */
   private isOtherAnswer(text: string, m: Meteor): boolean {
     const others = this.options.otherAnswers[m.cardIndex] ?? [];
-    return others.some((answer) => isCorrect(text, answer, this.options.lenient));
+    return others.some((answer) => isCorrect(text, answer));
   }
 
   /** Only the first outcome of a card counts; its repeats later in the run are practice. */

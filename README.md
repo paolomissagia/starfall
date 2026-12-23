@@ -54,7 +54,7 @@ Import a deck from the home screen. On Android you choose a file; on the web you
 
 The first remaining column is the front and the second is the back. You can swap them on the preview screen. `public/samples/anki-spanish-space.txt` is an example Anki export.
 
-Decks, settings and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
+The daily limits are saved in one AsyncStorage value (`starfall.settings`). Decks and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
 
 ## How it plays
 
@@ -64,9 +64,8 @@ Decks, settings and review progress are saved on the device, one record per deck
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
 - A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due.
-- Forgiving answers (on by default) ignores case, accents and punctuation, and treats `(parenthesised)` words as optional. Typos are wrong, and an answer that lists several words (`big, large`) must be typed in full.
-  - Accents are ignored on Latin and Greek letters, vowel points in Hebrew and Arabic, and stress marks on Cyrillic vowels (ё counts as е). Distinct letters stay distinct: й is not и. Marks that change the letter elsewhere are kept: Japanese が is not か, and Hindi vowel signs count.
-  - Punctuation inside a word can be typed as is, as a space or left out: `ice-cream` accepts `ice cream` and `icecream`.
+- Answers must be typed exactly: capitals, accents and punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms).
+- Text in parentheses is context and optional: `bank (money)` accepts `bank`, `bank (money)` and `bank money`. Any context typed must be right.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
@@ -75,7 +74,7 @@ Decks, settings and review progress are saved on the device, one record per deck
 Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice.
 
 - **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
-- **Daily limits**, set per deck, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so new cards wait while there's a backlog.
+- **Daily limits**, set on the Settings page and shared by all saved decks, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog. A sample deck only counts its own cards.
 - If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
 - Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily limits count sides.
 - A study day starts at 4 am local time.
@@ -86,7 +85,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, import preview, deck setup, play, results |
+| `src/app/` | Screens (Expo Router): home, settings, import preview, deck setup, play, results |
 | `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |

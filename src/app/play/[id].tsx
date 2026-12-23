@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { buildQueue, orient, otherAnswers } from '../../core/review';
 import Game from '../../game/Game';
 import type { GameResult } from '../../game/engine';
-import { findDeck, finishRun, recordReview, useStore } from '../../state/store';
+import { findDeck, finishRun, planSettings, recordReview, useStore } from '../../state/store';
 import type { Deck } from '../../state/types';
 
 /** /play/:id reviews the deck's cards for today. */
@@ -18,7 +18,8 @@ export default function Play() {
 function Review({ deck }: { deck: Deck }) {
   // Decided once per visit: every graded card updates the deck, which mustn't change the run.
   const [{ items, cards, others }] = useState(() => {
-    const queue = buildQueue(deck.cards, deck.settings, Date.now());
+    const now = Date.now();
+    const queue = buildQueue(deck.cards, planSettings(deck, now), now);
     return {
       items: queue,
       cards: queue.map((i) => orient(deck.cards[i.cardIndex], i.side)),
@@ -36,7 +37,5 @@ function Review({ deck }: { deck: Deck }) {
     router.replace('/results');
   };
 
-  return (
-    <Game cards={cards} otherAnswers={others} lenient={deck.settings.lenient} onGraded={onGraded} onOver={onOver} />
-  );
+  return <Game cards={cards} otherAnswers={others} onGraded={onGraded} onOver={onOver} />;
 }

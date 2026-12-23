@@ -1,6 +1,14 @@
 import type { Card } from '../core/parser';
 import { normalizeSchedule, type Side } from '../core/schedule';
-import { defaultSettings, LIMITS, type AnswerWith, type Deck, type DeckSettings } from './types';
+import {
+  DEFAULT_LIMITS,
+  defaultSettings,
+  LIMIT_RANGES,
+  type AnswerWith,
+  type DailyLimits,
+  type Deck,
+  type DeckSettings,
+} from './types';
 
 /**
  * How decks are written to storage, and how stored data is read back safely.
@@ -28,6 +36,24 @@ export const MIGRATION_KEY = 'starfall.decks.migration';
  * never copies these again.
  */
 export const DELETED_KEY = 'starfall.decks.deleted';
+
+/** App-wide settings: the daily limits. */
+export const SETTINGS_KEY = 'starfall.settings';
+
+/** Reads the stored limits; anything missing or unreadable gets its default. */
+export function parseLimits(text: string | null): DailyLimits {
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // Unreadable: use the defaults.
+  }
+  const v = isObject(data) ? data : {};
+  return {
+    newPerDay: limit(v.newPerDay, LIMIT_RANGES.newPerDay, DEFAULT_LIMITS.newPerDay),
+    reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_LIMITS.reviewsPerDay),
+  };
+}
 
 export function parseIdList(text: string | null): string[] {
   try {
@@ -170,9 +196,6 @@ function normalizeSettings(value: unknown): DeckSettings {
   if (!isObject(value)) return s;
   return {
     answerWith: ANSWER_WITH.includes(value.answerWith as AnswerWith) ? (value.answerWith as AnswerWith) : s.answerWith,
-    lenient: typeof value.lenient === 'boolean' ? value.lenient : s.lenient,
-    newPerDay: limit(value.newPerDay, LIMITS.newPerDay, s.newPerDay),
-    reviewsPerDay: limit(value.reviewsPerDay, LIMITS.reviewsPerDay, s.reviewsPerDay),
   };
 }
 

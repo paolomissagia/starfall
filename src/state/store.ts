@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import type { Card } from '../core/parser';
+import { dailyUsage, type PlanSettings } from '../core/review';
 import { reviewSchedule, type Side } from '../core/schedule';
 import { isSampleId, SAMPLES } from '../core/sample';
 import type { GameResult } from '../game/engine';
@@ -21,11 +22,13 @@ import {
   parseIdList,
   parseDeckRecord,
   parseLegacyDecks,
+  parseLimits,
   parseMigrationProgress,
   serializeDeck,
+  SETTINGS_KEY,
   sortDecks,
 } from './persistence';
-import { defaultSettings, type Deck } from './types';
+import { DEFAULT_LIMITS, defaultSettings, type DailyLimits, type Deck } from './types';
 
 /**
  * A tiny app-wide store. Each deck persists as its own record (a file on
@@ -63,6 +66,7 @@ interface State {
   decks: Deck[];
   /** Sample decks, playable without saving. Their settings and review progress last until the app closes. */
   samples: Deck[];
+  limits: DailyLimits;
   pending: PendingImport | null;
   lastRun: LastRun | null;
   saveFailed: boolean;
@@ -74,6 +78,7 @@ let state: State = {
   loaded: false,
   decks: [],
   samples: sampleDecks(),
+  limits: DEFAULT_LIMITS,
   pending: null,
   lastRun: null,
   saveFailed: false,
@@ -111,6 +116,7 @@ export function loadDecks(): Promise<void> {
     const byId = new Map<string, Deck>();
     let existing: Set<string> | null = null;
     let loadFailed = false;
+    const limits = parseLimits(await AsyncStorage.getItem(SETTINGS_KEY).catch(() => null));
     try {
       for (const id of parseIdList(await AsyncStorage.getItem(DELETED_KEY))) deletedIds.add(id);
     } catch {
@@ -146,7 +152,7 @@ export function loadDecks(): Promise<void> {
       }
     }
 
-    set({ loaded: true, decks: sortDecks([...byId.values()]), loadFailed });
+    set({ loaded: true, limits, decks: sortDecks([...byId.values()]), loadFailed });
     updateSaveFailed();
   })();
   return loading;
@@ -426,6 +432,34 @@ export function saveSample(id: string): Deck | null {
 
 export function setPending(pending: PendingImport | null): void {
   set({ pending });
+}
+
+/** Changes the daily limits for all decks. */
+export function updateLimits(patch: Partial<DailyLimits>): void {
+  set({ limits: { ...state.limits, ...patch } });
+  void enqueue(
+    SETTINGS_KEY,
+    () => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(state.limits)),
+    () => {
+      transientFailure = true;
+    },
+  );
+}
+
+/**
+ * What decides a deck's reviews now: its direction, the limits, and how much of
+ * them is used up. Saved decks share the limits. A sample only counts its own
+ * cards, so trying one never takes from the day's reviews.
+ */
+export function planSettings(deck: Deck, now: number): PlanSettings {
+  const decks = isSampleId(deck.id) ? [deck] : state.decks;
+  const used = { fresh: 0, total: 0 };
+  for (const { cards } of decks) {
+    const usage = dailyUsage(cards, now);
+    used.fresh += usage.fresh;
+    used.total += usage.total;
+  }
+  return { answerWith: deck.settings.answerWith, ...state.limits, used };
 }
 
 export function finishRun(lastRun: LastRun): void {
