@@ -18,6 +18,21 @@ describe('isCorrect', () => {
     expect(ok('big, large', 'big, large')).toBe(true);
   });
 
+  it('ignores commas', () => {
+    for (const input of ['Gut, danke', 'Gut danke', 'Gut,danke', 'Gut , danke']) {
+      expect(ok(input, 'Gut, danke.')).toBe(true);
+      expect(ok(input, 'Gut danke')).toBe(true);
+    }
+    expect(ok('big large', 'big, large')).toBe(true);
+    expect(ok('large, big', 'big, large')).toBe(false);
+    expect(ok('Gutdanke', 'Gut, danke')).toBe(false);
+    expect(ok('15', '1,5')).toBe(false);
+    expect(ok('犬 猫', '犬、猫')).toBe(true);
+    expect(ok(',', ',')).toBe(true);
+    expect(ok(',', 'hola')).toBe(false);
+    expect(ok('bank; shore', 'bank (money); shore')).toBe(true);
+  });
+
   it('ignores extra spaces', () => {
     expect(ok('  thank   you ', 'thank you')).toBe(true);
     expect(ok('thankyou', 'thank you')).toBe(false);
@@ -30,7 +45,6 @@ describe('isCorrect', () => {
     expect(ok('Ça va', 'Ça va ?')).toBe(true);
     expect(ok('Wie geht es Ihnen', 'Wie geht es Ihnen? (cortesia)')).toBe(true);
     expect(ok('Gut, danke', 'Gut, danke.')).toBe(true);
-    expect(ok('Gut danke', 'Gut, danke.')).toBe(false);
     expect(ok('es regnet', 'Es regnet.')).toBe(false);
     expect(ok('?', '?')).toBe(true);
     expect(ok('?', '!')).toBe(false);

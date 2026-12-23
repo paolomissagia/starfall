@@ -30,13 +30,13 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 13|scusi|Entschuldigung
 14|come va?|Wie geht's?
 15|come sta?|Wie geht es Ihnen?
-16|bene, grazie|Gut, danke.
+16|bene grazie|Gut danke
 17|come ti chiami?|Wie heißt du?
-18|mi chiamo Anna|Ich heiße Anna.
-19|piacere|Freut mich.
-20|come, prego?|Wie bitte?
-21|non capisco|Ich verstehe nicht.
-22|non lo so|Ich weiß es nicht.
+18|mi chiamo Anna|Ich heiße Anna
+19|piacere|Freut mich
+20|come prego?|Wie bitte?
+21|non capisco|Ich verstehe nicht
+22|non lo so|Ich weiß es nicht
 23|sì|Ja
 24|no|Nein
 25|benvenuto|Willkommen
@@ -281,8 +281,8 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 51|la pioggia|der Regen
 52|la neve|der Schnee
 53|il vento|der Wind
-54|piove|Es regnet.
-55|nevica|Es schneit.
+54|piove|Es regnet
+55|nevica|Es schneit
 56|caldo|warm
 57|molto caldo|heiß
 58|freddo|kalt
@@ -490,7 +490,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 28|la ricetta medica|das Rezept
 29|lo studio medico|die Praxis
 30|fare male|wehtun
-31|ho mal di testa|Ich habe Kopfschmerzen.
+31|ho mal di testa|Ich habe Kopfschmerzen
 32|buona guarigione!|Gute Besserung!
 `,
   ],

@@ -70,7 +70,7 @@ Each collection is a file in `src/core/library/`, one card a line (`number|front
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
 - A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due.
-- Answers must be typed exactly: capitals, accents and punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces and a missing `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms).
+- Answers must be typed exactly: capitals, accents and most punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces, commas, and a `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms).
 - Text in parentheses is context and optional: `bank (money)` accepts `bank`, `bank (money)` and `bank money`. Any context typed must be right.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.

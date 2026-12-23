@@ -1,8 +1,9 @@
 /**
  * Answer checking. An answer must be typed exactly: capitals, accents and
- * punctuation count. Only three things are optional:
+ * other punctuation count. Only these are optional:
  *
  * - Extra spaces.
+ * - Commas. An answer that lists several words still needs all of them.
  * - The full stop, question mark or exclamation mark at the end.
  * - Text in parentheses, which decks use for context ("bank (money)"). It can
  *   be left out, or typed with or without the parentheses.
@@ -13,13 +14,15 @@
  */
 
 function normalize(s: string): string {
-  return s
+  const text = s
     .replace(/[‘’ʼ]/g, "'")
     .replace(/[“”„]/g, '"')
     .replace(/[‐‑‒–—−]/g, '-')
     .normalize('NFKC')
     .replace(/\s+/g, ' ')
     .trim();
+  // An answer that is only a comma is kept.
+  return text.replace(/[\s,、،]+/g, ' ').trim() || text;
 }
 
 /** An answer that is only marks is kept. */
@@ -36,8 +39,8 @@ function acceptedAnswers(answer: string): string[] {
     without = without.replace(/\([^()]*\)/g, '');
   }
   without = normalize(without);
-  // "bank (money), shore" leaves a space before the comma.
-  const closedUp = without.replace(/ ([,;:.!?])/g, '$1');
+  // "bank (money); shore" leaves a space before the semicolon.
+  const closedUp = without.replace(/ ([;:.!?])/g, '$1');
   return [full, without, closedUp, normalize(full.replace(/[()]/g, ''))].filter(Boolean);
 }
 

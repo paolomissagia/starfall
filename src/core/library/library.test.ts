@@ -13,7 +13,7 @@ describe('built-in decks', () => {
       for (const text of [card.front, card.back]) {
         expect(text).toBeTruthy();
         expect(text).toBe(text.normalize('NFC').replace(/\s+/g, ' ').trim());
-        expect(text).not.toContain('|');
+        expect(text).not.toMatch(/[|,.]/);
         expect(isCorrect(text, text)).toBe(true);
       }
     }
