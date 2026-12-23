@@ -43,7 +43,8 @@ export interface PlanSettings extends DeckSettings, DailyLimits {
   used: DailyUsage;
 }
 
-const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], front: ['front'], mixed: ['back', 'front'] };
+/** The sides a deck asks for, by its direction. */
+export const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], front: ['front'], mixed: ['back', 'front'] };
 
 /**
  * Today's reviews: due cards first (longest overdue first, shuffled within a

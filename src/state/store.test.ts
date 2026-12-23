@@ -311,6 +311,27 @@ describe('store persistence', () => {
     await s.flushWrites();
   });
 
+  it('edits a card keeping its progress, and deletes cards but never the last one', async () => {
+    let s = await freshStore();
+    await s.loadDecks();
+    const d = s.addDeck('deck', [
+      { front: 'a', back: 'x' },
+      { front: 'b', back: 'y' },
+    ]);
+    s.recordReview(d.id, 1, 'back', true);
+    s.updateCard(d.id, 1, { front: 'b', back: 'z' });
+    await s.flushWrites();
+    s.deleteCard(d.id, 0);
+    s.deleteCard(d.id, 0);
+    await s.flushWrites();
+    s = await freshStore();
+    await s.loadDecks();
+    const [{ cards }] = s.getState().decks;
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ front: 'b', back: 'z' });
+    expect(cards[0].srs?.back?.log).toHaveLength(1);
+  });
+
   it('adds a built-in deck once, and keeps its ids and progress', async () => {
     const topic = LIBRARY[0].topics[0];
     let s = await freshStore();

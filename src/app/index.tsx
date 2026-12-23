@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { parseDeck } from '../core/parser';
@@ -9,6 +9,7 @@ import type { PickedFile } from '../files/shared';
 import { useFileDrop } from '../files/useFileDrop';
 import { setPending, useStore } from '../state/store';
 import type { Deck } from '../state/types';
+import { DeckMenu } from '../ui/DeckMenu';
 import { Button, Muted, T } from '../ui/kit';
 import { HeroMeteors } from '../ui/HeroMeteors';
 import { Screen } from '../ui/Screen';
@@ -154,13 +155,16 @@ function SectionLabel({ label, style }: { label: string; style?: object }) {
 function DeckRow({ deck }: { deck: Deck }) {
   const summary = useReviewSummary(deck);
   const { count } = summary;
+  const [menu, setMenu] = useState(false);
   return (
     <View style={styles.deck}>
       <Pressable
         style={({ pressed }) => [styles.deckMain, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`${deck.name} settings`}
+        accessibilityHint="Long press for more options"
         onPress={() => router.push(`/deck/${deck.id}`)}
+        onLongPress={() => setMenu(true)}
       >
         <T weight="semibold" numberOfLines={1} style={styles.deckName}>
           {deck.name}
@@ -187,6 +191,7 @@ function DeckRow({ deck }: { deck: Deck }) {
           </T>
         </Pressable>
       )}
+      {menu && <DeckMenu deck={deck} onClose={() => setMenu(false)} />}
     </View>
   );
 }

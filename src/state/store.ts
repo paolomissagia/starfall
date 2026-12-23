@@ -396,6 +396,20 @@ export function deleteDeck(id: string): void {
   );
 }
 
+/** Changes a card's text and keeps its progress. */
+export function updateCard(deckId: string, cardIndex: number, text: Pick<Card, 'front' | 'back'>): void {
+  const cards = findDeck(state, deckId)?.cards;
+  if (!cards?.[cardIndex]) return;
+  updateDeck(deckId, { cards: cards.map((c, i) => (i === cardIndex ? { ...c, ...text } : c)) });
+}
+
+/** Deletes a card, unless it's the last one: a deck without cards isn't valid. */
+export function deleteCard(deckId: string, cardIndex: number): void {
+  const cards = findDeck(state, deckId)?.cards;
+  if (!cards?.[cardIndex] || cards.length === 1) return;
+  updateDeck(deckId, { cards: cards.filter((_, i) => i !== cardIndex) });
+}
+
 /** Schedules a card's next review. Saved right away, so closing the app mid-run loses nothing. */
 export function recordReview(deckId: string, cardIndex: number, side: Side, remembered: boolean, now = Date.now()): void {
   const deck = findDeck(state, deckId);

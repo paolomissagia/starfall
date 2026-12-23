@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { describeNext } from '../../core/review';
 import { deleteDeck, findDeck, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck } from '../../state/types';
-import { confirm } from '../../ui/confirm';
+import { confirmDeleteDeck } from '../../ui/DeckMenu';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
 import { useReviewSummary } from '../../ui/useReviewSummary';
@@ -20,7 +20,7 @@ export default function DeckSetup() {
   if (!deck) return <Redirect href="/" />;
 
   const remove = async () => {
-    if (!(await confirm(`Delete “${deck.name}”?`, "This can't be undone.", 'Delete'))) return;
+    if (!(await confirmDeleteDeck(deck))) return;
     // Pop back to the existing home screen rather than stacking a second one on top.
     setDeleted(deck);
     router.dismissTo('/');
@@ -37,6 +37,7 @@ export default function DeckSetup() {
         <Muted>{deck.cards.length} cards</Muted>
 
         <ReviewSection deck={deck} />
+        <Button label="Cards and stats" onPress={() => router.push(`/cards/${deck.id}`)} style={styles.cards} />
 
         <Muted style={styles.legend}>What falls, and what you type</Muted>
         <Segmented<AnswerWith>
@@ -54,7 +55,10 @@ export default function DeckSetup() {
           rock to see the answer: the card then counts as forgotten and comes back tomorrow.
         </Muted>
       </Panel>
-      <Button variant="ghost" label="Delete deck" onPress={() => void remove()} style={styles.delete} />
+      <View style={styles.actions}>
+        <Button variant="ghost" label="Rename" onPress={() => router.push(`/rename/${deck.id}`)} />
+        <Button variant="ghost" label="Delete deck" onPress={() => void remove()} />
+      </View>
     </Screen>
   );
 }
@@ -87,5 +91,6 @@ const styles = StyleSheet.create({
   legend: { fontSize: 13, marginTop: 20, marginBottom: 8 },
   review: { marginTop: 18 },
   hint: { fontSize: 13, textAlign: 'center', marginTop: 12 },
-  delete: { alignSelf: 'center', marginTop: 16 },
+  cards: { marginTop: 14 },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 16 },
 });

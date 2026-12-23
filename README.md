@@ -62,6 +62,10 @@ The daily limits are saved in one AsyncStorage value (`starfall.settings`). Deck
 
 Each collection is a file in `src/core/library/`, one card a line (`number|front|back`), so decks ship with over-the-air updates. Topic and card numbers are permanent, because saved decks store them (`source` on the deck, `id` on the card). Editing a card changes it for people who add the deck later; decks already added keep the old text.
 
+## Managing decks
+
+Long-press a deck on the home screen to see its cards, rename it or delete it; the deck's own screen has the same options. **Cards and stats** lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. Tap a card to edit or delete it; editing keeps its progress.
+
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
@@ -90,7 +94,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, play, results |
+| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, cards and stats, play, results |
 | `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/core/library/` | The built-in decks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |

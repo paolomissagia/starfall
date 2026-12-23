@@ -1,12 +1,14 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type PressableProps,
   type StyleProp,
+  type TextInputProps,
   type TextProps,
   type ViewStyle,
 } from 'react-native';
@@ -64,14 +66,20 @@ export function Button({
   );
 }
 
-/** Top-left back link; falls back to the home screen when there is no history (e.g. a deep link on web). */
+/** Goes back, or to `fallback` when there is no history (e.g. a deep link on web). */
+export function goBack(fallback: Href): void {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback);
+}
+
+/** Top-left back link. */
 export function BackButton({ label }: { label: string }) {
   return (
     <Button
       variant="ghost"
       label={label}
       style={styles.back}
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      onPress={() => goBack('/')}
     />
   );
 }
@@ -103,6 +111,16 @@ export function Segmented<V extends string | number>({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** A labelled text input. */
+export function Field({ label, style, ...props }: TextInputProps & { label: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={style}>
+      <Muted style={styles.fieldLabel}>{label}</Muted>
+      <TextInput accessibilityLabel={label} returnKeyType="done" {...props} style={[fieldStyle, styles.field]} />
     </View>
   );
 }
@@ -151,6 +169,8 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.accentText },
   ghostText: { color: colors.muted },
   bigText: { fontSize: 18 },
+  fieldLabel: { fontSize: 13, marginBottom: 4 },
+  field: { fontFamily: fonts.regular, fontSize: 16, paddingHorizontal: 12, paddingVertical: 10 },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   segment: {
     flexGrow: 1,
