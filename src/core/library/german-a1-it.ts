@@ -6,13 +6,16 @@ import { createCollection } from './collection';
  * Saved decks remember topics and cards by number, so never change or reuse
  * one. Fix a card's text in place, give a new card the topic's next free
  * number, and retire a removed card's number.
+ *
+ * Add a tip in parentheses only where it's required, such as when one Italian
+ * word has two answers: "ciao (quando arrivi)" and "ciao (quando vai via)".
  */
 export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Italian speakers', 'back', [
   [
     '01',
     '01 Saluti e frasi utili',
     `
-1|buongiorno (durante il giorno)|Guten Tag
+1|buongiorno|Guten Tag
 2|buongiorno (di mattina)|Guten Morgen
 3|buonasera|Guten Abend
 4|buonanotte|Gute Nacht
@@ -26,24 +29,24 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 12|per favore|Bitte
 13|scusi|Entschuldigung
 14|come va?|Wie geht's?
-15|come sta? (cortesia)|Wie geht es Ihnen?
+15|come sta?|Wie geht es Ihnen?
 16|bene, grazie|Gut, danke.
 17|come ti chiami?|Wie heißt du?
 18|mi chiamo Anna|Ich heiße Anna.
-19|piacere (di conoscerti)|Freut mich.
-20|come, prego? (non ho capito)|Wie bitte?
+19|piacere|Freut mich.
+20|come, prego?|Wie bitte?
 21|non capisco|Ich verstehe nicht.
 22|non lo so|Ich weiß es nicht.
 23|sì|Ja
 24|no|Nein
 25|benvenuto|Willkommen
 26|buon appetito|Guten Appetit
-27|salute! (brindisi)|Prost
+27|salute!|Prost
 28|buon compleanno|Alles Gute zum Geburtstag
 29|buon fine settimana|Schönes Wochenende
-30|il signore (davanti al cognome)|Herr
-31|la signora (davanti al cognome)|Frau
-32|il nome di battesimo|der Vorname
+30|signore|Herr
+31|signora|Frau
+32|il nome|der Vorname
 33|il cognome|der Nachname
 34|l'indirizzo|die Adresse
 35|il numero di telefono|die Telefonnummer
@@ -72,13 +75,13 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 16|l'Europa|Europa
 17|il tedesco (lingua)|Deutsch
 18|l'italiano (lingua)|Italienisch
-19|l'inglese (lingua)|Englisch
-20|il francese (lingua)|Französisch
-21|lo spagnolo (lingua)|Spanisch
+19|l'inglese|Englisch
+20|il francese|Französisch
+21|lo spagnolo|Spanisch
 22|l'italiano (persona)|der Italiener
-23|l'italiana (persona)|die Italienerin
+23|l'italiana|die Italienerin
 24|il tedesco (persona)|der Deutsche
-25|la tedesca (persona)|die Deutsche
+25|la tedesca|die Deutsche
 26|la lingua|die Sprache
 27|il paese (nazione)|das Land
 28|il paese (villaggio)|das Dorf
@@ -191,7 +194,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 7|il soggiorno|das Wohnzimmer
 8|il balcone|der Balkon
 9|il giardino|der Garten
-10|il piano (dell'edificio)|der Stock
+10|il piano|der Stock
 11|la scala|die Treppe
 12|la porta|die Tür
 13|la finestra|das Fenster
@@ -253,10 +256,10 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 26|il fine settimana|das Wochenende
 27|il mese|der Monat
 28|l'anno|das Jahr
-29|l'ora (60 minuti)|die Stunde
+29|l'ora|die Stunde
 30|il minuto|die Minute
 31|l'orologio|die Uhr
-32|la mattina (presto)|der Morgen
+32|la mattina|der Morgen
 33|la mattinata|der Vormittag
 34|il mezzogiorno|der Mittag
 35|il pomeriggio|der Nachmittag
@@ -267,13 +270,13 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 40|ieri|gestern
 41|dopodomani|übermorgen
 42|adesso|jetzt
-43|presto (di buon'ora)|früh
+43|presto|früh
 44|tardi|spät
 45|sempre|immer
 46|spesso|oft
 47|a volte|manchmal
 48|mai|nie
-49|il tempo (meteo)|das Wetter
+49|il meteo|das Wetter
 50|il sole|die Sonne
 51|la pioggia|der Regen
 52|la neve|der Schnee
@@ -317,7 +320,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 26|il libro|das Buch
 27|il gioco|das Spiel
 28|il biglietto d'ingresso|die Eintrittskarte
-29|le vacanze (dal lavoro)|der Urlaub
+29|le vacanze|der Urlaub
 30|le vacanze scolastiche|die Ferien
 31|divertente|lustig
 32|noioso|langweilig
@@ -338,7 +341,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 8|il capo|der Chef
 9|l'insegnante (uomo)|der Lehrer
 10|l'insegnante (donna)|die Lehrerin
-11|il medico (uomo)|der Arzt
+11|il medico|der Arzt
 12|il medico (donna)|die Ärztin
 13|l'infermiere|der Krankenpfleger
 14|l'ingegnere|der Ingenieur
@@ -394,13 +397,13 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 23|la bicicletta|das Fahrrad
 24|l'aereo|das Flugzeug
 25|il taxi|das Taxi
-26|il biglietto (treno, autobus)|die Fahrkarte
+26|il biglietto|die Fahrkarte
 27|il binario|das Gleis
-28|partire (treno, autobus)|abfahren
+28|partire|abfahren
 29|arrivare|ankommen
-30|salire (sul treno)|einsteigen
-31|scendere (dal treno)|aussteigen
-32|cambiare (treno)|umsteigen
+30|salire|einsteigen
+31|scendere|aussteigen
+32|cambiare treno|umsteigen
 33|dritto|geradeaus
 34|a sinistra|links
 35|a destra|rechts
@@ -425,7 +428,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 9|in contanti|bar
 10|la borsa|die Tasche
 11|l'abbigliamento|die Kleidung
-12|il vestito (da donna)|das Kleid
+12|il vestito|das Kleid
 13|la gonna|der Rock
 14|i pantaloni|die Hose
 15|la camicia|das Hemd
@@ -438,9 +441,9 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 22|il cappello|der Hut
 23|la sciarpa|der Schal
 24|la taglia|die Größe
-25|provare (un vestito)|anprobieren
+25|provare|anprobieren
 26|indossare|tragen
-27|andare bene (di taglia)|passen
+27|andare bene|passen
 28|rosso|rot
 29|blu|blau
 30|verde|grün
@@ -507,14 +510,14 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 10|dire|sagen
 11|chiedere|fragen
 12|rispondere|antworten
-13|sapere (un fatto)|wissen
+13|sapere|wissen
 14|conoscere|kennen
 15|potere|können
 16|dovere|müssen
 17|volere|wollen
 18|dare|geben
 19|prendere|nehmen
-20|portare (qualcosa a qualcuno)|bringen
+20|portare|bringen
 21|aprire|öffnen
 22|chiudere|schließen
 23|cominciare|beginnen
@@ -526,10 +529,10 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 29|alzarsi|aufstehen
 30|scrivere|schreiben
 31|telefonare|telefonieren
-32|chiamare (al telefono)|anrufen
+32|chiamare|anrufen
 33|pensare|denken
 34|credere|glauben
-35|piacere (a qualcuno)|gefallen
+35|piacere|gefallen
 36|appartenere|gehören
 37|amare|lieben
 `,
@@ -541,7 +544,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 1|bello|schön
 2|brutto|hässlich
 3|buono|gut
-4|cattivo (di qualità)|schlecht
+4|cattivo|schlecht
 5|facile|einfach
 6|difficile|schwierig
 7|veloce|schnell
@@ -551,7 +554,7 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 11|felice|glücklich
 12|triste|traurig
 13|gentile|nett
-14|libero (non occupato)|frei
+14|libero|frei
 15|occupato|besetzt
 16|aperto|offen
 17|chiuso|geschlossen
@@ -578,6 +581,50 @@ export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Itali
 38|tutto|alles
 39|qualcuno|jemand
 40|nessuno|niemand
+`,
+  ],
+  [
+    '14',
+    '14 Animali',
+    `
+1|l'animale|das Tier
+2|l'animale domestico|das Haustier
+3|il cane|der Hund
+4|il gatto|die Katze
+5|il coniglio|das Kaninchen
+6|il criceto|der Hamster
+7|il topo|die Maus
+8|l'uccello|der Vogel
+9|il pappagallo|der Papagei
+10|la tartaruga|die Schildkröte
+11|il cavallo|das Pferd
+12|la mucca|die Kuh
+13|il maiale|das Schwein
+14|la pecora|das Schaf
+15|l'asino|der Esel
+16|la gallina|das Huhn
+17|l'anatra|die Ente
+18|l'oca|die Gans
+19|la volpe|der Fuchs
+20|il lupo|der Wolf
+21|l'orso|der Bär
+22|la lepre|der Hase
+23|il leone|der Löwe
+24|la tigre|der Tiger
+25|l'elefante|der Elefant
+26|la scimmia|der Affe
+27|la giraffa|die Giraffe
+28|il serpente|die Schlange
+29|la rana|der Frosch
+30|il delfino|der Delfin
+31|la balena|der Wal
+32|l'ape|die Biene
+33|la mosca|die Fliege
+34|la zanzara|die Mücke
+35|la farfalla|der Schmetterling
+36|il ragno|die Spinne
+37|la formica|die Ameise
+38|lo zoo|der Zoo
 `,
   ],
 ]);

@@ -58,7 +58,7 @@ The daily limits are saved in one AsyncStorage value (`starfall.settings`). Deck
 
 ## Built-in decks
 
-**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (494 words and phrases in 13 topics). Adding a topic copies it into a normal saved deck.
+**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics). Adding a topic copies it into a normal saved deck.
 
 Each collection is a file in `src/core/library/`, one card a line (`number|front|back`), so decks ship with over-the-air updates. Topic and card numbers are permanent, because saved decks store them (`source` on the deck, `id` on the card). Editing a card changes it for people who add the deck later; decks already added keep the old text.
 

@@ -31,7 +31,7 @@ describe('built-in decks', () => {
   // Saved decks refer to these ids.
   it('keep the ids that were published', () => {
     const german = LIBRARY.find((c) => c.id === 'de-a1-it')!;
-    expect(german.topics.map((t) => t.cards.length)).toEqual([36, 34, 35, 41, 37, 58, 33, 35, 39, 37, 32, 37, 40]);
+    expect(german.topics.map((t) => t.cards.length)).toEqual([36, 34, 35, 41, 37, 58, 33, 35, 39, 37, 32, 37, 40, 38]);
     const card = (id: string) => cards.find((c) => c.id === id);
     expect(card('de-a1-it/01/1')?.back).toBe('Guten Tag');
     expect(card('de-a1-it/03/19')?.back).toBe('der Ehemann');
