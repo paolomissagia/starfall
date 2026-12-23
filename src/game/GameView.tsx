@@ -71,7 +71,13 @@ function Playfield({ cards, settings, onOver, fonts }: GameProps & { fonts: Font
   const [engine] = useState(
     () =>
       new Engine(
-        { cards, answerWith: settings.answerWith, startLevel: settings.startLevel, lenient: settings.lenient },
+        {
+          cards,
+          answerWith: settings.answerWith,
+          startLevel: settings.startLevel,
+          lenient: settings.lenient,
+          withLives: settings.withLives,
+        },
         (s) => measureWidth(fonts.text, s),
       ),
   );

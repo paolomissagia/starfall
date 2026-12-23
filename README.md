@@ -61,9 +61,10 @@ Decks, settings and best scores are saved on the device, one record per deck: a 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
 - Type an answer and press Enter. It destroys the matching rock; if several match, the lowest one goes.
 - With a single rock on screen, one wrong answer is forgiven; a second one puts the card on your review list.
-- If a rock hits the planet, you lose a shield and must retype the correct answer before play continues.
+- If a rock hits the planet, you lose a shield and must retype the correct answer before play continues. Losing all three shields ends the run.
+- Shields are on by default. Turn them off on a deck's setup screen to study for as long as you like: a landing still breaks your streak, puts the card on your review list and makes you retype the answer, but the run only ends when you pause and tap **End run**. Runs without shields never set the deck's best score.
 - Missed cards come back soon and appear more often for the rest of the run.
-- Every 8 correct answers is a new level: rocks fall faster and more are on screen at once. Every third level gives back a shield.
+- Every 8 correct answers is a new level: rocks fall faster and more are on screen at once. Every third level gives back a lost shield.
 - Stuck? Tap or click a falling rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card goes on your review list.
 - Forgiving answers (on by default) ignores case, accents and punctuation, and treats `(parenthesised)` words as optional. Typos are wrong, and an answer that lists several words (`big, large`) must be typed in full.
   - Accents are ignored on Latin and Greek letters, vowel points in Hebrew and Arabic, and stress marks on Cyrillic vowels (ё counts as е). Distinct letters stay distinct: й is not и. Marks that change the letter elsewhere are kept: Japanese が is not か, and Hindi vowel signs count.

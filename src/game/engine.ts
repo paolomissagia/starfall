@@ -19,12 +19,15 @@ export interface GameOptions {
   answerWith: AnswerWith;
   startLevel: number;
   lenient: boolean;
+  /** When false, landings never end the run; only quit() does. */
+  withLives: boolean;
 }
 
 export interface HudState {
   score: number;
   level: number;
   lives: number;
+  /** 0 when playing without lives. */
   maxLives: number;
   streak: number;
   levelProgress: number;
@@ -43,6 +46,7 @@ export interface GameResult {
   attempts: number;
   bestStreak: number;
   durationSec: number;
+  withLives: boolean;
   missed: MissedCard[];
 }
 
@@ -159,7 +163,8 @@ export class Engine {
   private stateBeforePause: State = 'playing';
   private level: number;
   private score = 0;
-  private lives = MAX_LIVES;
+  private readonly maxLives: number;
+  private lives: number;
   private streak = 0;
   private bestStreak = 0;
   private correct = 0;
@@ -179,6 +184,8 @@ export class Engine {
     private readonly measure: MeasureText,
   ) {
     this.level = Math.max(1, options.startLevel);
+    this.maxLives = options.withLives ? MAX_LIVES : 0;
+    this.lives = this.maxLives;
     this.picker = new Picker(options.cards.length);
   }
 
@@ -198,7 +205,7 @@ export class Engine {
       score: this.score,
       level: this.level,
       lives: this.lives,
-      maxLives: MAX_LIVES,
+      maxLives: this.maxLives,
       streak: this.streak,
       levelProgress: this.levelCount / PER_LEVEL,
     };
@@ -219,7 +226,7 @@ export class Engine {
     if (this.state === 'correction') {
       if (!isCorrect(text, this.correctionAnswer, this.options.lenient)) return 'wrong';
       this.events.correctionDone();
-      if (this.lives <= 0) this.quit();
+      if (this.options.withLives && this.lives <= 0) this.quit();
       else this.state = 'playing';
       return 'correct';
     }
@@ -487,7 +494,7 @@ export class Engine {
     if (this.levelCount >= PER_LEVEL) {
       this.level++;
       this.levelCount = 0;
-      if (this.level % 3 === 0 && this.lives < MAX_LIVES) this.lives++;
+      if (this.level % 3 === 0 && this.lives < this.maxLives) this.lives++;
       this.events.levelUp(this.level);
     }
     this.emitHud();
@@ -495,7 +502,7 @@ export class Engine {
 
   private impact(m: Meteor): void {
     this.meteors = this.meteors.filter((other) => other !== m);
-    this.lives--;
+    if (this.options.withLives) this.lives--;
     this.streak = 0;
     this.picker.miss(m.cardIndex);
     this.recordMiss(m);
@@ -530,6 +537,7 @@ export class Engine {
       attempts: this.attempts,
       bestStreak: this.bestStreak,
       durationSec: Math.round(this.elapsed),
+      withLives: this.options.withLives,
       missed: [...this.missed.values()],
     });
   }

@@ -132,6 +132,7 @@ function normalizeSettings(value: unknown): DeckSettings {
     answerWith: ANSWER_WITH.includes(value.answerWith as AnswerWith) ? (value.answerWith as AnswerWith) : s.answerWith,
     startLevel: Math.max(1, Math.round(finiteNumber(value.startLevel, s.startLevel))),
     lenient: typeof value.lenient === 'boolean' ? value.lenient : s.lenient,
+    withLives: typeof value.withLives === 'boolean' ? value.withLives : s.withLives,
   };
 }
 

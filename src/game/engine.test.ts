@@ -8,7 +8,7 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup() {
+function setup(withLives = true) {
   const events: GameEvents = {
     hud: vi.fn(),
     correction: vi.fn(),
@@ -18,7 +18,10 @@ function setup() {
     over: vi.fn(),
   };
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards, answerWith: 'back', startLevel: 1, lenient: true }, (s) => s.length * 9);
+  const engine = new Engine(
+    { cards, answerWith: 'back', startLevel: 1, lenient: true, withLives },
+    (s) => s.length * 9,
+  );
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events };
@@ -26,6 +29,13 @@ function setup() {
 
 function step(engine: Engine, seconds: number) {
   for (let t = 0; t < seconds; t += 0.05) engine.update(0.05);
+}
+
+function playToLevel(engine: Engine, level: number) {
+  while (engine.hud().level < level) {
+    step(engine, 1);
+    engine.submit(engine.meteors[0].answer);
+  }
 }
 
 describe('Engine', () => {
@@ -122,6 +132,63 @@ describe('Engine', () => {
     }
     expect(engine.state).toBe('over');
     expect(events.over).toHaveBeenCalledOnce();
+    expect(vi.mocked(events.over).mock.calls[0][0].withLives).toBe(true);
+  });
+
+  it('gives back a lost shield at every third level', () => {
+    const { engine, events } = setup();
+    step(engine, 35);
+    engine.submit(vi.mocked(events.correction).mock.calls[0][1]);
+    expect(engine.hud()).toMatchObject({ lives: 2, maxLives: 3 });
+    playToLevel(engine, 3);
+    expect(engine.hud()).toMatchObject({ lives: 3, maxLives: 3 });
+  });
+});
+
+describe('Engine without lives', () => {
+  it('never ends the run on a landing, but still requires retyping and counts the miss', () => {
+    const { engine, events } = setup(false);
+    step(engine, 1);
+    engine.submit(engine.meteors[0].answer);
+    expect(engine.hud().streak).toBe(1);
+
+    const landed = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      step(engine, 35);
+      expect(engine.state).toBe('correction');
+      expect(events.feedback).toHaveBeenLastCalledWith('impact');
+      expect(engine.hud().streak).toBe(0);
+      const answer = vi.mocked(events.correction).mock.calls[i][1];
+      landed.add(answer);
+      expect(engine.submit('nope')).toBe('wrong');
+      expect(engine.state).toBe('correction');
+      expect(engine.submit(answer)).toBe('correct');
+      expect(engine.state).toBe('playing');
+    }
+    expect(events.over).not.toHaveBeenCalled();
+
+    engine.pause();
+    engine.quit();
+    expect(events.over).toHaveBeenCalledOnce();
+    const result = vi.mocked(events.over).mock.calls[0][0];
+    expect(result.withLives).toBe(false);
+    expect(new Set(result.missed.map((m) => m.answer))).toEqual(landed);
+  });
+
+  it('can be ended while a correction is pending', () => {
+    const { engine, events } = setup(false);
+    step(engine, 35);
+    expect(engine.state).toBe('correction');
+    engine.pause();
+    engine.quit();
+    expect(events.over).toHaveBeenCalledOnce();
+  });
+
+  it('shows no lives, and levelling up gives none', () => {
+    const { engine } = setup(false);
+    expect(engine.hud()).toMatchObject({ lives: 0, maxLives: 0 });
+    playToLevel(engine, 3);
+    expect(engine.hud()).toMatchObject({ level: 3, lives: 0, maxLives: 0 });
   });
 });
 

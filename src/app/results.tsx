@@ -18,11 +18,13 @@ export default function Results() {
   const time = `${Math.floor(result.durationSec / 60)}:${String(result.durationSec % 60).padStart(2, '0')}`;
   const subtitle = run.practice
     ? 'Practice run'
-    : run.newBest
-      ? '★ New best score!'
-      : deck.best
-        ? `Best: ${deck.best.toLocaleString()}`
-        : '';
+    : !result.withLives
+      ? 'Played without shields (not a best-score run)'
+      : run.newBest
+        ? '★ New best score!'
+        : deck.best
+          ? `Best: ${deck.best.toLocaleString()}`
+          : '';
 
   return (
     <Screen narrow>

@@ -406,10 +406,13 @@ export function setPending(pending: PendingImport | null): void {
   set({ pending });
 }
 
-/** Records a finished run and updates the deck's best score. */
+/**
+ * Records a finished run and updates the deck's best score. Practice runs don't count, nor do
+ * runs without lives: those can go on forever, so their scores aren't comparable.
+ */
 export function finishRun(run: Omit<LastRun, 'newBest'>): void {
   const deck = findDeck(state, run.deckId);
-  const newBest = !!deck && !run.practice && run.result.score > deck.best;
+  const newBest = !!deck && !run.practice && run.result.withLives && run.result.score > deck.best;
   if (deck && newBest) updateDeck(deck.id, { best: run.result.score });
   set({ lastRun: { ...run, newBest } });
 }

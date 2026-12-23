@@ -68,20 +68,24 @@ export default function DeckSetup() {
           ]}
         />
 
-        <Pressable
-          style={styles.toggle}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: s.lenient }}
-          onPress={() => change({ lenient: !s.lenient })}
-        >
-          <View style={[styles.check, s.lenient && styles.checkOn]}>{s.lenient && <T style={styles.tick}>✓</T>}</View>
-          <View style={{ flex: 1 }}>
-            <T weight="semibold">Forgiving answers</T>
-            <Muted style={styles.small}>
-              Ignore capitals, accents and punctuation. Words in (parentheses) are optional.
-            </Muted>
-          </View>
-        </Pressable>
+        <View style={styles.toggles}>
+          <Toggle
+            label="Forgiving answers"
+            hint="Ignore capitals, accents and punctuation. Words in (parentheses) are optional."
+            checked={s.lenient}
+            onChange={(lenient) => change({ lenient })}
+          />
+          <Toggle
+            label="Shields"
+            hint={
+              s.withLives
+                ? 'Lose all three and the run ends. Turn off to study for as long as you like.'
+                : 'Play until you decide to stop: pause, then tap End run. Your best score won’t change.'
+            }
+            checked={s.withLives}
+            onChange={(withLives) => change({ withLives })}
+          />
+        </View>
 
         <Button variant="primary" big label="Launch ▸" onPress={() => router.push(`/play/${deck.id}`)} />
         <Muted style={styles.hint}>
@@ -98,10 +102,35 @@ export default function DeckSetup() {
   );
 }
 
+interface ToggleProps {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function Toggle({ label, hint, checked, onChange }: ToggleProps) {
+  return (
+    <Pressable
+      style={styles.toggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={() => onChange(!checked)}
+    >
+      <View style={[styles.check, checked && styles.checkOn]}>{checked && <T style={styles.tick}>✓</T>}</View>
+      <View style={{ flex: 1 }}>
+        <T weight="semibold">{label}</T>
+        <Muted style={styles.small}>{hint}</Muted>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   title: { fontSize: 24, marginBottom: 2 },
   legend: { fontSize: 13, marginTop: 20, marginBottom: 8 },
-  toggle: { flexDirection: 'row', gap: 12, marginTop: 22, marginBottom: 18, alignItems: 'flex-start' },
+  toggles: { gap: 16, marginTop: 22, marginBottom: 18 },
+  toggle: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   check: {
     width: 24,
     height: 24,
