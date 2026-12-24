@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useStore } from '../state/store';
 import { HeroMeteors } from '../ui/HeroMeteors';
-import { Button, IconButton, Muted, T } from '../ui/kit';
+import { Button, Muted, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { toast } from '../ui/toast';
 import { UpdateCheck } from '../ui/UpdateCheck';
@@ -26,10 +26,6 @@ export default function Home() {
 
   return (
     <Screen>
-      <View style={styles.top}>
-        <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
-      </View>
-
       {/* Three falling words in different languages, echoing what the player sees in game. */}
       <View style={styles.hero}>
         <HeroMeteors />
@@ -49,11 +45,11 @@ export default function Home() {
       <View style={styles.footer}>
         <UpdateCheck />
         <View style={styles.links}>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/help')} style={styles.link}>
-            <Muted style={styles.small}>How reviews work</Muted>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/settings')} style={styles.link}>
+            <Muted style={styles.small}>Settings</Muted>
           </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.link}>
-            <Muted style={styles.small}>Privacy policy</Muted>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/help')} style={styles.link}>
+            <Muted style={styles.small}>Help</Muted>
           </Pressable>
         </View>
       </View>
@@ -62,7 +58,6 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: 'flex-end' },
   // Takes the height that's left, which keeps the footer at the bottom.
   hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 24 },
   title: { fontSize: 56, letterSpacing: -1.5, lineHeight: 64 },

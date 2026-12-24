@@ -112,7 +112,7 @@ Known bug in `expo-speech` (58 and 59): it shuts Android's speech service down f
 
 ## Scheduling
 
-Players can read a plain-language version of this under **How reviews work** (`src/app/help.tsx`), linked from the home screen and a deck's stats. Update it when these rules change.
+Players can read a plain-language version of this under **How reviews work** (`src/app/reviews.tsx`), linked from Help and a deck's stats. Update it when these rules change.
 
 Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice (`recordReview` in `store.ts` enforces it).
 
@@ -127,7 +127,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, languages, a language's levels, a level's decks, settings, deck setup, cards and stats, play, results, help, privacy |
+| `src/app/` | Screens (Expo Router): home, languages, a language's levels, a level's decks, settings, deck setup, cards and stats, play, results, help, how reviews work, privacy |
 | `src/core/` | Answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `decks/` | The decks, as CSV files. `scripts/decks.mjs` checks and builds them |
 | `src/core/library/` | Loads the built decks (`decks.json`, never edited by hand) |

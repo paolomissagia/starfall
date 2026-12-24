@@ -1,10 +1,10 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 /**
  * Icons drawn with plain views. An icon library would add native code, and with it a new runtime
  * fingerprint, so over-the-air updates would stop reaching installed APKs.
  */
-export type IconName = 'settings' | 'sound' | 'muted';
+export type IconName = 'sound' | 'muted';
 
 export function Icon({ name, color }: { name: IconName; color: string }) {
   const Drawing = drawings[name];
@@ -16,29 +16,9 @@ export function Icon({ name, color }: { name: IconName; color: string }) {
 }
 
 const drawings: Record<IconName, (props: { color: string }) => React.ReactNode> = {
-  settings: Sliders,
   sound: Speaker,
   muted: MutedSpeaker,
 };
-
-/** Two sliders, set to opposite sides. */
-function Sliders({ color }: { color: string }) {
-  const line = (flex: number): ViewStyle => ({ flex, height: STROKE, backgroundColor: color });
-  return (
-    <View style={styles.sliders}>
-      {[
-        [3, 1],
-        [1, 3],
-      ].map(([left, right]) => (
-        <View key={left} style={styles.slider}>
-          <View style={line(left)} />
-          <View style={[styles.knob, { borderColor: color }]} />
-          <View style={line(right)} />
-        </View>
-      ))}
-    </View>
-  );
-}
 
 function Speaker({ color }: { color: string }) {
   return (
@@ -68,9 +48,6 @@ const STROKE = 2;
 
 const styles = StyleSheet.create({
   box: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
-  sliders: { width: 20, gap: 3 },
-  slider: { flexDirection: 'row', alignItems: 'center' },
-  knob: { width: 8, height: 8, borderRadius: 4, borderWidth: STROKE },
   speaker: { width: 20, height: 16, flexDirection: 'row', alignItems: 'center' },
   magnet: { width: 4, height: 6 },
   // Sloping top and bottom borders make it widen to the right.

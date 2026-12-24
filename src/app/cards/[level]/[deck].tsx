@@ -68,7 +68,7 @@ function CardList({ deck }: { deck: Deck }) {
               <Tile label="Wrong" value={total.wrong} />
             </View>
             <Muted style={styles.small}>Only the first try each day counts as a review.</Muted>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/help')} style={styles.help}>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/reviews')} style={styles.help}>
               <T style={[styles.small, styles.helpText]}>How reviews work</T>
             </Pressable>
           </View>
