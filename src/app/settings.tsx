@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { updateLimits, useStore } from '../state/store';
+import { updateSettings, useStore } from '../state/store';
 import { LIMIT_RANGES } from '../state/types';
-import { BackButton, fieldStyle, H2, Muted, Panel } from '../ui/kit';
+import { BackButton, fieldStyle, H2, Muted, Panel, Segmented } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { fonts } from '../ui/theme';
 
 /** Settings that apply to every deck. */
 export default function Settings() {
-  const limits = useStore((s) => s.limits);
+  const settings = useStore((s) => s.settings);
   return (
     <Screen narrow>
       <Panel>
@@ -19,20 +19,36 @@ export default function Settings() {
         <View style={styles.limits}>
           <NumberField
             label="New cards a day"
-            value={limits.newPerDay}
+            value={settings.newPerDay}
             range={LIMIT_RANGES.newPerDay}
-            onChange={(newPerDay) => updateLimits({ newPerDay })}
+            onChange={(newPerDay) => updateSettings({ newPerDay })}
           />
           <NumberField
             label="Total cards a day"
-            value={limits.reviewsPerDay}
+            value={settings.reviewsPerDay}
             range={LIMIT_RANGES.reviewsPerDay}
-            onChange={(reviewsPerDay) => updateLimits({ reviewsPerDay })}
+            onChange={(reviewsPerDay) => updateSettings({ reviewsPerDay })}
           />
         </View>
         <Muted style={styles.text}>
           The total covers reviews and new cards. In each deck reviews go first, so new cards wait while you catch up.
         </Muted>
+        <View style={styles.section}>
+          <H2>Capital letters in answers</H2>
+          <Segmented<'match' | 'ignore'>
+            value={settings.ignoreCase ? 'ignore' : 'match'}
+            options={[
+              { value: 'match', label: 'Must match' },
+              { value: 'ignore', label: 'Ignore' },
+            ]}
+            onChange={(v) => updateSettings({ ignoreCase: v === 'ignore' })}
+          />
+          <Muted style={[styles.text, styles.note]}>
+            {settings.ignoreCase
+              ? '“der hund” is accepted for “der Hund”. Accents and umlauts still count.'
+              : '“der hund” is wrong for “der Hund”.'}
+          </Muted>
+        </View>
       </Panel>
     </Screen>
   );
@@ -74,6 +90,8 @@ function NumberField({ label, value, range, onChange }: NumberFieldProps) {
 
 const styles = StyleSheet.create({
   text: { fontSize: 14 },
+  section: { marginTop: 28 },
+  note: { marginTop: 12 },
   limits: { flexDirection: 'row', gap: 10, marginTop: 18, marginBottom: 12 },
   limit: { flex: 1 },
   limitLabel: { fontSize: 13, marginBottom: 8 },

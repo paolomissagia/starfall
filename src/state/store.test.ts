@@ -269,25 +269,26 @@ describe('store persistence', () => {
     expect(s.getState().decks).toEqual([{ ...base, settings: { answerWith: 'mixed' } }]);
   });
 
-  it('remembers the daily limits, and keeps them in range', async () => {
+  it('remembers the app settings, and keeps the limits in range', async () => {
     let s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().limits).toEqual({ newPerDay: 10, reviewsPerDay: 200 });
-    s.updateLimits({ newPerDay: 3 });
-    s.updateLimits({ newPerDay: 0, reviewsPerDay: 35 });
+    expect(s.getState().settings).toEqual({ newPerDay: 10, reviewsPerDay: 200, ignoreCase: false });
+    s.updateSettings({ newPerDay: 3 });
+    s.updateSettings({ newPerDay: 0, reviewsPerDay: 35 });
+    s.updateSettings({ ignoreCase: true });
     await s.flushWrites();
     s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().limits).toEqual({ newPerDay: 0, reviewsPerDay: 35 });
+    expect(s.getState().settings).toEqual({ newPerDay: 0, reviewsPerDay: 35, ignoreCase: true });
 
-    for (const [stored, limits] of [
-      ['{"newPerDay":-5,"reviewsPerDay":1e9}', { newPerDay: 0, reviewsPerDay: 9999 }],
-      ['not json', { newPerDay: 10, reviewsPerDay: 200 }],
+    for (const [stored, settings] of [
+      ['{"newPerDay":-5,"reviewsPerDay":1e9,"ignoreCase":"yes"}', { newPerDay: 0, reviewsPerDay: 9999, ignoreCase: false }],
+      ['not json', { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false }],
     ] as const) {
       kv.set('starfall.settings', stored);
       s = await freshStore();
       await s.loadDecks();
-      expect(s.getState().limits).toEqual(limits);
+      expect(s.getState().settings).toEqual(settings);
       expect(s.getState().loadFailed).toBe(false);
     }
   });
@@ -306,7 +307,7 @@ describe('store persistence', () => {
     expect([left(a.id), left(b.id)]).toEqual([10, 10]);
     for (let i = 0; i < 6; i++) s.recordReview(a.id, i, 'back', true, now);
     expect([left(a.id), left(b.id)]).toEqual([4, 4]);
-    s.updateLimits({ reviewsPerDay: 7 });
+    s.updateSettings({ reviewsPerDay: 7 });
     expect([left(a.id), left(b.id)]).toEqual([1, 1]);
     await s.flushWrites();
   });

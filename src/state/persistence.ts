@@ -1,11 +1,11 @@
 import type { Card } from '../core/parser';
 import { normalizeSchedule, type Side } from '../core/schedule';
 import {
-  DEFAULT_LIMITS,
+  DEFAULT_APP_SETTINGS,
   defaultSettings,
   LIMIT_RANGES,
   type AnswerWith,
-  type DailyLimits,
+  type AppSettings,
   type Deck,
   type DeckSettings,
 } from './types';
@@ -37,11 +37,11 @@ export const MIGRATION_KEY = 'starfall.decks.migration';
  */
 export const DELETED_KEY = 'starfall.decks.deleted';
 
-/** App-wide settings: the daily limits. */
+/** App-wide settings: the daily limits and whether capitals count. */
 export const SETTINGS_KEY = 'starfall.settings';
 
-/** Reads the stored limits; anything missing or unreadable gets its default. */
-export function parseLimits(text: string | null): DailyLimits {
+/** Reads the app-wide settings; anything missing or unreadable gets its default. */
+export function parseAppSettings(text: string | null): AppSettings {
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -50,8 +50,9 @@ export function parseLimits(text: string | null): DailyLimits {
   }
   const v = isObject(data) ? data : {};
   return {
-    newPerDay: limit(v.newPerDay, LIMIT_RANGES.newPerDay, DEFAULT_LIMITS.newPerDay),
-    reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_LIMITS.reviewsPerDay),
+    newPerDay: limit(v.newPerDay, LIMIT_RANGES.newPerDay, DEFAULT_APP_SETTINGS.newPerDay),
+    reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_APP_SETTINGS.reviewsPerDay),
+    ignoreCase: typeof v.ignoreCase === 'boolean' ? v.ignoreCase : DEFAULT_APP_SETTINGS.ignoreCase,
   };
 }
 

@@ -14,6 +14,12 @@ export interface DailyLimits {
   reviewsPerDay: number;
 }
 
+/** Settings that apply to every deck. */
+export interface AppSettings extends DailyLimits {
+  /** Accept answers whatever their capitals. */
+  ignoreCase: boolean;
+}
+
 export interface Deck {
   id: string;
   /** The built-in topic this deck was added from. Imported decks have none. */
@@ -26,7 +32,7 @@ export interface Deck {
 
 export const LIMIT_RANGES = { newPerDay: { min: 0, max: 9999 }, reviewsPerDay: { min: 1, max: 9999 } } as const;
 
-export const DEFAULT_LIMITS: DailyLimits = { newPerDay: 10, reviewsPerDay: 200 };
+export const DEFAULT_APP_SETTINGS: AppSettings = { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false };
 
 export function defaultSettings(): DeckSettings {
   return { answerWith: 'back' };

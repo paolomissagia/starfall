@@ -19,16 +19,16 @@ import {
   LEGACY_KEY,
   legacyFingerprint,
   MIGRATION_KEY,
+  parseAppSettings,
   parseIdList,
   parseDeckRecord,
   parseLegacyDecks,
-  parseLimits,
   parseMigrationProgress,
   serializeDeck,
   SETTINGS_KEY,
   sortDecks,
 } from './persistence';
-import { DEFAULT_LIMITS, defaultSettings, type DailyLimits, type Deck } from './types';
+import { DEFAULT_APP_SETTINGS, defaultSettings, type AppSettings, type Deck } from './types';
 
 /**
  * A tiny app-wide store. Each deck persists as its own record (a file on
@@ -53,7 +53,7 @@ export interface LastRun {
 interface State {
   loaded: boolean;
   decks: Deck[];
-  limits: DailyLimits;
+  settings: AppSettings;
   pending: PendingImport | null;
   lastRun: LastRun | null;
   saveFailed: boolean;
@@ -64,7 +64,7 @@ interface State {
 let state: State = {
   loaded: false,
   decks: [],
-  limits: DEFAULT_LIMITS,
+  settings: DEFAULT_APP_SETTINGS,
   pending: null,
   lastRun: null,
   saveFailed: false,
@@ -101,7 +101,7 @@ export function loadDecks(): Promise<void> {
     const byId = new Map<string, Deck>();
     let existing: Set<string> | null = null;
     let loadFailed = false;
-    const limits = parseLimits(await AsyncStorage.getItem(SETTINGS_KEY).catch(() => null));
+    const settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY).catch(() => null));
     try {
       for (const id of parseIdList(await AsyncStorage.getItem(DELETED_KEY))) deletedIds.add(id);
     } catch {
@@ -137,7 +137,7 @@ export function loadDecks(): Promise<void> {
       }
     }
 
-    set({ loaded: true, limits, decks: sortDecks([...byId.values()]), loadFailed });
+    set({ loaded: true, settings, decks: sortDecks([...byId.values()]), loadFailed });
     updateSaveFailed();
   })();
   return loading;
@@ -430,12 +430,12 @@ export function setPending(pending: PendingImport | null): void {
   set({ pending });
 }
 
-/** Changes the daily limits for all decks. */
-export function updateLimits(patch: Partial<DailyLimits>): void {
-  set({ limits: { ...state.limits, ...patch } });
+/** Changes settings that apply to every deck. */
+export function updateSettings(patch: Partial<AppSettings>): void {
+  set({ settings: { ...state.settings, ...patch } });
   void enqueue(
     SETTINGS_KEY,
-    () => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(state.limits)),
+    () => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)),
     () => {
       transientFailure = true;
     },
@@ -453,7 +453,8 @@ export function planSettings(deck: Deck, now: number): PlanSettings {
     used.fresh += usage.fresh;
     used.total += usage.total;
   }
-  return { answerWith: deck.settings.answerWith, ...state.limits, used };
+  const { newPerDay, reviewsPerDay } = state.settings;
+  return { answerWith: deck.settings.answerWith, newPerDay, reviewsPerDay, used };
 }
 
 export function finishRun(lastRun: LastRun): void {

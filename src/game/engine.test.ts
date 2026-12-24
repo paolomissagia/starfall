@@ -16,7 +16,7 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup(count = 3, otherAnswers: string[][] = []) {
+function setup(count = 3, otherAnswers: string[][] = [], ignoreCase = false) {
   const events = {
     hud: vi.fn(),
     correction: vi.fn(),
@@ -26,7 +26,7 @@ function setup(count = 3, otherAnswers: string[][] = []) {
     over: vi.fn(),
   } satisfies GameEvents;
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers }, (s) => s.length * 9);
+  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers, ignoreCase }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -74,6 +74,21 @@ describe('Engine', () => {
     expect(engine.submit(` ${m.answer} `)).toBe('correct');
     expect(engine.meteors).toHaveLength(0);
     expect(engine.hud().score).toBeGreaterThan(0);
+  });
+
+  it('ignores capitals only when asked to, also when retyping', () => {
+    const strict = setup(1).engine;
+    step(strict, 1);
+    expect(strict.submit('HELLO')).toBe('wrong');
+
+    const { engine } = setup(1, [['Hi']], true);
+    step(engine, 1);
+    expect(engine.submit('hI')).toBe('other');
+    step(engine, 60);
+    expect(engine.state).toBe('correction');
+    expect(engine.submit('HELLO')).toBe('correct');
+    step(engine, 1);
+    expect(engine.submit('Hello')).toBe('correct');
   });
 
   it('requires retyping after an impact, then continues', () => {
@@ -198,7 +213,7 @@ describe('Engine review runs', () => {
   it('gives long answers more time', () => {
     const answer = 'x'.repeat(120);
     const engine = new Engine(
-      { cards: [{ front: 'a', back: answer }], otherAnswers: [] },
+      { cards: [{ front: 'a', back: answer }], otherAnswers: [], ignoreCase: false },
       (s) => s.length,
     );
     engine.resize(400, 800);

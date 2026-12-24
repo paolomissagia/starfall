@@ -83,6 +83,16 @@ describe('isCorrect', () => {
     expect(ok('かみ', 'がみ')).toBe(false);
   });
 
+  it('can ignore capitals, but nothing else', () => {
+    expect(ok('der hund', 'der Hund', true)).toBe(true);
+    expect(ok('DER HUND', 'der Hund', true)).toBe(true);
+    expect(ok('ÜBUNG', 'die Übung', true)).toBe(false);
+    expect(ok('die übung', 'die Übung', true)).toBe(true);
+    expect(ok('die ubung', 'die Übung', true)).toBe(false);
+    expect(ok('Bank', 'bank (Money)', true)).toBe(true);
+    expect(ok('', 'Hund', true)).toBe(false);
+  });
+
   it('rejects empty answers', () => {
     expect(ok('', 'hola')).toBe(false);
     expect(ok('   ', 'hola')).toBe(false);
