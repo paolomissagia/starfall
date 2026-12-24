@@ -7,6 +7,7 @@ import {
   dailyUsage,
   describeDay,
   describeNext,
+  describeToday,
   orient,
   otherAnswers,
   ReviewQueue,
@@ -114,6 +115,17 @@ describe('buildQueue', () => {
   });
 });
 
+describe('describeToday', () => {
+  it('tells due cards from new ones', () => {
+    const cards = deck(5);
+    expect(describeToday(summarize(cards, limits(3), at(1)))).toBe('3 new');
+    review(cards, 0, 'back', false, at(1));
+    review(cards, 1, 'back', false, at(1));
+    expect(describeToday(summarize(cards, limits(3), at(2)))).toBe('2 due · 3 new');
+    expect(describeToday(summarize(cards, limits(0), at(2)))).toBe('2 due');
+  });
+});
+
 describe('what comes next', () => {
   const next = (cards: Card[], settings: ReturnType<typeof limits>, now: number) =>
     describeNext(summarize(cards, settings, now), now);
@@ -121,11 +133,11 @@ describe('what comes next', () => {
   it('is tomorrow while new cards or held-back sides remain', () => {
     const cards = deck(11);
     for (const i of indexes(cards, limits(), at(1))) review(cards, i, 'back', true, at(1));
-    expect(next(cards, limits(), at(1))).toBe('next review tomorrow');
+    expect(next(cards, limits(), at(1))).toBe('next cards tomorrow');
 
     const one = deck(1);
     review(one, 0, 'back', true, at(1));
-    expect(next(one, limits(10, 200, 'mixed'), at(1))).toBe('next review tomorrow');
+    expect(next(one, limits(10, 200, 'mixed'), at(1))).toBe('next cards tomorrow');
   });
 
   it('is otherwise the day the earliest card is due, when there is something to review', () => {

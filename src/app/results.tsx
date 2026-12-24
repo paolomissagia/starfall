@@ -26,13 +26,13 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
     <Screen>
       <Panel>
         <T weight="semibold" style={styles.eyebrow}>
-          {count > 0 ? 'REVIEW PAUSED' : 'REVIEW COMPLETE'}
+          {count > 0 ? 'PAUSED' : 'DONE FOR TODAY'}
         </T>
         <T weight="bold" style={styles.score}>
           {result.remembered}/{result.graded}
         </T>
         <Muted style={styles.center}>
-          remembered · {count > 0 ? `${count} still to review today` : describeNext(summary, summary.now)}
+          remembered · {count > 0 ? `${count} left today` : describeNext(summary, summary.now)}
         </Muted>
 
         <View style={styles.stats}>
@@ -79,7 +79,7 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
           {count > 0 && (
             <Button
               variant="primary"
-              label={`Keep reviewing (${count})`}
+              label={`Keep playing (${count})`}
               onPress={() => router.replace(`/play/${deck.id}`)}
             />
           )}

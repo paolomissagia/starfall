@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeNext } from '../core/review';
+import { describeNext, describeToday } from '../core/review';
 import type { Deck } from '../state/types';
 import { Muted, T } from './kit';
 import { colors } from './theme';
@@ -12,7 +12,7 @@ interface DeckRowProps {
   title: string;
   /** Shown before the number of cards. */
   detail?: string;
-  /** Where the row leads. The round button starts the deck's review right away. */
+  /** Where the row leads. The round button starts playing the deck right away. */
   href: Href;
 }
 
@@ -33,7 +33,7 @@ export function DeckRow({ deck, title, detail, href }: DeckRowProps) {
           {detail && `${detail} · `}
           {deck.cards.length} cards
           {count > 0 ? (
-            <Muted style={styles.toReview}> · {count} to review</Muted>
+            <Muted style={styles.today}> · {describeToday(summary)}</Muted>
           ) : (
             ` · ${describeNext(summary, summary.now)}`
           )}
@@ -42,7 +42,7 @@ export function DeckRow({ deck, title, detail, href }: DeckRowProps) {
       {count > 0 && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Review ${title}`}
+          accessibilityLabel={`Play ${title}`}
           onPress={() => router.push(`/play/${deck.id}`)}
           style={({ pressed }) => [styles.play, pressed && styles.playPressed]}
           hitSlop={4}
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.04)' },
   small: { fontSize: 13 },
-  toReview: { fontSize: 13, color: colors.accent },
+  today: { fontSize: 13, color: colors.accent },
   play: {
     width: 44,
     height: 44,

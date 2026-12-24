@@ -23,7 +23,7 @@ export interface ReviewItem {
 }
 
 export interface ReviewSummary {
-  /** Cards to review now: those due plus today's new ones. */
+  /** Cards to play now: those due plus today's new ones. */
   count: number;
   fresh: number;
   /** Cards due today but over the daily review limit. */
@@ -204,10 +204,16 @@ export function describeDay(day: number, now: number): string {
   return days <= 1 ? 'tomorrow' : `in ${days} days`;
 }
 
-/** What follows once nothing is left to review now, e.g. "next review tomorrow". */
+/** Today's cards, for example "4 due · 10 new". A new card isn't called a review: it was never seen before. */
+export function describeToday({ count, fresh }: ReviewSummary): string {
+  const due = count - fresh;
+  return [due > 0 && `${due} due`, fresh > 0 && `${fresh} new`].filter(Boolean).join(' · ');
+}
+
+/** What follows once nothing is left today, e.g. "next cards tomorrow". */
 export function describeNext({ over, nextDay }: ReviewSummary, now: number): string {
   if (over > 0) return `daily limit reached, ${over} more due`;
-  return nextDay === null ? 'no more cards scheduled' : `next review ${describeDay(nextDay, now)}`;
+  return nextDay === null ? 'no more cards scheduled' : `next cards ${describeDay(nextDay, now)}`;
 }
 
 /** Hands out the session's cards in order; a missed card returns until it's typed from memory. */

@@ -7,7 +7,7 @@ import { planSettings } from '../state/store';
 import type { Deck } from '../state/types';
 
 /**
- * What a deck has to review now. Recounted when the screen gains focus, when
+ * What a deck has to play now. Recounted when the screen gains focus, when
  * the deck changes while it's focused, and when the app returns to the
  * foreground (it may be another day). Screens under the game don't recount,
  * as every graded card changes the deck.
