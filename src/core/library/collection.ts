@@ -8,6 +8,8 @@ export interface Topic {
   name: string;
   /** Every card has a permanent id, for example `de-a1-it/01/7`. */
   cards: Card[];
+  /** The topics it's made of, for a deck with a whole level. */
+  parts?: Topic[];
 }
 
 /** The decks of one level of a language. */

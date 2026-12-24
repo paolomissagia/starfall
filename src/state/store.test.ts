@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LIBRARY } from '../core/library';
+import { findTopic, LIBRARY } from '../core/library';
 import { buildQueue } from '../core/review';
 import { LEGACY_KEY, MIGRATION_KEY, serializeDeck } from './persistence';
 import { defaultSettings, type Deck } from './types';
@@ -331,6 +331,19 @@ describe('store persistence', () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({ front: 'b', back: 'z' });
     expect(cards[0].srs?.back?.log).toHaveLength(1);
+  });
+
+  it('carries progress over between a topic and its full level', async () => {
+    const s = await freshStore();
+    await s.loadDecks();
+    const second = s.addTopic(findTopic('de-a1-it/02')!);
+    s.recordReview(second.id, 3, 'back', true);
+    const full = s.addTopic(findTopic('de-a1-it/all')!);
+    const reviewed = () => s.findDeck(s.getState(), full.id)!.cards.filter((c) => c.srs).map((c) => c.id);
+    expect(reviewed()).toEqual(['de-a1-it/02/4']);
+    s.recordReview(full.id, 0, 'back', true);
+    expect(s.addTopic(findTopic('de-a1-it/01')!).cards.filter((c) => c.srs).map((c) => c.id)).toEqual(['de-a1-it/01/1']);
+    await s.flushWrites();
   });
 
   it('adds a built-in deck once, and keeps its ids and progress', async () => {

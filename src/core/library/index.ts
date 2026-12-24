@@ -29,8 +29,29 @@ export function findLanguage(id: string): Language | undefined {
   return LIBRARY.find((l) => l.id === id);
 }
 
+/**
+ * All of a level's topics as one deck, for levels with more than one. The
+ * cards keep their ids. Its own id, for example `de-a1-it/all`, is permanent.
+ */
+export function fullLevel(language: Language, level: Collection): Topic | undefined {
+  if (level.topics.length < 2) return undefined;
+  return {
+    id: `${level.id}/all`,
+    name: `${language.name} ${level.name}`,
+    cards: level.topics.flatMap((t) => t.cards),
+    parts: level.topics,
+  };
+}
+
+/** Finds a topic, or a level's full deck, by id. */
 export function findTopic(id: string): Topic | undefined {
-  return LIBRARY.flatMap((l) => l.levels.flatMap((c) => c.topics)).find((t) => t.id === id);
+  for (const language of LIBRARY) {
+    for (const level of language.levels) {
+      const found = [fullLevel(language, level), ...level.topics].find((t) => t?.id === id);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
 /**

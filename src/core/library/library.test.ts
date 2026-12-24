@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isCorrect } from '../answer';
-import { levelLabel, LIBRARY } from '.';
+import { findTopic, levelLabel, LIBRARY } from '.';
 
 const levels = LIBRARY.flatMap((l) => l.levels);
 const topics = levels.flatMap((c) => c.topics);
@@ -42,6 +42,16 @@ describe('built-in decks', () => {
     expect(levelLabel('de-a1-it/01')).toBe('German A1');
     expect(levelLabel('samples-en/es')).toBeUndefined();
     expect(levelLabel(undefined)).toBeUndefined();
+  });
+
+  it('offer a level with several topics as one deck too', () => {
+    const full = findTopic('de-a1-it/all')!;
+    expect(full.name).toBe('German A1');
+    expect(full.cards).toHaveLength(532);
+    expect(new Set(full.cards.map((c) => c.id)).size).toBe(532);
+    expect(findTopic('de-a1-it/01')?.cards).toHaveLength(36);
+    expect(findTopic('samples-en/all')).toBeUndefined();
+    expect(topics.some((t) => t.id.endsWith('/all'))).toBe(false);
   });
 
   // Saved decks refer to these ids.

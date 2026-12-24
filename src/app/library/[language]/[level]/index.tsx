@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { cardCount, findLanguage, type Collection, type Topic } from '../../../../core/library';
+import { cardCount, findLanguage, fullLevel, type Topic } from '../../../../core/library';
 import { useStore } from '../../../../state/store';
 import { BackButton, Button, H2, Muted, Panel, T } from '../../../../ui/kit';
 import { libraryRow } from '../../../../ui/LibraryRow';
@@ -13,6 +13,7 @@ export default function LevelDecks() {
   const language = findLanguage(params.language);
   const level = language?.levels.find((l) => l.id === params.level);
   if (!language || !level) return <Redirect href="/library" />;
+  const full = fullLevel(language, level);
   return (
     <Screen narrow>
       <Panel>
@@ -23,8 +24,27 @@ export default function LevelDecks() {
         <Muted style={styles.intro}>
           {level.audience} · {cardCount([level])} cards
         </Muted>
+        {full && (
+          <>
+            <TopicRow
+              topic={full}
+              title={`All of ${level.name}`}
+              detail={`${full.cards.length} cards in one deck`}
+              languageId={language.id}
+            />
+            <Muted weight="semibold" style={styles.or}>
+              OR TOPIC BY TOPIC
+            </Muted>
+          </>
+        )}
         {level.topics.map((t) => (
-          <TopicRow key={t.id} topic={t} languageId={language.id} learning={level.learning} />
+          <TopicRow
+            key={t.id}
+            topic={t}
+            title={t.name}
+            detail={`${t.cards.length} cards · ${t.cards.slice(0, 4).map((c) => c[level.learning]).join(', ')}`}
+            languageId={language.id}
+          />
         ))}
       </Panel>
     </Screen>
@@ -33,25 +53,26 @@ export default function LevelDecks() {
 
 interface TopicRowProps {
   topic: Topic;
+  title: string;
+  detail: string;
   languageId: string;
-  learning: Collection['learning'];
 }
 
-function TopicRow({ topic, languageId, learning }: TopicRowProps) {
+function TopicRow({ topic, title, detail, languageId }: TopicRowProps) {
   const deckId = useStore((s) => s.decks.find((d) => d.source === topic.id)?.id);
   const open = () => router.push(deckId ? `/deck/${deckId}` : `/library/${languageId}/${topic.id}`);
   return (
     <View style={libraryRow.row}>
       <Pressable style={libraryRow.main} onPress={open} accessible={false}>
-        <T weight="semibold">{topic.name}</T>
+        <T weight="semibold">{title}</T>
         <Muted style={libraryRow.detail} numberOfLines={1}>
-          {topic.cards.length} cards · {topic.cards.slice(0, 4).map((c) => c[learning]).join(', ')}
+          {detail}
         </Muted>
       </Pressable>
       {deckId ? (
-        <Button variant="ghost" label="Open" accessibilityLabel={`Open ${topic.name}`} onPress={open} />
+        <Button variant="ghost" label="Open" accessibilityLabel={`Open ${title}`} onPress={open} />
       ) : (
-        <Button label="View" accessibilityLabel={`View ${topic.name}`} onPress={open} />
+        <Button label="View" accessibilityLabel={`View ${title}`} onPress={open} />
       )}
     </View>
   );
@@ -59,4 +80,5 @@ function TopicRow({ topic, languageId, learning }: TopicRowProps) {
 
 const styles = StyleSheet.create({
   intro: { fontSize: 14, marginTop: -6, marginBottom: 14 },
+  or: { fontSize: 12, letterSpacing: 1.4, marginTop: 8, marginBottom: 10 },
 });

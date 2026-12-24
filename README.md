@@ -58,7 +58,7 @@ The app-wide settings (daily limits, capitals) are saved in one AsyncStorage val
 
 ## Built-in decks
 
-**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics). You choose a language, then a level, then a deck; a level with a single deck opens it directly. **View** shows every card of a topic, with a button to add it; adding copies it into a normal saved deck.
+**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics). You choose a language, then a level, then a deck; a level with a single deck opens it directly. A level with several can also be added whole, as one deck (`fullLevel`). A topic and its full level are separate decks: adding one copies the progress made in the other, and after that they are reviewed separately. **View** shows every card of a topic, with a button to add it; adding copies it into a normal saved deck.
 
 Each level is a collection in its own file in `src/core/library/`, listed under its language in `index.ts`. A collection has one card a line (`number|front|back`), so decks ship with over-the-air updates. Topic and card numbers are permanent, because saved decks store them (`source` on the deck, `id` on the card). Editing a card changes it for people who add the deck later; decks already added keep the old text.
 

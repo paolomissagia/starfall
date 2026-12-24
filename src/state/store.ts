@@ -421,9 +421,29 @@ export function recordReview(deckId: string, cardIndex: number, side: Side, reme
   updateDeck(deckId, { cards });
 }
 
-/** Adds a built-in deck, or returns the one already added. */
+/**
+ * Adds a built-in deck, or returns the one already added. Cards that another
+ * deck has too (a topic and its full level) start with the progress made there.
+ */
 export function addTopic(topic: Topic): Deck {
-  return state.decks.find((d) => d.source === topic.id) ?? addDeck(topic.name, topic.cards, topic.id);
+  const added = state.decks.find((d) => d.source === topic.id);
+  if (added) return added;
+  const progress = new Map<string, NonNullable<Card['srs']>>();
+  for (const { source, cards } of state.decks) {
+    if (!source) continue;
+    for (const { id, srs } of cards) {
+      if (id && srs && reviews(srs) > reviews(progress.get(id))) progress.set(id, srs);
+    }
+  }
+  const cards = topic.cards.map((card) => {
+    const srs = card.id ? progress.get(card.id) : undefined;
+    return srs ? { ...card, srs } : card;
+  });
+  return addDeck(topic.name, cards, topic.id);
+}
+
+function reviews(srs: Card['srs']): number {
+  return (srs?.back?.log.length ?? 0) + (srs?.front?.log.length ?? 0);
 }
 
 export function setPending(pending: PendingImport | null): void {

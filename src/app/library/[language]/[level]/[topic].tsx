@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { findTopic, type Topic } from '../../../../core/library';
@@ -19,13 +19,23 @@ export default function TopicPreview() {
 function Preview({ topic }: { topic: Topic }) {
   const insets = useSafeAreaInsets();
   const deckId = useStore((s) => s.decks.find((d) => d.source === topic.id)?.id);
+  // A full level is divided by topic; a topic is a single section without a heading.
+  const sections = (topic.parts ?? [topic]).map((t) => ({ title: topic.parts && t.name, data: t.cards }));
   return (
     <View style={styles.root}>
       <Starfield />
-      <FlatList
-        data={topic.cards}
+      <SectionList
+        sections={sections}
         keyExtractor={(c, i) => c.id ?? String(i)}
         initialNumToRender={20}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) =>
+          section.title ? (
+            <T weight="semibold" style={styles.section}>
+              {section.title}
+            </T>
+          ) : null
+        }
         renderItem={({ item }) => (
           <View style={styles.row}>
             <T weight="semibold" style={styles.side}>
@@ -62,6 +72,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { ...width, paddingHorizontal: 16, paddingBottom: 20 },
   header: { marginBottom: 14 },
+  section: { color: colors.accent, marginTop: 16, marginBottom: 10 },
   count: { fontSize: 14, marginTop: -6 },
   row: {
     flexDirection: 'row',
