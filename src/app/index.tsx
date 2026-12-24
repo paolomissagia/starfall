@@ -13,6 +13,7 @@ import type { Deck } from '../state/types';
 import { DeckMenu } from '../ui/DeckMenu';
 import { Button, Muted, T } from '../ui/kit';
 import { HeroMeteors } from '../ui/HeroMeteors';
+import { ReorderList } from '../ui/ReorderList';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 import { useReviewSummary } from '../ui/useReviewSummary';
@@ -50,6 +51,7 @@ export default function Home() {
   const saveFailed = useStore((s) => s.saveFailed);
   const loadFailed = useStore((s) => s.loadFailed);
   const compact = useCompact();
+  const [reordering, setReordering] = useState(false);
   const dragging = useFileDrop(importPicked, showFileError);
 
   useEffect(() => {
@@ -93,10 +95,26 @@ export default function Home() {
         </View>
       ) : (
         <View style={styles.section}>
-          <SectionLabel label="Your decks" />
-          {decks.map((d) => (
-            <DeckRow key={d.id} deck={d} />
-          ))}
+          <View style={styles.sectionHead}>
+            <SectionLabel label="Your decks" />
+            {decks.length > 1 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setReordering(!reordering)}
+                hitSlop={14}
+                style={({ pressed }) => pressed && { opacity: 0.6 }}
+              >
+                <T weight="medium" style={[styles.small, { color: reordering ? colors.accent : colors.muted }]}>
+                  {reordering ? 'Done' : 'Reorder'}
+                </T>
+              </Pressable>
+            )}
+          </View>
+          {reordering && decks.length > 1 ? (
+            <ReorderList decks={decks} />
+          ) : (
+            decks.map((d) => <DeckRow key={d.id} deck={d} />)
+          )}
 
           <SectionLabel label="Add a deck" style={{ marginTop: 18 }} />
           <View style={styles.addRow}>
@@ -237,6 +255,7 @@ const styles = StyleSheet.create({
   settings: { marginRight: -8 },
   brandTitle: { fontSize: 26, letterSpacing: -0.8 },
   section: { gap: 10, marginBottom: 14 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionLabel: { fontSize: 12, letterSpacing: 1.4, marginBottom: 2 },
   formats: { fontSize: 13, textAlign: 'center', marginTop: 2 },
   dropBanner: {

@@ -249,6 +249,25 @@ describe('store persistence', () => {
     expect(ids(s).sort()).toEqual(['b', 'new']);
   });
 
+  it('keeps the order the player chose, with decks added later at the end', async () => {
+    for (const [i, id] of ['a', 'b', 'c'].entries()) records.set(id, serializeDeck(deck(id, i + 1)));
+    let s = await freshStore();
+    await s.loadDecks();
+    expect(ids(s)).toEqual(['c', 'b', 'a']);
+    s.moveDeck('a', 0);
+    s.moveDeck('c', 2);
+    s.moveDeck('b', 3); // Out of range: ignored.
+    expect(ids(s)).toEqual(['a', 'b', 'c']);
+    const d = s.addDeck('new', [{ front: 'a', back: 'b' }]);
+    s.deleteDeck('b');
+    expect(ids(s)).toEqual(['a', 'c', d.id]);
+    await s.flushWrites();
+
+    s = await freshStore();
+    await s.loadDecks();
+    expect(ids(s)).toEqual(['a', 'c', d.id]);
+  });
+
   it('deletes a deck record', async () => {
     const s = await freshStore();
     await s.loadDecks();

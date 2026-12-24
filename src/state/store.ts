@@ -19,6 +19,7 @@ import {
   LEGACY_KEY,
   legacyFingerprint,
   MIGRATION_KEY,
+  ORDER_KEY,
   parseAppSettings,
   parseIdList,
   parseDeckRecord,
@@ -108,6 +109,8 @@ export function loadDecks(): Promise<void> {
       // No tombstones readable: nothing to finish.
     }
 
+    deckOrder = parseIdList(await AsyncStorage.getItem(ORDER_KEY).catch(() => null));
+
     try {
       const { texts, ids, unreadable } = await listDeckRecords();
       existing = new Set(ids);
@@ -137,7 +140,7 @@ export function loadDecks(): Promise<void> {
       }
     }
 
-    set({ loaded: true, settings, decks: sortDecks([...byId.values()]), loadFailed });
+    set({ loaded: true, settings, decks: sortDecks([...byId.values()], deckOrder), loadFailed });
     updateSaveFailed();
   })();
   return loading;
@@ -300,6 +303,8 @@ const unsaved = new Set<string>();
 let transientFailure = false;
 /** Deleted deck ids (tombstones, see DELETED_KEY). Never loaded, never copied from the old value. */
 const deletedIds = new Set<string>();
+/** The player's deck order (see ORDER_KEY). Empty until they first move a deck. */
+let deckOrder: string[] = [];
 
 function updateSaveFailed(): void {
   const failed = unsaved.size > 0 || transientFailure;
@@ -363,7 +368,8 @@ export function addDeck(name: string, cards: Card[], source?: string): Deck {
     createdAt: Date.now(),
     settings: defaultSettings(),
   };
-  set({ decks: [deck, ...state.decks] });
+  // First, or last once the player has chosen an order (the same as sortDecks).
+  set({ decks: deckOrder.length === 0 ? [deck, ...state.decks] : [...state.decks, deck] });
   saveDeck(deck);
   return deck;
 }
@@ -374,6 +380,23 @@ export function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): void {
   const deck = { ...current, ...patch };
   set({ decks: state.decks.map((d) => (d.id === id ? deck : d)) });
   saveDeck(deck);
+}
+
+/** Moves a deck to another place on the home screen, and keeps the order from then on. */
+export function moveDeck(id: string, to: number): void {
+  const deck = findDeck(state, id);
+  if (!deck || to < 0 || to >= state.decks.length || state.decks[to] === deck) return;
+  const decks = state.decks.filter((d) => d !== deck);
+  decks.splice(to, 0, deck);
+  deckOrder = decks.map((d) => d.id);
+  set({ decks });
+  void enqueue(
+    ORDER_KEY,
+    () => AsyncStorage.setItem(ORDER_KEY, JSON.stringify(deckOrder)),
+    () => {
+      transientFailure = true;
+    },
+  );
 }
 
 export function deleteDeck(id: string): void {

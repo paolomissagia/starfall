@@ -66,6 +66,8 @@ Each level is a collection in its own file in `src/core/library/`, listed under 
 
 Long-press a deck on the home screen to see its cards, rename it or delete it. **View cards and stats** lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. Tap a card to edit or delete it; editing keeps its progress.
 
+**Reorder**, above the decks, lets you drag them into your own order. Until you move one, the newest deck comes first; after that, new decks go at the end. The order is one AsyncStorage value (`starfall.decks.order`, a list of deck ids).
+
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.

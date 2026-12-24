@@ -37,6 +37,9 @@ export const MIGRATION_KEY = 'starfall.decks.migration';
  */
 export const DELETED_KEY = 'starfall.decks.deleted';
 
+/** Deck ids in the order the player chose. Missing until they first move a deck. */
+export const ORDER_KEY = 'starfall.decks.order';
+
 /** App-wide settings: the daily limits and whether capitals count. */
 export const SETTINGS_KEY = 'starfall.settings';
 
@@ -205,9 +208,15 @@ function limit(value: unknown, { min, max }: { min: number; max: number }, fallb
   return Math.min(max, Math.max(min, Math.round(finiteNumber(value, fallback))));
 }
 
-/** Newest first, the order the home screen shows. */
-export function sortDecks(decks: Deck[]): Deck[] {
-  return [...decks].sort((a, b) => b.createdAt - a.createdAt);
+/**
+ * The order the home screen shows: newest first or, once the player has moved
+ * a deck, their order (`order`, deck ids) followed by decks added since.
+ */
+export function sortDecks(decks: Deck[], order: readonly string[]): Deck[] {
+  if (order.length === 0) return [...decks].sort((a, b) => b.createdAt - a.createdAt);
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const rankOf = (d: Deck) => rank.get(d.id) ?? order.length;
+  return [...decks].sort((a, b) => rankOf(a) - rankOf(b) || a.createdAt - b.createdAt);
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
