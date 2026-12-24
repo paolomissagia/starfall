@@ -211,6 +211,14 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
   );
 
   const fieldRef = useRef<HostInstance>(null);
+  // On the web, pressing the play area would take the focus from the answer box.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const field = fieldRef.current as unknown as HTMLElement | null;
+    const keepFocus = (e: MouseEvent) => e.preventDefault();
+    field?.addEventListener('mousedown', keepFocus);
+    return () => field?.removeEventListener('mousedown', keepFocus);
+  }, []);
   const onPressCanvas = (e: GestureResponderEvent) => {
     inputRef.current?.focus();
     if (Platform.OS !== 'web') {
