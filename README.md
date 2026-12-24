@@ -64,7 +64,7 @@ Each collection is a file in `src/core/library/`, one card a line (`number|front
 
 ## Managing decks
 
-Long-press a deck on the home screen to see its cards, rename it or delete it; the deck's own screen has the same options. **Cards and stats** lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. Tap a card to edit or delete it; editing keeps its progress.
+Long-press a deck on the home screen to see its cards, rename it or delete it. **View cards and stats** lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. Tap a card to edit or delete it; editing keeps its progress.
 
 ## How it plays
 

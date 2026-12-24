@@ -8,10 +8,6 @@ import { confirm } from './confirm';
 import { Muted, T } from './kit';
 import { colors, radius } from './theme';
 
-export function confirmDeleteDeck(deck: Deck): Promise<boolean> {
-  return confirm(`Delete “${deck.name}”?`, "Its cards and review progress go too. This can't be undone.", 'Delete');
-}
-
 /** What long-pressing a deck on the home screen opens. */
 export function DeckMenu({ deck, onClose }: { deck: Deck; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -30,7 +26,8 @@ export function DeckMenu({ deck, onClose }: { deck: Deck; onClose: () => void })
     </Pressable>
   );
   const remove = async () => {
-    if (await confirmDeleteDeck(deck)) deleteDeck(deck.id);
+    const message = "Its cards and review progress go too. This can't be undone.";
+    if (await confirm(`Delete “${deck.name}”?`, message, 'Delete')) deleteDeck(deck.id);
   };
   return (
     <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
