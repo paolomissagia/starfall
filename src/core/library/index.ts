@@ -47,6 +47,8 @@ export interface Level {
 
 /** A language to learn, with its levels. */
 export interface Language {
+  /** For example `de`. Also the last part of its screen's path. */
+  code: string;
   name: string;
   levels: Level[];
 }
@@ -69,9 +71,9 @@ export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, l
 });
 
 /** In the order their first levels come in. */
-export const LANGUAGES: Language[] = [...new Set(LEVELS.map((l) => l.language))].map((name) => ({
-  name,
-  levels: LEVELS.filter((l) => l.language === name),
-}));
+export const LANGUAGES: Language[] = [...new Set(LEVELS.map((l) => l.language))].map((name) => {
+  const levels = LEVELS.filter((l) => l.language === name);
+  return { code: levels[0].main.speech.language, name, levels };
+});
 
 export const DECKS: LibraryDeck[] = LEVELS.flatMap((l) => [l.main, ...l.topics]);

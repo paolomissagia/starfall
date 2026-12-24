@@ -1,6 +1,7 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { LEVELS } from '../core/library';
 import { describeNext } from '../core/review';
 import type { GameResult } from '../game/engine';
 import { findDeck, useStore } from '../state/store';
@@ -21,6 +22,9 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
   const summary = useReviewSummary(deck);
   const { count } = summary;
   const { missed } = result;
+  // Back to where the deck was picked, for another one.
+  const level = LEVELS.find((l) => deck.id.startsWith(`${l.id}/`))!;
+  const decks: Href = level.topics.length > 0 ? `/level/${level.id}` : `/language/${deck.speech.language}`;
 
   return (
     <Screen>
@@ -73,7 +77,7 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
           <Button
             variant={count > 0 ? 'ghost' : 'primary'}
             label="← Decks"
-            onPress={() => router.dismissTo('/decks')}
+            onPress={() => router.dismissTo(decks)}
           />
           <View style={{ flex: 1 }} />
           {count > 0 && (

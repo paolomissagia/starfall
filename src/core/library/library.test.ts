@@ -20,8 +20,8 @@ describe('decks', () => {
 
   it('are grouped by language, each level once', () => {
     expect(LANGUAGES.flatMap((l) => l.levels)).toHaveLength(LEVELS.length);
-    expect(new Set(LANGUAGES.map((l) => l.name)).size).toBe(LANGUAGES.length);
-    expect(LANGUAGES[0]).toMatchObject({ name: 'German', levels: [{ id: 'de-a1-it', shortName: 'A1' }] });
+    expect(new Set(LANGUAGES.map((l) => l.code)).size).toBe(LANGUAGES.length);
+    expect(LANGUAGES[0]).toMatchObject({ code: 'de', name: 'German', levels: [{ id: 'de-a1-it', shortName: 'A1' }] });
   });
 
   it('come with a deck of the whole level when it has several', () => {

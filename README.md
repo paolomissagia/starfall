@@ -47,7 +47,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics).
 
-The app opens on a homepage. **Start playing** leads to the languages; each unfolds its levels, and a level leads to its decks (or straight to the deck, when it has only one). The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts.
+The app opens on a homepage. **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts.
 
 ### Changing the decks
 
@@ -110,7 +110,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, language and level picker, a level's decks, settings, deck setup, cards and stats, play, results, help, privacy |
+| `src/app/` | Screens (Expo Router): home, languages, a language's levels, a level's decks, settings, deck setup, cards and stats, play, results, help, privacy |
 | `src/core/` | Answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `decks/` | The decks, as CSV files. `scripts/decks.mjs` checks and builds them |
 | `src/core/library/` | Loads the built decks (`decks.json`, never edited by hand) |

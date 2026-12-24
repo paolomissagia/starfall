@@ -45,15 +45,19 @@ export default function RootLayout() {
           headerShown: false,
           title: 'Starfall',
           contentStyle: { backgroundColor: colors.bg },
-          animation: 'fade',
+          // Each step towards a game slides in, and out again on the way back. The game itself fades.
+          animation: 'slide_from_right',
         }}
       >
         {/* Never two at once: a fast double tap on play would start a second game that runs, and grades, unseen. */}
         <Stack.Screen
           name="play/[level]/[deck]"
-          options={{ gestureEnabled: false }}
+          options={{ gestureEnabled: false, animation: 'fade' }}
           dangerouslySingular={() => 'play'}
         />
+        <Stack.Screen name="results" options={{ animation: 'fade' }} />
+        {/* It only ever replaces the results, which is a step back. */}
+        <Stack.Screen name="level/[level]" options={{ animationTypeForReplace: 'pop' }} />
       </Stack>
       <ToastHost />
     </View>
