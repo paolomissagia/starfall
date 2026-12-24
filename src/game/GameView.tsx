@@ -82,21 +82,11 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
   const say = useEffectEvent((moment: SpeechMoment, cardIndex: number) => {
     if (moment === 'appear') said.current = false;
     const word = speech.words[cardIndex];
-    if (said.current || !sound || !voice || !word || !speaksAt(moment, word.isAnswer)) return;
-    // A new rock waits its turn, so it never cuts off the answer that was just typed.
-    if (moment !== 'appear') stopSpeaking();
-    speak(word.text, voice);
+    if (said.current || !sound || !voice || !word || !speaksAt(moment)) return;
+    stopSpeaking();
+    speak(word, voice);
     said.current = true;
   });
-  // Finding the voice can take longer than the first rock takes to appear: its word is said late rather than never.
-  const sayFalling = useEffectEvent(() => {
-    const rock = engine.meteors.at(0);
-    if (rock && engine.state === 'playing' && !said.current) say('appear', rock.cardIndex);
-  });
-  const hasVoice = !!voice;
-  useEffect(() => {
-    if (hasVoice) sayFalling();
-  }, [hasVoice]);
   const toggleSound = useCallback(() => {
     if (sound) stopSpeaking();
     updateSettings({ sound: !sound });

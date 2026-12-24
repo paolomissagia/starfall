@@ -14,15 +14,11 @@ describe('speech', () => {
       { cardIndex: 1, side: 'back', fresh: true },
       { cardIndex: 0, side: 'front', fresh: true },
     ] as const;
-    expect(spokenWords(cards, items, { language: 'de', side: 'back' })).toEqual([
-      { text: 'Danke', isAnswer: true },
-      { text: 'Hallo', isAnswer: false },
-    ]);
+    expect(spokenWords(cards, items, { language: 'de', side: 'back' })).toEqual(['Danke', 'Hallo']);
   });
 
-  it('never says an answer the player still has to type', () => {
-    expect(moments.filter((m) => speaksAt(m, true))).toEqual(['correct', 'impact', 'peek']);
-    expect(moments.filter((m) => speaksAt(m, false))).toEqual(['appear', 'impact']);
+  it('says a word only once the answer has been typed or shown', () => {
+    expect(moments.filter(speaksAt)).toEqual(['correct', 'impact', 'peek']);
   });
 
   it('leaves out text in parentheses', () => {

@@ -11,18 +11,9 @@ export interface Speech {
   side: Side;
 }
 
-/** The word to say for a card in the game. */
-export interface SpokenWord {
-  text: string;
-  /** It's the answer, so it can't be said while the player still has to type it. */
-  isAnswer: boolean;
-}
-
-export function spokenWords(cards: readonly Card[], items: readonly ReviewItem[], speech: Speech): SpokenWord[] {
-  return items.map(({ cardIndex, side }) => ({
-    text: speakable(cards[cardIndex][speech.side]),
-    isAnswer: side === speech.side,
-  }));
+/** The word to say for each card in the game: always the learned language, whichever side falls. */
+export function spokenWords(cards: readonly Card[], items: readonly ReviewItem[], speech: Speech): string[] {
+  return items.map(({ cardIndex }) => speakable(cards[cardIndex][speech.side]));
 }
 
 /** Leaves out text in parentheses: it's context, not part of the word. */
@@ -39,11 +30,9 @@ export function speakable(text: string): string {
 export type SpeechMoment = 'appear' | 'correct' | 'wrong' | 'impact' | 'peek';
 
 /**
- * A falling word is said as it appears; an answer only once it's been typed or
- * shown. The game says it at the first of these moments only.
+ * A word is said only once the answer has been typed or shown, in both directions.
+ * The game says it at the first of these moments only.
  */
-export function speaksAt(moment: SpeechMoment, isAnswer: boolean): boolean {
-  if (moment === 'wrong') return false;
-  if (moment === 'impact') return true;
-  return isAnswer === (moment !== 'appear');
+export function speaksAt(moment: SpeechMoment): boolean {
+  return moment === 'correct' || moment === 'impact' || moment === 'peek';
 }
