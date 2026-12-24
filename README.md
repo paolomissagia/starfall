@@ -83,7 +83,7 @@ The arrows button above the decks lets you drag them into your own order. Until 
 
 ## Pronunciation
 
-Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away; in a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
+Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away. Either way it's said once each time the card falls. In a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
 
 Built-in decks know their language. For an imported deck, the player picks it under *Pronunciation* on the deck's page, with the side it's on. The speaker button beside pause mutes the words, for all decks, and is remembered.
 

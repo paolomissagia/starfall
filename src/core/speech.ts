@@ -67,7 +67,10 @@ export function speakable(text: string): string {
 
 export type SpeechMoment = 'appear' | 'correct' | 'wrong' | 'impact' | 'peek';
 
-/** A falling word is said as it appears; an answer only once it's been typed or shown. */
+/**
+ * A falling word is said as it appears; an answer only once it's been typed or
+ * shown. The game says it at the first of these moments only.
+ */
 export function speaksAt(moment: SpeechMoment, isAnswer: boolean): boolean {
   if (moment === 'wrong') return false;
   if (moment === 'impact') return true;
