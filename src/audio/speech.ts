@@ -13,12 +13,17 @@ export interface Voice {
 /** Browsers without voices never answer; Android answers once its speech service has started. */
 const VOICES_TIMEOUT_MS = 5000;
 
+/** The device's voices, or undefined if it couldn't say, e.g. because Android's speech service isn't connected. */
+type Voices = Speech.Voice[] | undefined;
+
 // Shared while it's running: on the web, a second request would cancel the first.
-let request: Promise<Speech.Voice[]> | null = null;
-function getVoices(): Promise<Speech.Voice[]> {
+let request: Promise<Voices> | null = null;
+function getVoices(): Promise<Voices> {
   request ??= Promise.race([
-    Speech.getAvailableVoicesAsync().catch(() => []),
-    new Promise<Speech.Voice[]>((resolve) => setTimeout(() => resolve([]), VOICES_TIMEOUT_MS)),
+    Speech.getAvailableVoicesAsync().catch(() => undefined),
+    new Promise<Voices>((resolve) =>
+      setTimeout(() => resolve(Platform.OS === 'web' ? [] : undefined), VOICES_TIMEOUT_MS),
+    ),
   ]).finally(() => {
     request = null;
   });
@@ -26,11 +31,13 @@ function getVoices(): Promise<Speech.Voice[]> {
 }
 
 /**
- * A voice for the language, or null. Always check first: without one, Android
- * reads the word in the phone's own language and reports no error.
+ * A voice for the language, null if there is none, or undefined if that's unknown. Always check
+ * first: without one, Android reads the word in the phone's own language and reports no error.
  */
-async function findVoice(language: string): Promise<Voice | null> {
-  const matches = (await getVoices()).filter((v) => v.language.split(/[-_]/)[0].toLowerCase() === language);
+async function findVoice(language: string): Promise<Voice | null | undefined> {
+  const voices = await getVoices();
+  if (!voices) return undefined;
+  const matches = voices.filter((v) => v.language.split(/[-_]/)[0].toLowerCase() === language);
   if (matches.length === 0) return null;
   if (Platform.OS === 'android') return { language };
   // On the web, prefer a voice that works on the device over one that sends the word to a server.
@@ -38,14 +45,17 @@ async function findVoice(language: string): Promise<Voice | null> {
   return { language: best.language, identifier: best.identifier };
 }
 
-/** The voice for a language: undefined while looking, null if there is none. Looks again when the app returns. */
+/**
+ * The voice for a language: null if there is none, undefined while looking or if the device couldn't
+ * say. Looks again when the app returns, and keeps the last answer if that fails.
+ */
 export function useVoice(language: string): Voice | null | undefined {
   const [found, setFound] = useState<{ language: string; voice: Voice | null }>();
   useEffect(() => {
     let active = true;
     const look = () =>
       void findVoice(language).then((voice) => {
-        if (active) setFound({ language, voice });
+        if (active && voice !== undefined) setFound({ language, voice });
       });
     look();
     const sub = AppState.addEventListener('change', (s) => {

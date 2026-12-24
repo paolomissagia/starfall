@@ -260,7 +260,7 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
           hud={hud}
           compact={compact}
           topInset={insets.top}
-          sound={voice ? sound : undefined}
+          sound={voice === null ? undefined : sound}
           onToggleSound={toggleSound}
           onPause={pause}
           onLayout={onHudLayout}

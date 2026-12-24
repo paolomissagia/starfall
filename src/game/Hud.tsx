@@ -10,7 +10,7 @@ interface Props {
   hud: HudState;
   compact: boolean;
   topInset: number;
-  /** Whether words are spoken, or undefined when they can't be: then there is no button. */
+  /** Whether words are spoken, or undefined when the device has no voice for them: then there is no button. */
   sound: boolean | undefined;
   onToggleSound: () => void;
   onPause: () => void;

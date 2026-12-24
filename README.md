@@ -91,7 +91,9 @@ Words in the language being learned are said aloud with the voices of the phone 
 
 The language comes from `code` in `decks/index.json`, and the side from `learning`. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
-Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
+Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. If the device can't say which voices it has, the button stays. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
+
+Known bug in `expo-speech` (58 and 59): it shuts Android's speech service down for good when the activity is destroyed, so an app reopened from memory can stay silent until it's force-stopped. We wait for Expo to fix it rather than patch it.
 
 ## Scheduling
 
