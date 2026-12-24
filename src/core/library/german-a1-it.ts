@@ -10,7 +10,7 @@ import { createCollection } from './collection';
  * Add a tip in parentheses only where it's required, such as when one Italian
  * word has two answers: "ciao (quando arrivi)" and "ciao (quando vai via)".
  */
-export const GERMAN_A1_IT = createCollection('de-a1-it', 'German A1', 'For Italian speakers', 'back', [
+export const GERMAN_A1_IT = createCollection('de-a1-it', 'A1', 'For Italian speakers', 'back', [
   [
     '01',
     '01 Saluti e frasi utili',

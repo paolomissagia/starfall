@@ -2,16 +2,16 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { findTopic, type Topic } from '../../../core/library';
-import { addTopic, useStore } from '../../../state/store';
-import { BackButton, Button, H2, Muted, T } from '../../../ui/kit';
-import { Starfield } from '../../../ui/Starfield';
-import { colors } from '../../../ui/theme';
+import { findTopic, type Topic } from '../../../../core/library';
+import { addTopic, useStore } from '../../../../state/store';
+import { BackButton, Button, H2, Muted, T } from '../../../../ui/kit';
+import { Starfield } from '../../../../ui/Starfield';
+import { colors } from '../../../../ui/theme';
 
 /** Every card of a built-in deck, to look through before adding it. */
 export default function TopicPreview() {
-  const params = useLocalSearchParams<{ collection: string; topic: string }>();
-  const topic = findTopic(`${params.collection}/${params.topic}`);
+  const params = useLocalSearchParams<{ level: string; topic: string }>();
+  const topic = findTopic(`${params.level}/${params.topic}`);
   if (!topic) return <Redirect href="/library" />;
   return <Preview topic={topic} />;
 }

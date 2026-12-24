@@ -36,7 +36,7 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
   return <View style={[styles.panel, style]}>{children}</View>;
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export function Button({
   label,
@@ -59,7 +59,7 @@ export function Button({
         style,
       ]}
     >
-      <T weight="semibold" style={[styles.buttonText, variant === 'primary' && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
+      <T weight="semibold" style={[styles.buttonText, (variant === 'primary' || variant === 'danger') && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
         {label}
       </T>
     </Pressable>
@@ -162,6 +162,8 @@ const styles = StyleSheet.create({
   primaryActive: { backgroundColor: '#ffbf75' },
   secondary: { backgroundColor: 'rgba(255,255,255,0.07)', borderColor: colors.panelBorder },
   secondaryActive: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  danger: { backgroundColor: colors.danger },
+  dangerActive: { backgroundColor: '#ff8a7c' },
   ghost: { paddingHorizontal: 8 },
   ghostActive: { backgroundColor: 'rgba(255,255,255,0.05)' },
   big: { minHeight: 54, paddingVertical: 14 },

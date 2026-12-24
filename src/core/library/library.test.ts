@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { isCorrect } from '../answer';
-import { LIBRARY } from '.';
+import { levelLabel, LIBRARY } from '.';
 
-const topics = LIBRARY.flatMap((c) => c.topics);
+const levels = LIBRARY.flatMap((l) => l.levels);
+const topics = levels.flatMap((c) => c.topics);
 const cards = topics.flatMap((t) => t.cards);
 
 describe('built-in decks', () => {
@@ -28,9 +29,24 @@ describe('built-in decks', () => {
     for (const t of topics) expect(new Set(t.cards.map((c) => c.front)).size).toBe(t.cards.length);
   });
 
+  it('put every sample under its language', () => {
+    expect(LIBRARY.map((l) => [l.id, l.levels.flatMap((c) => c.topics).length])).toEqual([
+      ['de', 14],
+      ['es', 1],
+      ['it', 1],
+      ['fr', 1],
+    ]);
+  });
+
+  it('name the level of an added deck', () => {
+    expect(levelLabel('de-a1-it/01')).toBe('German A1');
+    expect(levelLabel('samples-en/es')).toBeUndefined();
+    expect(levelLabel(undefined)).toBeUndefined();
+  });
+
   // Saved decks refer to these ids.
   it('keep the ids that were published', () => {
-    const german = LIBRARY.find((c) => c.id === 'de-a1-it')!;
+    const german = levels.find((c) => c.id === 'de-a1-it')!;
     expect(german.topics.map((t) => t.cards.length)).toEqual([36, 34, 35, 41, 37, 58, 33, 35, 39, 37, 32, 37, 40, 38]);
     const card = (id: string) => cards.find((c) => c.id === id);
     expect(card('de-a1-it/01/1')?.back).toBe('Guten Tag');

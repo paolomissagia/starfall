@@ -4,7 +4,7 @@ import { createCollection } from './collection';
  * Small decks to try the game with. One card a line: `number|word|English`.
  * As in every collection, never change or reuse a card's number.
  */
-export const SAMPLES_EN = createCollection('samples-en', 'Sample decks', 'For English speakers', 'front', [
+export const SAMPLES_EN = createCollection('samples-en', 'Basics', 'For English speakers', 'front', [
   [
     'es',
     'Spanish basics',

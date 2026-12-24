@@ -1,26 +1,27 @@
 import { router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { levelLabel } from '../core/library';
 import { deleteDeck } from '../state/store';
 import type { Deck } from '../state/types';
 import { confirm } from './confirm';
+import { Dialog } from './Dialog';
 import { Muted, T } from './kit';
-import { colors, radius } from './theme';
+import { colors } from './theme';
 
 /** What long-pressing a deck on the home screen opens. */
 export function DeckMenu({ deck, onClose }: { deck: Deck; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const item = (label: string, action: () => void, color: string = colors.text) => (
+  const level = levelLabel(deck.source);
+  const item = (label: string, action: () => void, danger = false) => (
     <Pressable
       accessibilityRole="button"
       onPress={() => {
         onClose();
         action();
       }}
-      style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
+      style={({ pressed }) => [styles.item, danger && styles.danger, pressed && styles.itemPressed]}
     >
-      <T weight="medium" style={{ color }}>
+      <T weight="medium" style={danger && { color: colors.danger }}>
         {label}
       </T>
     </Pressable>
@@ -30,38 +31,34 @@ export function DeckMenu({ deck, onClose }: { deck: Deck; onClose: () => void })
     if (await confirm(`Delete “${deck.name}”?`, message, 'Delete')) deleteDeck(deck.id);
   };
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} accessibilityLabel="Close menu" onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-        <Muted weight="semibold" numberOfLines={1} style={styles.title}>
-          {deck.name}
-        </Muted>
+    <Dialog position="bottom" onClose={onClose}>
+      <T weight="semibold" numberOfLines={2} style={styles.title}>
+        {deck.name}
+      </T>
+      <Muted style={styles.count}>
+        {level && `${level} · `}
+        {deck.cards.length} cards
+      </Muted>
+      <View style={styles.items}>
         {item('View cards and stats', () => router.push(`/cards/${deck.id}`))}
         {item('Rename', () => router.push(`/rename/${deck.id}`))}
-        {item('Delete', () => void remove(), colors.danger)}
+        {item('Delete', () => void remove(), true)}
       </View>
-    </Modal>
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: {
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
-    maxWidth: 620,
-    alignSelf: 'center',
-    backgroundColor: '#12142c',
-    borderColor: colors.panelBorder,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderTopLeftRadius: radius,
-    borderTopRightRadius: radius,
-    paddingTop: 14,
-    paddingHorizontal: 8,
+  title: { fontSize: 20, lineHeight: 26 },
+  count: { fontSize: 13, marginTop: 2 },
+  items: { gap: 8, marginTop: 16 },
+  item: {
+    minHeight: 50,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  title: { fontSize: 13, paddingHorizontal: 12, marginBottom: 6 },
-  item: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
-  itemPressed: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  danger: { backgroundColor: 'rgba(255,107,90,0.12)' },
+  itemPressed: { opacity: 0.6 },
 });

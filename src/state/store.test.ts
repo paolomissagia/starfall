@@ -334,7 +334,7 @@ describe('store persistence', () => {
   });
 
   it('adds a built-in deck once, and keeps its ids and progress', async () => {
-    const topic = LIBRARY[0].topics[0];
+    const topic = LIBRARY[0].levels[0].topics[0];
     let s = await freshStore();
     await s.loadDecks();
     const added = s.addTopic(topic);

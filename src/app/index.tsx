@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { levelLabel } from '../core/library';
 import { parseDeck } from '../core/parser';
 import { describeNext } from '../core/review';
 import { pickDeckFile } from '../files/pickDeckFile';
@@ -155,6 +156,7 @@ function SectionLabel({ label, style }: { label: string; style?: object }) {
 function DeckRow({ deck }: { deck: Deck }) {
   const summary = useReviewSummary(deck);
   const { count } = summary;
+  const level = levelLabel(deck.source);
   const [menu, setMenu] = useState(false);
   return (
     <View style={styles.deck}>
@@ -169,7 +171,8 @@ function DeckRow({ deck }: { deck: Deck }) {
         <T weight="semibold" numberOfLines={1} style={styles.deckName}>
           {deck.name}
         </T>
-        <Muted style={styles.small} numberOfLines={1}>
+        <Muted style={styles.small} numberOfLines={2}>
+          {level && `${level} · `}
           {deck.cards.length} cards
           {count > 0 ? (
             <Muted style={styles.toReview}> · {count} to review</Muted>

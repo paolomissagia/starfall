@@ -13,6 +13,7 @@ import { View } from 'react-native';
 
 import { useDropGuard } from '../files/useFileDrop';
 import { loadDecks, useStore } from '../state/store';
+import { ConfirmHost } from '../ui/ConfirmHost';
 import { colors } from '../ui/theme';
 import { ToastHost } from '../ui/toast';
 
@@ -53,6 +54,7 @@ export default function RootLayout() {
         <Stack.Screen name="play/[id]" options={{ gestureEnabled: false }} />
       </Stack>
       <ToastHost />
+      <ConfirmHost />
     </View>
   );
 }

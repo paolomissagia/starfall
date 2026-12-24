@@ -10,8 +10,11 @@ export interface Topic {
   cards: Card[];
 }
 
+/** The decks of one level of a language. */
 export interface Collection {
+  /** Permanent, for example `de-a1-it`. The start of its topics' ids. */
   id: string;
+  /** The level, for example `A1`. */
   name: string;
   /** Who it's for: speakers of the language the words are translated to. */
   audience: string;

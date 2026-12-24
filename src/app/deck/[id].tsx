@@ -1,6 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { levelLabel } from '../../core/library';
 import { describeNext } from '../../core/review';
 import { findDeck, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck } from '../../state/types';
@@ -12,6 +13,7 @@ export default function DeckSetup() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deck = useStore((s) => findDeck(s, id));
   if (!deck) return <Redirect href="/" />;
+  const level = levelLabel(deck.source);
 
   return (
     <Screen narrow>
@@ -20,7 +22,10 @@ export default function DeckSetup() {
         <T weight="semibold" style={styles.title}>
           {deck.name}
         </T>
-        <Muted>{deck.cards.length} cards</Muted>
+        <Muted>
+          {level && `${level} · `}
+          {deck.cards.length} cards
+        </Muted>
 
         <ReviewSection deck={deck} />
 
