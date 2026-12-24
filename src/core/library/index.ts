@@ -33,6 +33,10 @@ export interface Level {
   id: string;
   /** For example `German A1`. */
   name: string;
+  /** For example `A1`, for where the language is clear. */
+  shortName: string;
+  /** The language being learned, for example `German`. */
+  language: string;
   /** For example `For Italian speakers`. */
   audience: string;
   /** Every card of the level: a deck with all of them or, when there's only one deck, that one. */
@@ -41,11 +45,17 @@ export interface Level {
   topics: LibraryDeck[];
 }
 
-/** In the order the home screen shows them. */
+/** A language to learn, with its levels. */
+export interface Language {
+  name: string;
+  levels: Level[];
+}
+
+/** In the order the app shows them. */
 export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, learning, decks }) => {
   const levelName = `${language} ${name}`;
   const single = decks.length === 1;
-  const audience = `For ${speakers} speakers`;
+  const about = { id, name: levelName, shortName: name, language, audience: `For ${speakers} speakers` };
   const sides = learning === 'front' ? { front: language, back: speakers } : { front: speakers, back: language };
   const shared = { language, sides, speech: { language: code, side: learning as Side } };
   const topics = decks.map((deck): LibraryDeck => {
@@ -53,9 +63,15 @@ export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, l
     const cards = (deck.cards as [number, string, string][]).map(([n, front, back]) => ({ id: `${deckId}/${n}`, front, back }));
     return { ...shared, id: deckId, name: deck.name, cards, whole: false, ...(!single && { levelName }) };
   });
-  if (single) return { id, name: levelName, audience, main: topics[0], topics: [] };
+  if (single) return { ...about, main: topics[0], topics: [] };
   const cards = topics.flatMap((t) => t.cards);
-  return { id, name: levelName, audience, main: { ...shared, id: `${id}/all`, name: levelName, cards, whole: true }, topics };
+  return { ...about, main: { ...shared, id: `${id}/all`, name: levelName, cards, whole: true }, topics };
 });
+
+/** In the order their first levels come in. */
+export const LANGUAGES: Language[] = [...new Set(LEVELS.map((l) => l.language))].map((name) => ({
+  name,
+  levels: LEVELS.filter((l) => l.language === name),
+}));
 
 export const DECKS: LibraryDeck[] = LEVELS.flatMap((l) => [l.main, ...l.topics]);

@@ -30,5 +30,6 @@ export function Screen({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1, paddingHorizontal: 16 },
-  inner: { width: '100%', maxWidth: 620, alignSelf: 'center' },
+  // Fills the height, so a screen can place things at its bottom.
+  inner: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center' },
 });

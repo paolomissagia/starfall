@@ -73,7 +73,7 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
           <Button
             variant={count > 0 ? 'ghost' : 'primary'}
             label="← Decks"
-            onPress={() => router.dismissTo('/')}
+            onPress={() => router.dismissTo('/decks')}
           />
           <View style={{ flex: 1 }} />
           {count > 0 && (

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 import { isCorrect } from '../answer';
-import { DECKS, LEVELS } from '.';
+import { DECKS, LANGUAGES, LEVELS } from '.';
 
 describe('decks', () => {
   it('are valid and built from decks/', () => {
@@ -16,6 +16,12 @@ describe('decks', () => {
     const cards = DECKS.filter((d) => !d.whole).flatMap((d) => d.cards);
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
     for (const { front, back } of cards) for (const text of [front, back]) expect(isCorrect(text, text)).toBe(true);
+  });
+
+  it('are grouped by language, each level once', () => {
+    expect(LANGUAGES.flatMap((l) => l.levels)).toHaveLength(LEVELS.length);
+    expect(new Set(LANGUAGES.map((l) => l.name)).size).toBe(LANGUAGES.length);
+    expect(LANGUAGES[0]).toMatchObject({ name: 'German', levels: [{ id: 'de-a1-it', shortName: 'A1' }] });
   });
 
   it('come with a deck of the whole level when it has several', () => {
