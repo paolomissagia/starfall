@@ -1,8 +1,14 @@
+import { createAudioPlayer, preload, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
-/** Says words with the voices of the phone or browser. */
+import { RECORDINGS } from './recordings';
+
+/**
+ * Says words: with the app's own recordings in the languages that have them (decks/voices.json),
+ * and with the voices of the phone or browser in the others.
+ */
 
 export interface Voice {
   language: string;
@@ -35,6 +41,7 @@ function getVoices(): Promise<Voices> {
  * first: without one, Android reads the word in the phone's own language and reports no error.
  */
 async function findVoice(language: string): Promise<Voice | null | undefined> {
+  if (language in RECORDINGS) return { language };
   const voices = await getVoices();
   if (!voices) return undefined;
   const matches = voices.filter((v) => v.language.split(/[-_]/)[0].toLowerCase() === language);
@@ -69,11 +76,27 @@ export function useVoice(language: string): Voice | null | undefined {
   return found?.language === language ? found.voice : undefined;
 }
 
-/** Says the text after whatever is being said now. */
+// One for the whole app, created on first use.
+let player: AudioPlayer | null = null;
+
+/** Gets a word ready to be said without a delay. Only the web has to download it. */
+export function prepareToSpeak(text: string, language: string): void {
+  const recording = RECORDINGS[language]?.[text];
+  if (recording && Platform.OS === 'web') void preload(recording);
+}
+
+/** Says the text, instead of whatever is being said now. */
 export function speak(text: string, { language, identifier }: Voice): void {
-  if (text) Speech.speak(text, { language, voice: identifier });
+  stopSpeaking();
+  if (!text) return;
+  const recording = RECORDINGS[language]?.[text];
+  if (!recording) return Speech.speak(text, { language, voice: identifier });
+  player ??= createAudioPlayer();
+  player.replace(recording);
+  player.play();
 }
 
 export function stopSpeaking(): void {
+  player?.pause();
   void Speech.stop().catch(() => {});
 }

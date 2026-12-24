@@ -60,7 +60,8 @@ To publish a change:
 
 1. Edit the CSV. For a new card, leave the id empty: `,il gatto,die Katze`. To remove a card, delete its line. For a new deck, add its file (first line `id,front,back`) and list it in `index.json`.
 2. Run `node scripts/decks.mjs`. It numbers new cards, reports mistakes with their line, and builds `src/core/library/decks.json`, the file the app reads.
-3. Commit everything it changed. Android gets it with the next `npm run ota`, the website when it's deployed.
+3. If a German or Italian word is new or changed, run `node scripts/audio.mjs` to record it (see *Pronunciation*).
+4. Commit everything it changed. Android gets it with the next `npm run ota`, the website when it's deployed.
 
 Players keep their progress on every card that stays, even when its text changes. New cards show up as new, and removed ones disappear.
 
@@ -87,11 +88,25 @@ Everything is in AsyncStorage (localStorage on the web): each reviewed card's sc
 
 ## Pronunciation
 
-Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word is said only after the card is answered, peeked at or missed, whichever side falls, so it never gives the answer away. It's said once each time the card falls. The other language is never spoken, and neither is text in parentheses.
+Words in the language being learned are said aloud: German and Italian with recordings that come with the app (`expo-audio`), other languages with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word is said only after the card is answered, peeked at or missed, whichever side falls, so it never gives the answer away. It's said once each time the card falls. The other language is never spoken, and neither is text in parentheses.
 
 The language comes from `code` in `decks/index.json`, and the side from `learning`. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
-Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. If the device can't say which voices it has, the button stays. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
+### Recordings
+
+`decks/voices.json` has the Azure Speech voice of each recorded language. `scripts/audio.mjs` records every word with it into `assets/audio/` and lists the files in `src/audio/recordings.ts`:
+
+```sh
+AZURE_SPEECH_KEY=… AZURE_SPEECH_REGION=francecentral node scripts/audio.mjs
+```
+
+It only records what's missing and deletes what no card uses, so run it after any change to the words or voices. `npm test` fails until every word is recorded. A free (F0) Speech resource is enough: it allows 20 requests a minute, so a whole language takes a while. Never commit the key; the app doesn't need it.
+
+To fix a word that sounds wrong, add it to the language's `fixes` with what to say instead, as text or [SSML](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-pronunciation), and run the script again: `"fixes": { "die U-Bahn": "die Uh-Bahn" }`. To record another language, add its voice to `decks/voices.json`.
+
+### Voices of the device
+
+For languages without recordings. Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. If the device can't say which voices it has, the button stays. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
 
 Known bug in `expo-speech` (58 and 59): it shuts Android's speech service down for good when the activity is destroyed, so an app reopened from memory can stay silent until it's force-stopped. We wait for Expo to fix it rather than patch it.
 
@@ -116,8 +131,9 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 | `src/core/` | Answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `decks/` | The decks, as CSV files. `scripts/decks.mjs` checks and builds them |
 | `src/core/library/` | Loads the built decks (`decks.json`, never edited by hand) |
+| `decks/voices.json`, `assets/audio/` | The voices and recordings. `scripts/audio.mjs` makes them |
 | `src/core/speech.ts` | Which words are said, and when |
-| `src/audio/speech.ts` | Finds a voice and speaks |
+| `src/audio/speech.ts` | Plays the recording of a word, or finds a voice and speaks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |

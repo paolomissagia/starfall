@@ -5,7 +5,7 @@ const UPDATED = '24 December 2026';
 const SECTIONS: [string, string][] = [
   [
     'The short version',
-    'Starfall has no accounts, no ads and no analytics, and never sells data. Your progress is kept on your device, and on Android also in your own Google backup if you use it. The Android app contacts Expo to look for updates, and the speech service of your device may process words online to say them aloud.',
+    'Starfall has no accounts, no ads and no analytics, and never sells data. Your progress is kept on your device, and on Android also in your own Google backup if you use it. The Android app contacts Expo to look for updates, and in languages without recordings of our own the speech service of your device may process words online to say them aloud.',
   ],
   [
     'Your progress stays on your device',
@@ -13,7 +13,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Spoken words',
-    'To say words aloud, Starfall passes the text of the word to the speech service of your phone or browser. Depending on the service and the voice, it may send that text to its provider (for example Google) to create the audio, under that provider’s privacy policy. Starfall sends nothing else with it. To avoid this, mute the sound during a game.',
+    'German and Italian words are recordings that come with the app, so they aren’t sent to any speech service. To say words in other languages, Starfall passes the text of the word to the speech service of your phone or browser. Depending on the service and the voice, it may send that text to its provider (for example Google) to create the audio, under that provider’s privacy policy. Starfall sends nothing else with it. To avoid this, mute the sound during a game.',
   ],
   [
     'Updates',

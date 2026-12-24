@@ -11,6 +11,10 @@ describe('decks', () => {
     execFileSync('node', ['scripts/decks.mjs', '--check'], { stdio: 'pipe' });
   });
 
+  it('have a recording of every word, in the languages with a voice of their own', () => {
+    execFileSync('node', ['scripts/audio.mjs', '--check'], { stdio: 'pipe' });
+  });
+
   it('have unique ids and answers that can be typed', () => {
     expect(new Set(DECKS.map((d) => d.id)).size).toBe(DECKS.length);
     const cards = DECKS.filter((d) => !d.whole).flatMap((d) => d.cards);

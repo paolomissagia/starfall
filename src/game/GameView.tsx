@@ -17,7 +17,7 @@ import {
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { speak, stopSpeaking, useVoice } from '../audio/speech';
+import { prepareToSpeak, speak, stopSpeaking, useVoice } from '../audio/speech';
 import { speaksAt, type SpeechMoment } from '../core/speech';
 import { updateSettings, useStore } from '../state/store';
 import { colors } from '../ui/theme';
@@ -80,10 +80,12 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
   // Each time a card falls its word is said once, however often it's shown.
   const said = useRef(false);
   const say = useEffectEvent((moment: SpeechMoment, cardIndex: number) => {
-    if (moment === 'appear') said.current = false;
     const word = speech.words[cardIndex];
+    if (moment === 'appear') {
+      said.current = false;
+      if (sound) prepareToSpeak(word, speech.language);
+    }
     if (said.current || !sound || !voice || !word || !speaksAt(moment)) return;
-    stopSpeaking();
     speak(word, voice);
     said.current = true;
   });
