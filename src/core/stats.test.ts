@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Card } from './parser';
+import type { Card } from './card';
 import { reviewSchedule, type Schedule } from './schedule';
 import { cardStats, deckStats, describeStats } from './stats';
 

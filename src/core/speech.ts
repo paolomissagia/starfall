@@ -1,5 +1,4 @@
-import { findSpeech } from './library';
-import type { Card } from './parser';
+import type { Card } from './card';
 import type { ReviewItem } from './review';
 import type { Side } from './schedule';
 
@@ -10,34 +9,6 @@ export interface Speech {
   /** Two-letter code. Android refuses a region here ("de-DE") and reads the word in the phone's language. */
   language: string;
   side: Side;
-}
-
-/** Languages an imported deck can be set to. */
-export const SPEECH_LANGUAGES: Record<string, string> = {
-  ar: 'Arabic',
-  zh: 'Chinese',
-  da: 'Danish',
-  nl: 'Dutch',
-  en: 'English',
-  fr: 'French',
-  de: 'German',
-  el: 'Greek',
-  hi: 'Hindi',
-  it: 'Italian',
-  ja: 'Japanese',
-  ko: 'Korean',
-  pl: 'Polish',
-  pt: 'Portuguese',
-  ru: 'Russian',
-  es: 'Spanish',
-  sv: 'Swedish',
-  tr: 'Turkish',
-  uk: 'Ukrainian',
-};
-
-/** Built-in decks know their language; imported ones have what the player chose, if anything. */
-export function deckSpeech(deck: { source?: string; settings: { speech?: Speech } }): Speech | undefined {
-  return findSpeech(deck.source) ?? deck.settings.speech;
 }
 
 /** The word to say for a card in the game. */

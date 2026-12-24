@@ -1,5 +1,5 @@
 import type { AnswerWith } from '../state/types';
-import type { Card } from './parser';
+import type { Card } from './card';
 import { describeDay, SIDES } from './review';
 import { isDue, type Schedule } from './schedule';
 

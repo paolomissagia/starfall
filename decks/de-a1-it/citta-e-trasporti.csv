@@ -1,0 +1,40 @@
+id,front,back
+1,la strada,die Straße
+2,la piazza,der Platz
+3,la stazione,der Bahnhof
+4,la fermata,die Haltestelle
+5,l'aeroporto,der Flughafen
+6,la banca,die Bank
+7,la posta,die Post
+8,il supermercato,der Supermarkt
+9,il negozio,das Geschäft
+10,la farmacia,die Apotheke
+11,l'ospedale,das Krankenhaus
+12,la chiesa,die Kirche
+13,il parco,der Park
+14,l'albergo,das Hotel
+15,il ponte,die Brücke
+16,il semaforo,die Ampel
+17,l'incrocio,die Kreuzung
+18,la macchina,das Auto
+19,l'autobus,der Bus
+20,il treno,der Zug
+21,la metropolitana,die U-Bahn
+22,il tram,die Straßenbahn
+23,la bicicletta,das Fahrrad
+24,l'aereo,das Flugzeug
+25,il taxi,das Taxi
+26,il biglietto,die Fahrkarte
+27,il binario,das Gleis
+28,partire,abfahren
+29,arrivare,ankommen
+30,salire,einsteigen
+31,scendere,aussteigen
+32,cambiare treno,umsteigen
+33,dritto,geradeaus
+34,a sinistra,links
+35,a destra,rechts
+36,vicino,nah
+37,lontano,weit
+38,qui,hier
+39,lì,dort

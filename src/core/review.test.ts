@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AnswerWith } from '../state/types';
-import type { Card } from './parser';
+import type { Card } from './card';
 import {
   buildQueue as buildQueueWith,
   dailyUsage,

@@ -1,5 +1,5 @@
-import type { AnswerWith, DailyLimits, DeckSettings } from '../state/types';
-import type { Card } from './parser';
+import type { AnswerWith, DailyLimits } from '../state/types';
+import type { Card } from './card';
 import {
   DAY_MS,
   dayStart,
@@ -38,7 +38,8 @@ export interface DailyUsage {
   total: number;
 }
 
-export interface PlanSettings extends DeckSettings, DailyLimits {
+export interface PlanSettings extends DailyLimits {
+  answerWith: AnswerWith;
   /** Today's usage across every deck that shares the limits, this one included. */
   used: DailyUsage;
 }

@@ -1,68 +1,31 @@
+// @ts-expect-error The app is typed without Node, which only this test uses.
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 import { isCorrect } from '../answer';
-import { findTopic, levelLabel, LIBRARY } from '.';
+import { DECKS, LEVELS } from '.';
 
-const levels = LIBRARY.flatMap((l) => l.levels);
-const topics = levels.flatMap((c) => c.topics);
-const cards = topics.flatMap((t) => t.cards);
-
-describe('built-in decks', () => {
-  it('have well-formed cards', () => {
-    for (const card of cards) {
-      expect(card.id).toMatch(/^[a-z0-9-]+\/[a-z0-9]+\/\d+$/);
-      for (const text of [card.front, card.back]) {
-        expect(text).toBeTruthy();
-        expect(text).toBe(text.normalize('NFC').replace(/\s+/g, ' ').trim());
-        expect(text).not.toMatch(/[|,.]/);
-        expect(isCorrect(text, text)).toBe(true);
-      }
-    }
+describe('decks', () => {
+  it('are valid and built from decks/', () => {
+    // Fails with the script's list of problems.
+    execFileSync('node', ['scripts/decks.mjs', '--check'], { stdio: 'pipe' });
   });
 
-  it('have unique ids', () => {
-    expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
+  it('have unique ids and answers that can be typed', () => {
+    expect(new Set(DECKS.map((d) => d.id)).size).toBe(DECKS.length);
+    const cards = DECKS.filter((d) => !d.whole).flatMap((d) => d.cards);
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+    for (const { front, back } of cards) for (const text of [front, back]) expect(isCorrect(text, text)).toBe(true);
   });
 
-  it('never show the same prompt for two cards of a topic', () => {
-    for (const t of topics) expect(new Set(t.cards.map((c) => c.front)).size).toBe(t.cards.length);
-  });
+  it('come with a deck of the whole level when it has several', () => {
+    const german = LEVELS.find((l) => l.id === 'de-a1-it')!;
+    expect(german.main).toMatchObject({ id: 'de-a1-it/all', name: 'German A1', whole: true });
+    expect(german.main.cards).toEqual(german.topics.flatMap((t) => t.cards));
+    expect(german.topics[0]).toMatchObject({ levelName: 'German A1', speech: { language: 'de', side: 'back' } });
 
-  it('put every sample under its language', () => {
-    expect(LIBRARY.map((l) => [l.id, l.levels.flatMap((c) => c.topics).length])).toEqual([
-      ['de', 14],
-      ['es', 1],
-      ['it', 1],
-      ['fr', 1],
-    ]);
-  });
-
-  it('name the level of an added deck', () => {
-    expect(levelLabel('de-a1-it/01')).toBe('German A1');
-    expect(levelLabel('samples-en/es')).toBeUndefined();
-    expect(levelLabel(undefined)).toBeUndefined();
-  });
-
-  it('offer a level with several topics as one deck too', () => {
-    const full = findTopic('de-a1-it/all')!;
-    expect(full.name).toBe('German A1');
-    expect(full.cards).toHaveLength(532);
-    expect(new Set(full.cards.map((c) => c.id)).size).toBe(532);
-    expect(findTopic('de-a1-it/01')?.cards).toHaveLength(36);
-    expect(findTopic('samples-en/all')).toBeUndefined();
-    expect(topics.some((t) => t.id.endsWith('/all'))).toBe(false);
-  });
-
-  // Saved decks refer to these ids.
-  it('keep the ids that were published', () => {
-    const german = levels.find((c) => c.id === 'de-a1-it')!;
-    expect(german.topics.map((t) => t.cards.length)).toEqual([36, 34, 35, 41, 37, 58, 33, 35, 39, 37, 32, 37, 40, 38]);
-    const card = (id: string) => cards.find((c) => c.id === id);
-    expect(card('de-a1-it/01/1')?.back).toBe('Guten Tag');
-    expect(card('de-a1-it/03/19')?.back).toBe('der Ehemann');
-    expect(card('samples-en/es/1')?.front).toBe('hola');
-    expect(card('samples-en/fr/1')?.front).toBe('bonjour');
-    expect(card('de-a1-it/13/40')?.back).toBe('niemand');
+    const spanish = LEVELS.find((l) => l.id === 'es-basics-en')!;
+    expect(spanish.topics).toEqual([]);
+    expect(spanish.main).toMatchObject({ id: 'es-basics-en/basics', whole: false, speech: { language: 'es', side: 'front' } });
   });
 });

@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { LIBRARY } from './library';
-import { deckSpeech, SPEECH_LANGUAGES, speakable, speaksAt, spokenWords, type SpeechMoment } from './speech';
+import { speakable, speaksAt, spokenWords, type SpeechMoment } from './speech';
 
-const settings = {};
 const moments: SpeechMoment[] = ['appear', 'correct', 'wrong', 'impact', 'peek'];
 
 describe('speech', () => {
-  it('knows the language and side of built-in decks', () => {
-    expect(deckSpeech({ source: 'de-a1-it/01', settings })).toEqual({ language: 'de', side: 'back' });
-    expect(deckSpeech({ source: 'de-a1-it/all', settings })).toEqual({ language: 'de', side: 'back' });
-    expect(deckSpeech({ source: 'samples-en/it', settings })).toEqual({ language: 'it', side: 'front' });
-    for (const { id, name } of LIBRARY) expect(SPEECH_LANGUAGES[id]).toBe(name);
-  });
-
-  it("uses the player's choice for imported decks", () => {
-    expect(deckSpeech({ settings })).toBeUndefined();
-    const speech = { language: 'ja', side: 'front' } as const;
-    expect(deckSpeech({ settings: { speech } })).toEqual(speech);
-  });
-
   it('says the learned language in both directions of a mixed game', () => {
     const cards = [
       { front: 'ciao (quando arrivi)', back: 'Hallo' },

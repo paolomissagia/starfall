@@ -1,5 +1,5 @@
 import { isCorrect } from '../core/answer';
-import type { Card } from '../core/parser';
+import type { Card } from '../core/card';
 import { ReviewQueue } from '../core/review';
 import { Effects } from './effects';
 import { palette } from './palette';

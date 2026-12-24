@@ -4,7 +4,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
  * Icons drawn with plain views. An icon library would add native code, and with it a new runtime
  * fingerprint, so over-the-air updates would stop reaching installed APKs.
  */
-export type IconName = 'settings' | 'reorder' | 'done' | 'sound' | 'muted';
+export type IconName = 'settings' | 'sound' | 'muted';
 
 export function Icon({ name, color }: { name: IconName; color: string }) {
   const Drawing = drawings[name];
@@ -17,8 +17,6 @@ export function Icon({ name, color }: { name: IconName; color: string }) {
 
 const drawings: Record<IconName, (props: { color: string }) => React.ReactNode> = {
   settings: Sliders,
-  reorder: Arrows,
-  done: Check,
   sound: Speaker,
   muted: MutedSpeaker,
 };
@@ -40,26 +38,6 @@ function Sliders({ color }: { color: string }) {
       ))}
     </View>
   );
-}
-
-/** An arrow up beside an arrow down. */
-function Arrows({ color }: { color: string }) {
-  const arrow = (
-    <>
-      <View style={[styles.shaft, { backgroundColor: color }]} />
-      <View style={[styles.head, { borderColor: color }]} />
-    </>
-  );
-  return (
-    <View style={styles.arrows}>
-      <View style={styles.arrow}>{arrow}</View>
-      <View style={[styles.arrow, styles.down]}>{arrow}</View>
-    </View>
-  );
-}
-
-function Check({ color }: { color: string }) {
-  return <View style={[styles.check, { borderColor: color }]} />;
 }
 
 function Speaker({ color }: { color: string }) {
@@ -93,21 +71,6 @@ const styles = StyleSheet.create({
   sliders: { width: 20, gap: 3 },
   slider: { flexDirection: 'row', alignItems: 'center' },
   knob: { width: 8, height: 8, borderRadius: 4, borderWidth: STROKE },
-  arrows: { flexDirection: 'row' },
-  arrow: { width: 10, height: 16, alignItems: 'center' },
-  down: { transform: [{ rotate: '180deg' }] },
-  shaft: { width: STROKE, height: 14, marginTop: 2 },
-  // A square's top-left corner, turned to point up.
-  head: {
-    position: 'absolute',
-    top: 1.5,
-    left: 2,
-    width: 6,
-    height: 6,
-    borderTopWidth: STROKE,
-    borderLeftWidth: STROKE,
-    transform: [{ rotate: '45deg' }],
-  },
   speaker: { width: 20, height: 16, flexDirection: 'row', alignItems: 'center' },
   magnet: { width: 4, height: 6 },
   // Sloping top and bottom borders make it widen to the right.
@@ -124,12 +87,4 @@ const styles = StyleSheet.create({
   wave: { width: 12, height: 12, marginLeft: -4, borderRadius: 6, borderWidth: STROKE, borderColor: 'transparent' },
   cross: { width: 8, height: 8, marginLeft: 2, justifyContent: 'center' },
   crossBar: { position: 'absolute', width: 9, height: STROKE },
-  check: {
-    width: 8,
-    height: 15,
-    marginTop: -4,
-    borderRightWidth: STROKE,
-    borderBottomWidth: STROKE,
-    transform: [{ rotate: '45deg' }],
-  },
 });

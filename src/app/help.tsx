@@ -27,11 +27,15 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'What you see each day',
-    'Due cards come first, the longest overdue at the front, then new cards picked at random. The daily limits in Settings are shared by all your decks. If you miss a few days nothing is lost: due cards wait for you.',
+    'Due cards come first, the longest overdue at the front, then new cards picked at random. The daily limits in Settings are shared by all decks. If you miss a few days nothing is lost: due cards wait for you.',
   ],
   [
     'Both directions',
     'Seeing the front and seeing the back are remembered separately, so each has its own schedule. With Mixed, a card shows only one side a day.',
+  ],
+  [
+    'Topics and whole levels',
+    'A level’s deck and its topics hold the same cards. A review in one counts in the other.',
   ],
   [
     'The method',

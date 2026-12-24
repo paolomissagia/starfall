@@ -10,7 +10,7 @@ Built with Expo (React Native), so one codebase runs on Android and in the brows
 npm install
 npm start          # Expo dev server: press a for Android, w for web
 npm run web        # web only
-npm test           # parser, answer checking, scheduling, review queue, storage and game engine tests
+npm test           # decks, answer checking, scheduling, review queue, storage and game engine tests
 npm run typecheck
 npm run lint
 npm run build:web  # static site in dist/ (what Vercel deploys)
@@ -29,8 +29,6 @@ Installed apps download updates in the background on launch. Players can also ta
 
 The runtime version uses the `fingerprint` policy, so an update only reaches builds with the same native code. Any change to native code (a library with native code, a config plugin, most `app.json` changes) needs a new APK. Editing the `scripts` in `package.json` also changes the fingerprint, so leave them alone between APKs and run helper scripts with `node scripts/…` instead.
 
-**APKs from before per-deck storage (v0.1.0) have only the old storage code built in.** If one of them falls back to its built-in code (a rollback to embedded, or an update that crashes on launch), it still shows decks from the old value, but without changes made since the migration. Decks it adds are copied over when the update applies again; its changes to decks that were already copied are not. Ship a new APK after the per-deck storage update so the built-in code knows the new storage.
-
 Never automate cloud `eas build`: the Free EAS plan allows 15 Android cloud builds a month. Always pass `--platform android` on `eas update`.
 
 ```sh
@@ -47,26 +45,32 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-Import a deck from the home screen. On Android you choose a file; on the web you drop or choose one.
+The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics).
 
-- **Anki**: File → Export → *Notes in Plain Text (.txt)*. Starfall reads Anki's `#separator`, `#html`, `#deck column`, `#notetype column`, `#tags column` and `#guid column` headers, strips HTML, media and cloze markup, and takes the deck name from the file.
-- **CSV / TSV / semicolon / pipe**: one card per line, with the separator detected automatically. Quoted fields are supported. Lines at the top that start with `#` are read as Anki headers or comments, so a card starting with `#` can't be the first line.
+The home screen lists the levels. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts.
 
-The first remaining column is the front and the second is the back. You can swap them on the preview screen. `public/samples/anki-spanish-space.txt` is an example Anki export.
+### Changing the decks
 
-The app-wide settings (daily limits, capitals, sound) are saved in one AsyncStorage value (`starfall.settings`). Decks and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
+The decks are in `decks/`, which any text editor or spreadsheet can open:
 
-## Built-in decks
+- `decks/index.json` lists the levels and their decks, in the order the app shows them. `learning` is the side of the cards in the language being learned (`front` or `back`).
+- `decks/<level>/<deck>.csv` has one card a line: `id,front,back`.
 
-**Browse decks** lists the decks that come with the app: small Spanish, Italian and French samples for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics). You choose a language, then a level, then a deck; a level with a single deck opens it directly. A level with several can also be added whole, as one deck (`fullLevel`). A topic and its full level are separate decks: adding one copies the progress made in the other, and after that they are reviewed separately. **View** shows every card of a topic, with a button to add it; adding copies it into a normal saved deck.
+To publish a change:
 
-Each level is a collection in its own file in `src/core/library/`, listed under its language in `index.ts`. A collection has one card a line (`number|front|back`), so decks ship with over-the-air updates. Topic and card numbers are permanent, because saved decks store them (`source` on the deck, `id` on the card). Editing a card changes it for people who add the deck later; decks already added keep the old text.
+1. Edit the CSV. For a new card, leave the id empty: `,il gatto,die Katze`. To remove a card, delete its line. For a new deck, add its file (first line `id,front,back`) and list it in `index.json`.
+2. Run `node scripts/decks.mjs`. It numbers new cards, reports mistakes with their line, and builds `src/core/library/decks.json`, the file the app reads.
+3. Commit everything it changed. Android gets it with the next `npm run ota`, the website when it's deployed.
 
-## Managing decks
+Players keep their progress on every card that stays, even when its text changes. New cards show up as new, and removed ones disappear.
 
-Long-press a deck on the home screen to see its cards, rename it or delete it. **View cards and stats** lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. Tap a card to edit or delete it; editing keeps its progress.
+Never change an id, or reuse one for a different word: progress is saved under `<level>/<deck>/<id>`. That also means moving a card to another deck, or changing the id of a deck or level, starts it from zero. Names can change freely. `decks/last-ids.json` belongs to the script; it keeps a removed card's number from being given out again.
 
-The arrows button above the decks lets you drag them into your own order. Until you move one, the newest deck comes first; after that, new decks go at the end. The order is one AsyncStorage value (`starfall.decks.order`, a list of deck ids).
+Cards can't contain commas, semicolons, full stops, double quotes or `|`. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
+
+### What's saved on the device
+
+Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`) and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If the progress can't be read, the home screen says so and reviews aren't saved until the app restarts, so nothing is overwritten.
 
 ## How it plays
 
@@ -85,7 +89,7 @@ The arrows button above the decks lets you drag them into your own order. Until 
 
 Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away. Either way it's said once each time the card falls. In a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
 
-Built-in decks know their language. For an imported deck, the player picks it under *Pronunciation* on the deck's page, with the side it's on. The speaker button beside pause mutes the words, for all decks, and is remembered.
+The language comes from `code` in `decks/index.json`, and the side from `learning`. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
 Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
 
@@ -100,15 +104,16 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 - If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
 - Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily limits count sides.
 - A study day starts at 4 am local time.
-- Schedules and the review log are stored on the card in the deck's record (`srs`). They don't change the schema version, so older app code keeps them. On the web, a save keeps the longer log if another tab has reviewed since. Importing a deck again creates a new deck without progress.
+- Each card's schedules and review log are saved under its id, so they're shared by every deck that has it.
 
 ## Code
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, cards and stats, play, results, help, privacy |
-| `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
-| `src/core/library/` | The built-in decks |
+| `src/app/` | Screens (Expo Router): home, a level's decks, settings, deck setup, cards and stats, play, results, help, privacy |
+| `src/core/` | Answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
+| `decks/` | The decks, as CSV files. `scripts/decks.mjs` checks and builds them |
+| `src/core/library/` | Loads the built decks (`decks.json`, never edited by hand) |
 | `src/core/speech.ts` | Which words are said, and when |
 | `src/audio/speech.ts` | Finds a voice and speaks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
@@ -118,8 +123,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 | `src/game/GameView.tsx` | Game screen: canvas, game loop, layout measuring, pause handling |
 | `src/game/Hud.tsx`, `AnswerBox.tsx`, `Overlays.tsx` | HUD, answer field (owns the typed text), impact and pause cards |
 | `src/game/Game.web.tsx` | Web only: loads Skia's WebAssembly runtime before the game |
-| `src/state/` | Decks store (`store.ts`), record format and validation (`persistence.ts`), per-platform storage (`deckStorage.ts` / `.web.ts`) |
-| `src/files/` | Picking and reading deck files (native and web versions) |
+| `src/state/` | Decks with the player's progress (`store.ts`), what's saved and how it's validated (`persistence.ts`) |
 | `src/ui/` | Shared UI components and theme |
 
 On the web, Skia runs on CanvasKit (WebAssembly). `npm run build:web` copies `canvaskit.wasm` into `public/` first. That file is generated, so it isn't committed.

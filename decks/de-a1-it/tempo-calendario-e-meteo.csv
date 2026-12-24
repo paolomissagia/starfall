@@ -1,0 +1,59 @@
+id,front,back
+1,lunedì,der Montag
+2,martedì,der Dienstag
+3,mercoledì,der Mittwoch
+4,giovedì,der Donnerstag
+5,venerdì,der Freitag
+6,sabato,der Samstag
+7,domenica,der Sonntag
+8,gennaio,der Januar
+9,febbraio,der Februar
+10,marzo,der März
+11,aprile,der April
+12,maggio,der Mai
+13,giugno,der Juni
+14,luglio,der Juli
+15,agosto,der August
+16,settembre,der September
+17,ottobre,der Oktober
+18,novembre,der November
+19,dicembre,der Dezember
+20,la primavera,der Frühling
+21,l'estate,der Sommer
+22,l'autunno,der Herbst
+23,l'inverno,der Winter
+24,il giorno,der Tag
+25,la settimana,die Woche
+26,il fine settimana,das Wochenende
+27,il mese,der Monat
+28,l'anno,das Jahr
+29,l'ora,die Stunde
+30,il minuto,die Minute
+31,l'orologio,die Uhr
+32,la mattina,der Morgen
+33,la mattinata,der Vormittag
+34,il mezzogiorno,der Mittag
+35,il pomeriggio,der Nachmittag
+36,la sera,der Abend
+37,la notte,die Nacht
+38,oggi,heute
+39,domani,morgen
+40,ieri,gestern
+41,dopodomani,übermorgen
+42,adesso,jetzt
+43,presto,früh
+44,tardi,spät
+45,sempre,immer
+46,spesso,oft
+47,a volte,manchmal
+48,mai,nie
+49,il meteo,das Wetter
+50,il sole,die Sonne
+51,la pioggia,der Regen
+52,la neve,der Schnee
+53,il vento,der Wind
+54,piove,Es regnet
+55,nevica,Es schneit
+56,caldo,warm
+57,molto caldo,heiß
+58,freddo,kalt

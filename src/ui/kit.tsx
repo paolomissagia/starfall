@@ -4,11 +4,9 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type PressableProps,
   type StyleProp,
-  type TextInputProps,
   type TextProps,
   type ViewStyle,
 } from 'react-native';
@@ -37,7 +35,7 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
   return <View style={[styles.panel, style]}>{children}</View>;
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost';
 
 export function Button({
   label,
@@ -60,7 +58,7 @@ export function Button({
         style,
       ]}
     >
-      <T weight="semibold" style={[styles.buttonText, (variant === 'primary' || variant === 'danger') && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
+      <T weight="semibold" style={[styles.buttonText, variant === 'primary' && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
         {label}
       </T>
     </Pressable>
@@ -141,16 +139,6 @@ export function Segmented<V extends string | number>({
   );
 }
 
-/** A labelled text input. */
-export function Field({ label, style, ...props }: TextInputProps & { label: string; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={style}>
-      <Muted style={styles.fieldLabel}>{label}</Muted>
-      <TextInput accessibilityLabel={label} returnKeyType="done" {...props} style={[fieldStyle, styles.field]} />
-    </View>
-  );
-}
-
 /** Shared look of text inputs; screens add their own font, size and padding. */
 export const fieldStyle = StyleSheet.create({
   base: {
@@ -188,8 +176,6 @@ const styles = StyleSheet.create({
   primaryActive: { backgroundColor: '#ffbf75' },
   secondary: { backgroundColor: 'rgba(255,255,255,0.07)', borderColor: colors.panelBorder },
   secondaryActive: { backgroundColor: 'rgba(255,255,255,0.12)' },
-  danger: { backgroundColor: colors.danger },
-  dangerActive: { backgroundColor: '#ff8a7c' },
   ghost: { paddingHorizontal: 8 },
   ghostActive: { backgroundColor: 'rgba(255,255,255,0.05)' },
   iconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
@@ -198,8 +184,6 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.accentText },
   ghostText: { color: colors.muted },
   bigText: { fontSize: 18 },
-  fieldLabel: { fontSize: 13, marginBottom: 4 },
-  field: { fontFamily: fonts.regular, fontSize: 16, paddingHorizontal: 12, paddingVertical: 10 },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   segment: {
     flexGrow: 1,

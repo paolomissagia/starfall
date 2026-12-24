@@ -1,0 +1,110 @@
+[
+  {
+    "id": "de-a1-it",
+    "language": "German",
+    "code": "de",
+    "name": "A1",
+    "audience": "For Italian speakers",
+    "learning": "back",
+    "decks": [
+      {
+        "id": "saluti-e-frasi-utili",
+        "name": "01 Saluti e frasi utili"
+      },
+      {
+        "id": "paesi-e-lingue",
+        "name": "02 Paesi e lingue"
+      },
+      {
+        "id": "famiglia-e-persone",
+        "name": "03 Famiglia e persone"
+      },
+      {
+        "id": "cibo-e-bevande",
+        "name": "04 Cibo e bevande"
+      },
+      {
+        "id": "casa-e-arredamento",
+        "name": "05 Casa e arredamento"
+      },
+      {
+        "id": "tempo-calendario-e-meteo",
+        "name": "06 Tempo, calendario e meteo"
+      },
+      {
+        "id": "tempo-libero",
+        "name": "07 Tempo libero"
+      },
+      {
+        "id": "lavoro-e-scuola",
+        "name": "08 Lavoro e scuola"
+      },
+      {
+        "id": "citta-e-trasporti",
+        "name": "09 Città e trasporti"
+      },
+      {
+        "id": "acquisti-abbigliamento-e-colori",
+        "name": "10 Acquisti, abbigliamento e colori"
+      },
+      {
+        "id": "corpo-e-salute",
+        "name": "11 Corpo e salute"
+      },
+      {
+        "id": "verbi-frequenti",
+        "name": "12 Verbi frequenti"
+      },
+      {
+        "id": "aggettivi-e-parole-utili",
+        "name": "13 Aggettivi e parole utili"
+      },
+      {
+        "id": "animali",
+        "name": "14 Animali"
+      }
+    ]
+  },
+  {
+    "id": "es-basics-en",
+    "language": "Spanish",
+    "code": "es",
+    "name": "Basics",
+    "audience": "For English speakers",
+    "learning": "front",
+    "decks": [
+      {
+        "id": "basics",
+        "name": "Spanish basics"
+      }
+    ]
+  },
+  {
+    "id": "it-basics-en",
+    "language": "Italian",
+    "code": "it",
+    "name": "Basics",
+    "audience": "For English speakers",
+    "learning": "front",
+    "decks": [
+      {
+        "id": "basics",
+        "name": "Italian basics"
+      }
+    ]
+  },
+  {
+    "id": "fr-basics-en",
+    "language": "French",
+    "code": "fr",
+    "name": "Basics",
+    "audience": "For English speakers",
+    "learning": "front",
+    "decks": [
+      {
+        "id": "basics",
+        "name": "French basics"
+      }
+    ]
+  }
+]

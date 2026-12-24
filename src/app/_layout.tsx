@@ -11,9 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { useDropGuard } from '../files/useFileDrop';
-import { loadDecks, useStore } from '../state/store';
-import { ConfirmHost } from '../ui/ConfirmHost';
+import { loadProgress, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { ToastHost } from '../ui/toast';
 
@@ -26,12 +24,11 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
-  const decksLoaded = useStore((s) => s.loaded);
-  useDropGuard();
-  const ready = (fontsLoaded || !!fontError) && decksLoaded;
+  const progressLoaded = useStore((s) => s.loaded);
+  const ready = (fontsLoaded || !!fontError) && progressLoaded;
 
   useEffect(() => {
-    void loadDecks();
+    void loadProgress();
   }, []);
 
   useEffect(() => {
@@ -51,10 +48,9 @@ export default function RootLayout() {
           animation: 'fade',
         }}
       >
-        <Stack.Screen name="play/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="play/[level]/[deck]" options={{ gestureEnabled: false }} />
       </Stack>
       <ToastHost />
-      <ConfirmHost />
     </View>
   );
 }

@@ -1,85 +1,57 @@
+import type { DeckCard } from '../card';
 import type { Side } from '../schedule';
-import type { Collection, Topic } from './collection';
-import { GERMAN_A1_IT } from './german-a1-it';
-import { SAMPLES_EN } from './samples-en';
+import type { Speech } from '../speech';
+import data from './decks.json';
 
-export type { Collection, Topic } from './collection';
+/**
+ * The decks that come with the app. They're edited in decks/, and
+ * scripts/decks.mjs builds decks.json from there.
+ */
 
-export interface Language {
-  id: string;
+/** Permanent, for example `de-a1-it/animali`. Also the last two parts of its screens' paths. */
+export type DeckId = `${string}/${string}`;
+
+export interface LibraryDeck {
+  id: DeckId;
   name: string;
-  /** From easiest to hardest. */
-  levels: Collection[];
+  cards: DeckCard[];
+  /** It's the deck with every card of its level. The cards are the same ones as in the level's other decks. */
+  whole: boolean;
+  /** "German A1", for decks of a level with several, as other levels can have decks with the same name. */
+  levelName?: string;
+  /** The language being learned, for example `German`. */
+  language: string;
+  /** What to say aloud: the side in that language. */
+  speech: Speech;
 }
 
-/** The samples hold one topic per language. */
-const sample = (key: string): Collection => ({
-  ...SAMPLES_EN,
-  topics: SAMPLES_EN.topics.filter((t) => t.id === `${SAMPLES_EN.id}/${key}`),
+/** One level of a language, for speakers of another. */
+export interface Level {
+  /** Permanent, for example `de-a1-it`. The start of its decks' ids. */
+  id: string;
+  /** For example `German A1`. */
+  name: string;
+  /** For example `For Italian speakers`. */
+  audience: string;
+  /** Every card of the level: a deck with all of them or, when there's only one deck, that one. */
+  main: LibraryDeck;
+  /** The level's decks by topic. Empty when `main` is the only one. */
+  topics: LibraryDeck[];
+}
+
+/** In the order the home screen shows them. */
+export const LEVELS: Level[] = data.map(({ id, language, code, name, audience, learning, decks }) => {
+  const levelName = `${language} ${name}`;
+  const single = decks.length === 1;
+  const shared = { language, speech: { language: code, side: learning as Side } };
+  const topics = decks.map((deck): LibraryDeck => {
+    const deckId: DeckId = `${id}/${deck.id}`;
+    const cards = (deck.cards as [number, string, string][]).map(([n, front, back]) => ({ id: `${deckId}/${n}`, front, back }));
+    return { ...shared, id: deckId, name: deck.name, cards, whole: false, ...(!single && { levelName }) };
+  });
+  if (single) return { id, name: levelName, audience, main: topics[0], topics: [] };
+  const cards = topics.flatMap((t) => t.cards);
+  return { id, name: levelName, audience, main: { ...shared, id: `${id}/all`, name: levelName, cards, whole: true }, topics };
 });
 
-/** The decks that come with the app. */
-export const LIBRARY: Language[] = [
-  { id: 'de', name: 'German', levels: [GERMAN_A1_IT] },
-  { id: 'es', name: 'Spanish', levels: [sample('es')] },
-  { id: 'it', name: 'Italian', levels: [sample('it')] },
-  { id: 'fr', name: 'French', levels: [sample('fr')] },
-];
-
-export function findLanguage(id: string): Language | undefined {
-  return LIBRARY.find((l) => l.id === id);
-}
-
-/**
- * All of a level's topics as one deck, for levels with more than one. The
- * cards keep their ids. Its own id, for example `de-a1-it/all`, is permanent.
- */
-export function fullLevel(language: Language, level: Collection): Topic | undefined {
-  if (level.topics.length < 2) return undefined;
-  return {
-    id: `${level.id}/all`,
-    name: `${language.name} ${level.name}`,
-    cards: level.topics.flatMap((t) => t.cards),
-    parts: level.topics,
-  };
-}
-
-/** Finds a topic, or a level's full deck, by id. */
-export function findTopic(id: string): Topic | undefined {
-  for (const language of LIBRARY) {
-    for (const level of language.levels) {
-      const found = [fullLevel(language, level), ...level.topics].find((t) => t?.id === id);
-      if (found) return found;
-    }
-  }
-  return undefined;
-}
-
-/**
- * "German A1" for a deck added from there, since levels can have decks with the
- * same name. Nothing for imported decks and for levels with a single deck.
- */
-export function levelLabel(source: string | undefined): string | undefined {
-  for (const { name, levels } of LIBRARY) {
-    const level = levels.find((l) => l.topics.length > 1 && l.topics.some((t) => t.id === source));
-    if (level) return `${name} ${level.name}`;
-  }
-  return undefined;
-}
-
-/** The language a built-in deck teaches, and the side of its cards that is in it. */
-export function findSpeech(source: string | undefined): { language: string; side: Side } | undefined {
-  if (!source) return undefined;
-  for (const language of LIBRARY) {
-    for (const level of language.levels) {
-      if ([fullLevel(language, level), ...level.topics].some((t) => t?.id === source)) {
-        return { language: language.id, side: level.learning };
-      }
-    }
-  }
-  return undefined;
-}
-
-export function cardCount(collections: Collection[]): number {
-  return collections.reduce((n, c) => n + c.topics.reduce((m, t) => m + t.cards.length, 0), 0);
-}
+export const DECKS: LibraryDeck[] = LEVELS.flatMap((l) => [l.main, ...l.topics]);
