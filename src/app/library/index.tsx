@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { LIBRARY, type Collection, type Topic } from '../core/library';
-import { addTopic, useStore } from '../state/store';
-import { BackButton, Button, H2, Muted, Panel, T } from '../ui/kit';
-import { Screen } from '../ui/Screen';
-import { colors } from '../ui/theme';
+import { LIBRARY, type Collection, type Topic } from '../../core/library';
+import { useStore } from '../../state/store';
+import { BackButton, Button, H2, Muted, Panel, T } from '../../ui/kit';
+import { Screen } from '../../ui/Screen';
+import { colors } from '../../ui/theme';
 
-/** The decks that come with the app. Each topic is added as its own deck. */
+/** The decks that come with the app. Each topic can be looked through, then added as its own deck. */
 export default function Library() {
   return (
     <Screen narrow>
@@ -31,10 +31,10 @@ export default function Library() {
 
 function TopicRow({ topic, learning }: { topic: Topic; learning: Collection['learning'] }) {
   const deckId = useStore((s) => s.decks.find((d) => d.source === topic.id)?.id);
-  const open = () => router.push(`/deck/${deckId}`);
+  const open = () => router.push(deckId ? `/deck/${deckId}` : (`/library/${topic.id}` as Href));
   return (
     <View style={styles.row}>
-      <Pressable style={styles.main} disabled={!deckId} onPress={open} accessible={false}>
+      <Pressable style={styles.main} onPress={open} accessible={false}>
         <T weight="semibold" style={styles.name}>
           {topic.name}
         </T>
@@ -45,7 +45,7 @@ function TopicRow({ topic, learning }: { topic: Topic; learning: Collection['lea
       {deckId ? (
         <Button variant="ghost" label="Open" accessibilityLabel={`Open ${topic.name}`} onPress={open} />
       ) : (
-        <Button label="Add" accessibilityLabel={`Add ${topic.name}`} onPress={() => addTopic(topic)} />
+        <Button label="View" accessibilityLabel={`View ${topic.name}`} onPress={open} />
       )}
     </View>
   );
