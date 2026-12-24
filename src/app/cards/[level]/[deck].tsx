@@ -37,7 +37,7 @@ function CardList({ deck }: { deck: Deck }) {
         renderItem={({ item, index }) => <CardRow card={item} stats={stats[index]} now={now} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <BackButton label="← Back" />
+            <BackButton />
             <H2>{deck.name}</H2>
             <View style={styles.tiles}>
               <Tile label="New" value={total.new} />

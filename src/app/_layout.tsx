@@ -48,7 +48,12 @@ export default function RootLayout() {
           animation: 'fade',
         }}
       >
-        <Stack.Screen name="play/[level]/[deck]" options={{ gestureEnabled: false }} />
+        {/* Never two at once: a fast double tap on play would start a second game that runs, and grades, unseen. */}
+        <Stack.Screen
+          name="play/[level]/[deck]"
+          options={{ gestureEnabled: false }}
+          dangerouslySingular={() => 'play'}
+        />
       </Stack>
       <ToastHost />
     </View>

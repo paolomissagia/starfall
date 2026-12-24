@@ -14,11 +14,12 @@ export default function DeckSetup() {
   const params = useLocalSearchParams<{ level: string; deck: string }>();
   const deck = useStore((s) => findDeck(s, `${params.level}/${params.deck}`));
   if (!deck) return <Redirect href="/" />;
+  const { front, back } = deck.sides;
 
   return (
-    <Screen narrow>
+    <Screen>
       <Panel>
-        <BackButton label="← Back" />
+        <BackButton />
         <T weight="semibold" style={styles.title}>
           {deck.name}
         </T>
@@ -34,8 +35,8 @@ export default function DeckSetup() {
           value={deck.answerWith}
           onChange={(answerWith) => setDirection(deck.id, answerWith)}
           options={[
-            { value: 'back', label: 'See front, type back' },
-            { value: 'front', label: 'See back, type front' },
+            { value: 'back', label: `See ${front}, type ${back}` },
+            { value: 'front', label: `See ${back}, type ${front}` },
             { value: 'mixed', label: 'Mixed' },
           ]}
         />

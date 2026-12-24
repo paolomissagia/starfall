@@ -77,17 +77,12 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay, us
   const seed = Math.round(dayStart(now) / DAY_MS);
   const due: { item: ReviewItem; day: number; rank: number }[] = [];
   const unseen: { item: ReviewItem; rank: number }[] = [];
-  const pairs = new Set<string>();
   // Held back until tomorrow because the card's other side is shown today.
   let dueWaiting = false;
   let freshWaiting = false;
   let earliestDue = Infinity;
 
   cards.forEach((card, cardIndex) => {
-    const pair = `${sameKey(card.front)}\0${sameKey(card.back)}`;
-    const duplicate = pairs.has(pair);
-    pairs.add(pair);
-
     const seenToday = [card.srs?.back, card.srs?.front].some((s) => s && reviewedToday(s, now));
     const rank = shuffleRank(cardIndex, seed);
     const dueSides: { side: Side; due: number }[] = [];
@@ -95,7 +90,7 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay, us
     for (const side of sides) {
       const s = card.srs?.[side];
       if (!s) {
-        if (!duplicate) freshSides.push(side);
+        freshSides.push(side);
       } else if (isDue(s, now)) {
         dueSides.push({ side, due: s.due });
       } else {

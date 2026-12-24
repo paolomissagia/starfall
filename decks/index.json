@@ -4,7 +4,7 @@
     "language": "German",
     "code": "de",
     "name": "A1",
-    "audience": "For Italian speakers",
+    "speakers": "Italian",
     "learning": "back",
     "decks": [
       {
@@ -70,7 +70,7 @@
     "language": "Spanish",
     "code": "es",
     "name": "Basics",
-    "audience": "For English speakers",
+    "speakers": "English",
     "learning": "front",
     "decks": [
       {
@@ -84,7 +84,7 @@
     "language": "Italian",
     "code": "it",
     "name": "Basics",
-    "audience": "For English speakers",
+    "speakers": "English",
     "learning": "front",
     "decks": [
       {
@@ -98,7 +98,7 @@
     "language": "French",
     "code": "fr",
     "name": "Basics",
-    "audience": "For English speakers",
+    "speakers": "English",
     "learning": "front",
     "decks": [
       {

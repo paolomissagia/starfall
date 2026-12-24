@@ -39,10 +39,9 @@ async function findVoice(language: string): Promise<Voice | null> {
 }
 
 /** The voice for a language: undefined while looking, null if there is none. Looks again when the app returns. */
-export function useVoice(language: string | undefined): Voice | null | undefined {
+export function useVoice(language: string): Voice | null | undefined {
   const [found, setFound] = useState<{ language: string; voice: Voice | null }>();
   useEffect(() => {
-    if (!language) return;
     let active = true;
     const look = () =>
       void findVoice(language).then((voice) => {
@@ -57,7 +56,6 @@ export function useVoice(language: string | undefined): Voice | null | undefined
       sub.remove();
     };
   }, [language]);
-  if (!language) return null;
   return found?.language === language ? found.voice : undefined;
 }
 

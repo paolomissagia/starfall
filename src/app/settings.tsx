@@ -11,9 +11,9 @@ import { fonts } from '../ui/theme';
 export default function Settings() {
   const settings = useStore((s) => s.settings);
   return (
-    <Screen narrow>
+    <Screen>
       <Panel>
-        <BackButton label="← Back" />
+        <BackButton />
         <H2>Daily limits</H2>
         <Muted style={styles.text}>Shared by all decks.</Muted>
         <View style={styles.limits}>

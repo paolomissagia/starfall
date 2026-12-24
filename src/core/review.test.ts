@@ -112,11 +112,6 @@ describe('buildQueue', () => {
     expect(buildQueue(cards, limits(10, 200, 'front'), at(2))).toEqual([{ cardIndex: 0, side: 'front', fresh: true }]);
     expect(buildQueue(cards, limits(), at(2))).toEqual([]);
   });
-
-  it('skips exact duplicates of an earlier card', () => {
-    const cards = [...deck(1), { front: 'F0 ', back: 'b0' }];
-    expect(buildQueue(cards, limits(), at(1))).toHaveLength(1);
-  });
 });
 
 describe('what comes next', () => {

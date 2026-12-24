@@ -29,8 +29,11 @@ const levels = JSON.parse(readFileSync(path.join(DECKS_DIR, 'index.json'), 'utf8
 const lastIds = existsSync(LAST_IDS) ? JSON.parse(readFileSync(LAST_IDS, 'utf8')) : {};
 const isId = (id) => /^[a-z0-9-]+$/.test(id);
 
-/** Reads a deck's rows as [id, front, back]. New cards get their id here. */
-function readCards(file, deckId) {
+/**
+ * Reads a deck's rows as [id, front, back]. New cards get their id here. `fronts` has the level's
+ * fronts so far, with where each one is: a level is also played as one deck, so none may repeat.
+ */
+function readCards(file, deckId, fronts) {
   const where = path.relative(ROOT_DIR, file);
   // Spreadsheets may add a byte order mark, quotes, or semicolons for commas.
   const lines = readFileSync(file, 'utf8').replace(/^﻿/, '').split(/\r?\n/);
@@ -41,7 +44,6 @@ function readCards(file, deckId) {
 
   const cards = [];
   const ids = new Set();
-  const fronts = new Set();
   const known = lastIds[deckId] ?? 0;
   let last = known;
   rows.slice(1).forEach((row, i) => {
@@ -51,8 +53,9 @@ function readCards(file, deckId) {
     if (row.length !== 3) return problem('needs exactly id, front and back; a card can’t contain a comma or semicolon');
     if (!front || !back) return problem('the front or the back is empty');
     if (/[|."]/.test(front + back)) problem('a card can’t contain a full stop, a double quote or |');
-    if (fronts.has(front)) problem(`“${front}” is already the front of another card; add a tip in parentheses to tell them apart`);
-    fronts.add(front);
+    const key = front.toLowerCase();
+    if (fronts.has(key)) problem(`“${front}” is already the front of the card at ${fronts.get(key)}; add a tip in parentheses to tell them apart`);
+    else fronts.set(key, `${where}:${i + 2}`);
     if (!id) return cards.push([++last, front, back]);
     if (!/^[1-9]\d*$/.test(id) || Number(id) > known) return problem(`id ${id} was never given out; leave it empty for a new card`);
     if (ids.has(id)) problem(`id ${id} is used twice`);
@@ -69,7 +72,7 @@ const levelIds = new Set();
 const built = levels.map((level) => {
   if (!isId(level.id) || levelIds.has(level.id)) errors.push(`decks/index.json: level id “${level.id}” is invalid or used twice`);
   levelIds.add(level.id);
-  for (const key of ['language', 'name', 'audience']) {
+  for (const key of ['language', 'speakers', 'name']) {
     if (!level[key]) errors.push(`decks/index.json: ${level.id} has no ${key}`);
   }
   if (!/^[a-z]{2}$/.test(level.code)) errors.push(`decks/index.json: ${level.id} needs a two-letter language code`);
@@ -78,6 +81,7 @@ const built = levels.map((level) => {
 
   const dir = path.join(DECKS_DIR, level.id);
   const listed = new Set();
+  const fronts = new Map();
   const decks = (level.decks ?? []).flatMap(({ id, name }) => {
     // `all` is the id of the deck with the whole level.
     if (!isId(id) || id === 'all' || listed.has(id)) errors.push(`decks/index.json: deck id “${level.id}/${id}” is invalid or used twice`);
@@ -88,7 +92,7 @@ const built = levels.map((level) => {
       errors.push(`${path.relative(ROOT_DIR, file)} is missing`);
       return [];
     }
-    return [{ id, name, cards: readCards(file, `${level.id}/${id}`) }];
+    return [{ id, name, cards: readCards(file, `${level.id}/${id}`, fronts) }];
   });
   for (const file of existsSync(dir) ? readdirSync(dir) : []) {
     if (file.endsWith('.csv') && !listed.has(file.slice(0, -4))) errors.push(`decks/${level.id}/${file} is not listed in decks/index.json`);

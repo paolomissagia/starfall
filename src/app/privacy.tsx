@@ -5,15 +5,19 @@ const UPDATED = '24 December 2026';
 const SECTIONS: [string, string][] = [
   [
     'The short version',
-    'Starfall does not collect or sell any personal data. Your progress is not uploaded, but the speech service of your device may process words online to say them aloud. Starfall has no accounts, no ads, no analytics and no tracking.',
+    'Starfall has no accounts, no ads and no analytics, and never sells data. Your progress is kept on your device, and on Android also in your own Google backup if you use it. The Android app contacts Expo to look for updates, and the speech service of your device may process words online to say them aloud.',
   ],
   [
     'Your progress stays on your device',
-    'Your settings and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). Starfall never uploads them to a server. Uninstalling the app or clearing your browser data deletes them.',
+    'Your settings and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). Starfall never sends them to its developer. If backup is turned on in your Android settings, Android may include them in the backup of your Google account, so they can return when you reinstall the app or change phones. Uninstalling the app or clearing your browser data deletes them from the device.',
   ],
   [
     'Spoken words',
     'To say words aloud, Starfall passes the text of the word to the speech service of your phone or browser. Depending on the service and the voice, it may send that text to its provider (for example Google) to create the audio, under that provider’s privacy policy. Starfall sends nothing else with it. To avoid this, mute the sound during a game.',
+  ],
+  [
+    'Updates',
+    'The Android app asks Expo (expo.dev), the service that delivers its updates, for a newer version when it starts and when you tap Check for updates. The request includes the version you have and a random ID created for this installation, and Expo sees your IP address, as with any request. If the app crashed while starting, it also includes the error message. It doesn’t include your progress. The web version doesn’t do this.',
   ],
   [
     'Permissions',
@@ -25,7 +29,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Children',
-    'Starfall does not knowingly collect information from anyone, including children.',
+    'Starfall does not knowingly collect personal information from children, and works the same way for everyone.',
   ],
   [
     'Changes',

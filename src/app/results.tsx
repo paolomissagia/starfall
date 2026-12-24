@@ -23,7 +23,7 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
   const { missed } = result;
 
   return (
-    <Screen narrow>
+    <Screen>
       <Panel>
         <T weight="semibold" style={styles.eyebrow}>
           {count > 0 ? 'REVIEW PAUSED' : 'REVIEW COMPLETE'}

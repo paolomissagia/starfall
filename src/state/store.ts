@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { Progress } from '../core/card';
 import { DECKS } from '../core/library';
 import { dailyUsage, type PlanSettings } from '../core/review';
-import { reviewSchedule, type Side } from '../core/schedule';
+import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
 import type { GameResult } from '../game/engine';
 import {
   DIRECTIONS_KEY,
@@ -145,14 +145,19 @@ export async function flushWrites(): Promise<void> {
 
 // ---------------------------------------------------------------- changes
 
-/** Schedules a card's next review. Saved right away, so closing the app mid-run loses nothing. */
+/**
+ * Schedules a card's next review. Saved right away, so closing the app mid-run
+ * loses nothing. Only the first result of a study day counts.
+ */
 export function recordReview(cardId: string, side: Side, remembered: boolean, now = Date.now()): void {
   let srs: Progress | undefined;
   const decks = state.decks.map((deck) => {
     const index = deck.cards.findIndex((c) => c.id === cardId);
     if (index === -1) return deck;
     const card = deck.cards[index];
-    srs ??= { ...card.srs, [side]: reviewSchedule(card.srs?.[side], remembered, now) };
+    const previous = card.srs?.[side];
+    if (previous && reviewedToday(previous, now)) return deck;
+    srs ??= { ...card.srs, [side]: reviewSchedule(previous, remembered, now) };
     const cards = [...deck.cards];
     cards[index] = { ...card, srs };
     return { ...deck, cards };

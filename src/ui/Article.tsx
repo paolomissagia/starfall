@@ -6,9 +6,9 @@ import { Screen } from './Screen';
 /** A page of text: a title, then sections of a heading and a paragraph. */
 export function Article({ title, note, sections }: { title: string; note?: string; sections: [string, string][] }) {
   return (
-    <Screen narrow>
+    <Screen>
       <Panel>
-        <BackButton label="← Back" />
+        <BackButton />
         <T weight="bold" style={styles.title}>
           {title}
         </T>

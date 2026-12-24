@@ -7,6 +7,7 @@ import Game from '../../../game/Game';
 import type { GameResult } from '../../../game/engine';
 import { findDeck, finishRun, planSettings, recordReview, useStore } from '../../../state/store';
 import type { Deck } from '../../../state/types';
+import { goBack } from '../../../ui/kit';
 
 /** /play/:level/:deck reviews the deck's cards for today. */
 export default function Play() {
@@ -36,6 +37,8 @@ function Review({ deck }: { deck: Deck }) {
     recordReview(deck.cards[cardIndex].id, side, remembered);
   };
   const onOver = (result: GameResult) => {
+    // Ended before any card was graded: there is nothing to show.
+    if (result.graded === 0) return goBack();
     finishRun({ deckId: deck.id, result });
     router.replace('/results');
   };

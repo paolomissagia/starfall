@@ -1,12 +1,12 @@
 import type { AnswerWith } from '../state/types';
 import type { Card } from './card';
 import { describeDay, SIDES } from './review';
-import { isDue, type Schedule } from './schedule';
+import { isDue } from './schedule';
 
-/** `new` has never been reviewed, `due` can be reviewed today, `scheduled` comes back later. */
-export type CardStatus = 'new' | 'due' | 'scheduled';
+/** `new` has a side that was never reviewed, `due` can be reviewed today, `scheduled` comes back later. */
+type CardStatus = 'new' | 'due' | 'scheduled';
 
-export interface ReviewCounts {
+interface ReviewCounts {
   correct: number;
   wrong: number;
 }
@@ -19,23 +19,22 @@ export interface CardStats extends ReviewCounts {
 
 export interface DeckStats extends ReviewCounts, Record<CardStatus, number> {}
 
-/** Stats for some of a card's schedules. Counts are graded reviews: the first try each day. */
-export function scheduleStats(schedules: readonly (Schedule | undefined)[], now: number): CardStats {
-  const seen = schedules.filter((s) => s !== undefined);
-  const grades = seen.flatMap((s) => s.log.map(([, grade]) => grade));
+/**
+ * A card's status in the direction the deck is set to. In a mixed deck it stays
+ * new until both sides have been reviewed, unless one is due. Counts are graded
+ * reviews (the first try each day) in both directions.
+ */
+export function cardStats({ srs }: Card, answerWith: AnswerWith, now: number): CardStats {
+  const grades = [srs?.back, srs?.front].flatMap((s) => s?.log.map(([, grade]) => grade) ?? []);
   // A grade of 1 is "Again", the only wrong one.
   const wrong = grades.filter((g) => g === 1).length;
   const counts = { correct: grades.length - wrong, wrong };
-  if (seen.length === 0) return { ...counts, status: 'new', next: null };
-  if (seen.some((s) => isDue(s, now))) return { ...counts, status: 'due', next: null };
-  return { ...counts, status: 'scheduled', next: Math.min(...seen.map((s) => s.due)) };
-}
 
-/** A card's status in the direction the deck is set to, with its reviews in both directions. */
-export function cardStats({ srs }: Card, answerWith: AnswerWith, now: number): CardStats {
-  const { status, next } = scheduleStats(SIDES[answerWith].map((side) => srs?.[side]), now);
-  const { correct, wrong } = scheduleStats([srs?.back, srs?.front], now);
-  return { correct, wrong, status, next };
+  const sides = SIDES[answerWith].map((side) => srs?.[side]);
+  const seen = sides.filter((s) => s !== undefined);
+  if (seen.some((s) => isDue(s, now))) return { ...counts, status: 'due', next: null };
+  if (seen.length < sides.length) return { ...counts, status: 'new', next: null };
+  return { ...counts, status: 'scheduled', next: Math.min(...seen.map((s) => s.due)) };
 }
 
 export function deckStats(cards: readonly CardStats[]): DeckStats {

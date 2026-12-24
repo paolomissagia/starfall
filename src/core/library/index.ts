@@ -9,7 +9,7 @@ import data from './decks.json';
  */
 
 /** Permanent, for example `de-a1-it/animali`. Also the last two parts of its screens' paths. */
-export type DeckId = `${string}/${string}`;
+type DeckId = `${string}/${string}`;
 
 export interface LibraryDeck {
   id: DeckId;
@@ -21,7 +21,9 @@ export interface LibraryDeck {
   levelName?: string;
   /** The language being learned, for example `German`. */
   language: string;
-  /** What to say aloud: the side in that language. */
+  /** The language on each side of the cards. */
+  sides: Record<Side, string>;
+  /** What to say aloud: the side in the language being learned. */
   speech: Speech;
 }
 
@@ -40,10 +42,12 @@ export interface Level {
 }
 
 /** In the order the home screen shows them. */
-export const LEVELS: Level[] = data.map(({ id, language, code, name, audience, learning, decks }) => {
+export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, learning, decks }) => {
   const levelName = `${language} ${name}`;
   const single = decks.length === 1;
-  const shared = { language, speech: { language: code, side: learning as Side } };
+  const audience = `For ${speakers} speakers`;
+  const sides = learning === 'front' ? { front: language, back: speakers } : { front: speakers, back: language };
+  const shared = { language, sides, speech: { language: code, side: learning as Side } };
   const topics = decks.map((deck): LibraryDeck => {
     const deckId: DeckId = `${id}/${deck.id}`;
     const cards = (deck.cards as [number, string, string][]).map(([n, front, back]) => ({ id: `${deckId}/${n}`, front, back }));

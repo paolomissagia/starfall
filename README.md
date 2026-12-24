@@ -47,13 +47,13 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics).
 
-The home screen lists the levels. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts.
+The home screen lists the levels. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts.
 
 ### Changing the decks
 
 The decks are in `decks/`, which any text editor or spreadsheet can open:
 
-- `decks/index.json` lists the levels and their decks, in the order the app shows them. `learning` is the side of the cards in the language being learned (`front` or `back`).
+- `decks/index.json` lists the levels and their decks, in the order the app shows them. `language` is the one being learned and `speakers` the one the player knows. `learning` is the side of the cards in the language being learned (`front` or `back`).
 - `decks/<level>/<deck>.csv` has one card a line: `id,front,back`.
 
 To publish a change:
@@ -66,7 +66,7 @@ Players keep their progress on every card that stays, even when its text changes
 
 Never change an id, or reuse one for a different word: progress is saved under `<level>/<deck>/<id>`. That also means moving a card to another deck, or changing the id of a deck or level, starts it from zero. Names can change freely. `decks/last-ids.json` belongs to the script; it keeps a removed card's number from being given out again.
 
-Cards can't contain commas, semicolons, full stops, double quotes or `|`. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
+Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
 
 ### What's saved on the device
 
@@ -79,15 +79,15 @@ Everything is in AsyncStorage (localStorage on the web): each reviewed card's sc
 - Type the answer and press Enter. One wrong answer is forgiven; a second one counts the card as forgotten.
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
-- A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due.
-- Answers must be typed exactly: capitals, accents and most punctuation count, and an answer that lists several words (`big, large`) must be typed in full. Extra spaces, commas, and a `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, long or short dashes, full-width forms). *Capital letters in answers* on the Settings page can be set to *Ignore*, for all decks; accents and umlauts always count.
+- A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due. If no card was graded yet, it goes back without showing results.
+- Answers must be typed exactly: capitals, accents and most punctuation count. Extra spaces, commas, and a `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). *Capital letters in answers* on the Settings page can be set to *Ignore*, for all decks; accents and umlauts always count.
 - Text in parentheses is context and optional: `bank (money)` accepts `bank`, `bank (money)` and `bank money`. Any context typed must be right.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
 ## Pronunciation
 
-Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away. Either way it's said once each time the card falls. In a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
+Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away. Either way it's said once each time the card falls. If the voice is found only after the first rock appears, its word is said then. In a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
 
 The language comes from `code` in `decks/index.json`, and the side from `learning`. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
@@ -97,7 +97,7 @@ Without a voice for the language, nothing is said, the button is hidden and the 
 
 Players can read a plain-language version of this under **How reviews work** (`src/app/help.tsx`), linked from the home screen and a deck's stats. Update it when these rules change.
 
-Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice.
+Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice (`recordReview` in `store.ts` enforces it).
 
 - **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
 - **Daily limits**, set on the Settings page and shared by all decks, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog.

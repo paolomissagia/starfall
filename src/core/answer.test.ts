@@ -13,11 +13,6 @@ describe('isCorrect', () => {
     expect(ok('еще', 'ещё')).toBe(false);
   });
 
-  it('needs every word of an answer that lists several', () => {
-    expect(ok('big', 'big, large')).toBe(false);
-    expect(ok('big, large', 'big, large')).toBe(true);
-  });
-
   it('ignores commas', () => {
     for (const input of ['Gut, danke', 'Gut danke', 'Gut,danke', 'Gut , danke']) {
       expect(ok(input, 'Gut, danke.')).toBe(true);
@@ -30,7 +25,6 @@ describe('isCorrect', () => {
     expect(ok('犬 猫', '犬、猫')).toBe(true);
     expect(ok(',', ',')).toBe(true);
     expect(ok(',', 'hola')).toBe(false);
-    expect(ok('bank; shore', 'bank (money); shore')).toBe(true);
   });
 
   it('ignores extra spaces', () => {
@@ -58,6 +52,7 @@ describe('isCorrect', () => {
     expect(ok('go now', 'go (away) now')).toBe(true);
     expect(ok('bank, shore', 'bank (money), shore')).toBe(true);
     expect(ok('bonjour !', 'bonjour (madame) !')).toBe(true);
+    expect(ok('ciao! come va', 'ciao (Anna)! come va?')).toBe(true);
     expect(ok('bank', 'bank (money (cash))')).toBe(true);
     expect(ok('銀行', '銀行（お金）')).toBe(true);
     expect(ok('+', '+ (plus)')).toBe(true);
@@ -78,6 +73,7 @@ describe('isCorrect', () => {
   it('treats the same character in another encoding as equal', () => {
     expect(ok('adiós', 'adiós')).toBe(true);
     expect(ok("don't", 'don’t')).toBe(true);
+    for (const input of ['Wie geht´s', 'Wie geht`s', 'Wie geht’s']) expect(ok(input, "Wie geht's?")).toBe(true);
     expect(ok('"yes" - no', '“yes” – no')).toBe(true);
     expect(ok('ガ', 'ガ')).toBe(true);
     expect(ok('かみ', 'がみ')).toBe(false);

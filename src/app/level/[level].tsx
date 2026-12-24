@@ -15,8 +15,8 @@ export default function LevelDecks() {
   if (!level) return <Redirect href="/" />;
   if (level.topics.length === 0) return <Redirect href={`/deck/${level.main.id}`} />;
   return (
-    <Screen narrow>
-      <BackButton label="← Back" />
+    <Screen>
+      <BackButton />
       <H2>{level.name}</H2>
       <Muted style={styles.intro}>{level.audience}. Progress is shared between the whole level and its topics.</Muted>
       <View style={styles.list}>

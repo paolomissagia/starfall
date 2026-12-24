@@ -29,7 +29,7 @@ export default function Home() {
   }, [loadFailed]);
 
   return (
-    <Screen narrow>
+    <Screen>
       {started ? <BrandBar /> : <Hero compact={compact} />}
 
       <View style={styles.levels}>
@@ -68,7 +68,7 @@ function Hero({ compact }: { compact: boolean }) {
         Starfall
       </T>
       <Muted style={styles.tagline}>
-        Words fall from the sky in the language you’re learning. Type the meaning before they land.
+        Words fall from the sky. Type the translation before they land.
       </Muted>
       <View style={styles.heroSettings}>
         <SettingsButton />

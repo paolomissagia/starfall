@@ -25,6 +25,14 @@ describe('card stats', () => {
     expect(cardStats(oneSide, 'mixed', at(2)).status).toBe('due');
   });
 
+  it('keeps a mixed card new until both sides have been reviewed', () => {
+    const oneSide = card({ back: reviewed([1, true]) });
+    expect(cardStats(oneSide, 'back', at(2)).status).toBe('scheduled');
+    expect(cardStats(oneSide, 'mixed', at(2))).toMatchObject({ status: 'new', next: null, correct: 1 });
+    const both = card({ back: reviewed([1, true]), front: reviewed([2, true]) });
+    expect(cardStats(both, 'mixed', at(2)).status).toBe('scheduled');
+  });
+
   it('describes a card', () => {
     const c = card({ back: reviewed([1, true], [2, false]) });
     const text = (x: Card, day: number) => describeStats(cardStats(x, 'back', at(day)), at(day));

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildQueue } from '../core/review';
+import { DAY_MS } from '../core/schedule';
 import { DIRECTIONS_KEY, parseAppSettings, PROGRESS_PREFIX, SETTINGS_KEY } from './persistence';
 import { DEFAULT_APP_SETTINGS } from './types';
 
@@ -63,6 +64,16 @@ describe('store', () => {
     next.recordReview(CARD, 'front', false, NOW);
     expect(next.srs(TOPIC)?.back?.log).toHaveLength(1);
     expect(next.srs(TOPIC)?.front?.log).toEqual([[NOW, 1]]);
+  });
+
+  it('counts only the first result of a study day', async () => {
+    const s = await freshStore();
+    s.recordReview(CARD, 'back', true, NOW);
+    const first = s.srs(TOPIC);
+    s.recordReview(CARD, 'back', false, NOW + 60_000);
+    expect(s.srs(TOPIC)).toBe(first);
+    s.recordReview(CARD, 'back', false, NOW + DAY_MS);
+    expect(s.srs(TOPIC)?.back?.log).toHaveLength(2);
   });
 
   it('shares progress between a topic and its whole level, and counts it once', async () => {

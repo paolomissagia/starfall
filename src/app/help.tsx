@@ -31,7 +31,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Both directions',
-    'Seeing the front and seeing the back are remembered separately, so each has its own schedule. With Mixed, a card shows only one side a day.',
+    'Italian to German and German to Italian are remembered separately, so each direction has its own schedule. With Mixed, a card falls in only one direction a day, and stays new until you’ve reviewed both.',
   ],
   [
     'Topics and whole levels',

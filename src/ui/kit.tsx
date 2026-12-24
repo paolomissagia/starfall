@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   Pressable,
@@ -31,8 +31,8 @@ export function H2({ children }: { children: ReactNode }) {
   );
 }
 
-export function Panel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.panel, style]}>{children}</View>;
+export function Panel({ children }: { children: ReactNode }) {
+  return <View style={styles.panel}>{children}</View>;
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -69,10 +69,9 @@ export function Button({
 export function IconButton({
   icon,
   label,
-  color = colors.muted,
   style,
   ...props
-}: PressableProps & { icon: IconName; label: string; color?: string; style?: StyleProp<ViewStyle> }) {
+}: PressableProps & { icon: IconName; label: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -85,30 +84,23 @@ export function IconButton({
         style,
       ]}
     >
-      <Icon name={icon} color={color} />
+      <Icon name={icon} color={colors.muted} />
     </Pressable>
   );
 }
 
-/** Goes back, or to `fallback` when there is no history (e.g. a deep link on web). */
-export function goBack(fallback: Href): void {
+/** Goes back, or home when there is no history (e.g. a deep link on web). */
+export function goBack(): void {
   if (router.canGoBack()) router.back();
-  else router.replace(fallback);
+  else router.replace('/');
 }
 
 /** Top-left back link. */
-export function BackButton({ label }: { label: string }) {
-  return (
-    <Button
-      variant="ghost"
-      label={label}
-      style={styles.back}
-      onPress={() => goBack('/')}
-    />
-  );
+export function BackButton() {
+  return <Button variant="ghost" label="← Back" style={styles.back} onPress={goBack} />;
 }
 
-export function Segmented<V extends string | number>({
+export function Segmented<V extends string>({
   options,
   value,
   onChange,
@@ -123,7 +115,7 @@ export function Segmented<V extends string | number>({
         const selected = o.value === value;
         return (
           <Pressable
-            key={String(o.value)}
+            key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(o.value)}

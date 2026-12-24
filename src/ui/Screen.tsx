@@ -7,7 +7,7 @@ import { colors } from './theme';
 import { useCompact } from './useCompact';
 
 /** Scrollable menu screen with the starry background and safe-area padding. */
-export function Screen({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+export function Screen({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   // 12 below the status bar, 4 on short screens.
   const compact = useCompact();
@@ -21,7 +21,7 @@ export function Screen({ children, narrow = false }: { children: ReactNode; narr
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.inner, narrow && styles.narrow]}>{children}</View>
+        <View style={styles.inner}>{children}</View>
       </ScrollView>
     </View>
   );
@@ -30,6 +30,5 @@ export function Screen({ children, narrow = false }: { children: ReactNode; narr
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1, paddingHorizontal: 16 },
-  inner: { width: '100%', maxWidth: 920, alignSelf: 'center' },
-  narrow: { maxWidth: 620 },
+  inner: { width: '100%', maxWidth: 620, alignSelf: 'center' },
 });

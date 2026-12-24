@@ -4,7 +4,7 @@
   "language": "German",
   "code": "de",
   "name": "A1",
-  "audience": "For Italian speakers",
+  "speakers": "Italian",
   "learning": "back",
   "decks": [
    {
@@ -528,7 +528,7 @@
      [32, "chiamare", "anrufen"],
      [33, "pensare", "denken"],
      [34, "credere", "glauben"],
-     [35, "piacere", "gefallen"],
+     [35, "piacere (verbo)", "gefallen"],
      [36, "appartenere", "gehören"],
      [37, "amare", "lieben"]
     ]
@@ -630,7 +630,7 @@
   "language": "Spanish",
   "code": "es",
   "name": "Basics",
-  "audience": "For English speakers",
+  "speakers": "English",
   "learning": "front",
   "decks": [
    {
@@ -670,7 +670,7 @@
   "language": "Italian",
   "code": "it",
   "name": "Basics",
-  "audience": "For English speakers",
+  "speakers": "English",
   "learning": "front",
   "decks": [
    {
@@ -710,7 +710,7 @@
   "language": "French",
   "code": "fr",
   "name": "Basics",
-  "audience": "For English speakers",
+  "speakers": "English",
   "learning": "front",
   "decks": [
    {

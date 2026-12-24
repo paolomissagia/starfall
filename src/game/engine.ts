@@ -114,7 +114,7 @@ export const PAD_Y = 11;
 /** Gap between the bottom of the HUD and the top of a newly spawned rock. */
 const SPAWN_GAP = 6;
 /** Seconds a new rock takes to fade in below the HUD. */
-export const FADE_IN_SECONDS = 0.35;
+const FADE_IN_SECONDS = 0.35;
 /** Pause between cards. */
 const SPAWN_DELAY_SECONDS = 0.6;
 /** Pause after the last card, so its explosion is seen before the results. */

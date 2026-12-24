@@ -3,21 +3,21 @@
  * other punctuation count. Only these are optional:
  *
  * - Extra spaces.
- * - Commas. An answer that lists several words still needs all of them.
+ * - Commas. The cards have none, but players may type them.
  * - The full stop, question mark or exclamation mark at the end.
  * - Text in parentheses, which decks use for context ("bank (money)"). It can
  *   be left out, or typed with or without the parentheses.
  *
  * Characters that look the same but are encoded differently are the same:
- * composed and decomposed accents, full-width forms, and the curly quotes and
- * long dashes that keyboards don't offer.
+ * composed and decomposed accents, full-width forms, curly quotes, the accent
+ * keys often used as an apostrophe, and long dashes.
  *
  * With `ignoreCase`, a setting that is off by default, capitals don't count.
  */
 
 function normalize(s: string): string {
   const text = s
-    .replace(/[‘’ʼ]/g, "'")
+    .replace(/[‘’ʼ´`]/g, "'")
     .replace(/[“”„]/g, '"')
     .replace(/[‐‑‒–—−]/g, '-')
     .normalize('NFKC')
@@ -41,8 +41,8 @@ function acceptedAnswers(answer: string): string[] {
     without = without.replace(/\([^()]*\)/g, '');
   }
   without = normalize(without);
-  // "bank (money); shore" leaves a space before the semicolon.
-  const closedUp = without.replace(/ ([;:.!?])/g, '$1');
+  // "ciao (Anna)! come va?" leaves a space before the exclamation mark.
+  const closedUp = without.replace(/ ([:!?])/g, '$1');
   return [full, without, closedUp, normalize(full.replace(/[()]/g, ''))].filter(Boolean);
 }
 
