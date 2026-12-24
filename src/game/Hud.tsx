@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { Icon } from '../ui/icons';
 import { Muted, T } from '../ui/kit';
 import { colors } from '../ui/theme';
 import type { HudState } from './engine';
@@ -9,12 +10,15 @@ interface Props {
   hud: HudState;
   compact: boolean;
   topInset: number;
+  /** Whether words are spoken, or undefined when they can't be: then there is no button. */
+  sound: boolean | undefined;
+  onToggleSound: () => void;
   onPause: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 }
 
 /** Score, cards left and streak across the top of the game. Re-renders only when they change. */
-export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout }: Props) {
+export const Hud = memo(function Hud({ hud, compact, topInset, sound, onToggleSound, onPause, onLayout }: Props) {
   return (
     <View
       onLayout={onLayout}
@@ -24,11 +28,22 @@ export const Hud = memo(function Hud({ hud, compact, topInset, onPause, onLayout
       <HudItem label="Left" value={String(hud.remaining)} compact={compact} />
       <HudItem label="Streak" value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)} compact={compact} />
       <View style={styles.spacer} />
+      {sound !== undefined && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={sound ? 'Mute' : 'Unmute'}
+          onPress={onToggleSound}
+          style={[styles.button, compact && styles.buttonCompact]}
+          hitSlop={SOUND_HIT_SLOP}
+        >
+          <Icon name={sound ? 'sound' : 'muted'} color={sound ? colors.text : colors.muted} />
+        </Pressable>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Pause"
         onPress={onPause}
-        style={[styles.pause, compact && styles.pauseCompact]}
+        style={[styles.button, compact && styles.buttonCompact]}
         hitSlop={8}
       >
         <T weight="bold" style={styles.pauseIcon}>
@@ -49,6 +64,9 @@ function HudItem({ label, value, compact }: { label: string; value: string; comp
     </View>
   );
 }
+
+// Not towards the pause button, so their touch areas don't overlap.
+const SOUND_HIT_SLOP = { top: 8, bottom: 8, left: 8 };
 
 const styles = StyleSheet.create({
   hud: {
@@ -72,7 +90,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 20, fontVariant: ['tabular-nums'] },
   valueCompact: { fontSize: 17 },
   spacer: { flex: 1 },
-  pause: {
+  button: {
     width: 44,
     height: 44,
     borderRadius: 12,
@@ -82,6 +100,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pauseCompact: { width: 40, height: 40 },
+  buttonCompact: { width: 40, height: 40 },
   pauseIcon: { fontSize: 13 },
 });

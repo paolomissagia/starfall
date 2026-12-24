@@ -17,6 +17,9 @@ import {
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { speak, stopSpeaking, useVoice } from '../audio/speech';
+import { speaksAt, type SpeechMoment } from '../core/speech';
+import { updateSettings, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { useCompact } from '../ui/useCompact';
 import { AnswerBox } from './AnswerBox';
@@ -58,7 +61,7 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, otherAnswers, ignoreCase, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
@@ -72,12 +75,29 @@ function Playfield({ cards, otherAnswers, ignoreCase, onGraded, onOver, fonts }:
   );
   const [hud, setHud] = useState<HudState>(() => engine.hud());
 
+  const sound = useStore((s) => s.settings.sound);
+  const voice = useVoice(speech?.language);
+  const say = useEffectEvent((moment: SpeechMoment, cardIndex: number) => {
+    const word = speech?.words[cardIndex];
+    if (!sound || !voice || !word || !speaksAt(moment, word.isAnswer)) return;
+    // A new rock waits its turn, so it never cuts off the answer that was just typed.
+    if (moment !== 'appear') stopSpeaking();
+    speak(word.text, voice);
+  });
+  const toggleSound = useCallback(() => {
+    if (sound) stopSpeaking();
+    updateSettings({ sound: !sound });
+    // On the web, the click took the focus from the answer box.
+    inputRef.current?.focus();
+  }, [sound]);
+
   useEffect(() => {
     engine.listen({
       hud: setHud,
       correction: (prompt, ans) => setCorrection({ prompt, answer: ans }),
       correctionDone: () => setCorrection(null),
-      feedback: (kind) => {
+      feedback: (kind, cardIndex) => {
+        say(kind, cardIndex);
         if (!isNative) return;
         if (kind === 'impact') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         else if (kind === 'wrong') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -115,6 +135,7 @@ function Playfield({ cards, otherAnswers, ignoreCase, onGraded, onOver, fonts }:
 
   const pause = useCallback(() => {
     engine.pause();
+    stopSpeaking();
     setPaused(engine.paused);
   }, [engine]);
   const resume = () => {
@@ -214,7 +235,15 @@ function Playfield({ cards, otherAnswers, ignoreCase, onGraded, onOver, fonts }:
           </Canvas>
         </View>
 
-        <Hud hud={hud} compact={compact} topInset={insets.top} onPause={pause} onLayout={onHudLayout} />
+        <Hud
+          hud={hud}
+          compact={compact}
+          topInset={insets.top}
+          sound={voice ? sound : undefined}
+          onToggleSound={toggleSound}
+          onPause={pause}
+          onLayout={onHudLayout}
+        />
         {correction && !paused && <CorrectionCard prompt={correction.prompt} answer={correction.answer} />}
         {paused && <PauseMenu onResume={resume} onEnd={endRun} />}
 

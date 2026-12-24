@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { buildQueue, orient, otherAnswers } from '../../core/review';
+import { deckSpeech, spokenWords } from '../../core/speech';
 import Game from '../../game/Game';
 import type { GameResult } from '../../game/engine';
 import { findDeck, finishRun, planSettings, recordReview, useStore } from '../../state/store';
@@ -18,13 +19,15 @@ export default function Play() {
 function Review({ deck }: { deck: Deck }) {
   const ignoreCase = useStore((s) => s.settings.ignoreCase);
   // Decided once per visit: every graded card updates the deck, which mustn't change the run.
-  const [{ items, cards, others }] = useState(() => {
+  const [{ items, cards, others, speech }] = useState(() => {
     const now = Date.now();
     const queue = buildQueue(deck.cards, planSettings(deck, now), now);
+    const spoken = deckSpeech(deck);
     return {
       items: queue,
       cards: queue.map((i) => orient(deck.cards[i.cardIndex], i.side)),
       others: otherAnswers(deck.cards, queue),
+      speech: spoken && { language: spoken.language, words: spokenWords(deck.cards, queue, spoken) },
     };
   });
   if (items.length === 0) return <Redirect href={`/deck/${deck.id}`} />;
@@ -39,6 +42,13 @@ function Review({ deck }: { deck: Deck }) {
   };
 
   return (
-    <Game cards={cards} otherAnswers={others} ignoreCase={ignoreCase} onGraded={onGraded} onOver={onOver} />
+    <Game
+      cards={cards}
+      otherAnswers={others}
+      ignoreCase={ignoreCase}
+      speech={speech}
+      onGraded={onGraded}
+      onOver={onOver}
+    />
   );
 }

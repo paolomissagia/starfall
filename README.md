@@ -54,7 +54,7 @@ Import a deck from the home screen. On Android you choose a file; on the web you
 
 The first remaining column is the front and the second is the back. You can swap them on the preview screen. `public/samples/anki-spanish-space.txt` is an example Anki export.
 
-The app-wide settings (daily limits, capitals) are saved in one AsyncStorage value (`starfall.settings`). Decks and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
+The app-wide settings (daily limits, capitals, sound) are saved in one AsyncStorage value (`starfall.settings`). Decks and review progress are saved on the device, one record per deck: a JSON file in the app's document folder on Android, a localStorage entry on the web. Each record has a schema version. A deck that can't be read is left untouched (never overwritten) and the home screen says so. Decks saved by older versions in a single AsyncStorage value (`starfall.decks.v1`) are copied to per-deck records on launch. `starfall.decks.migration` remembers which decks are done (copied or deleted), so a deleted deck never comes back; a deck that fails to copy is retried next launch. Once everything is copied the old value is ignored. On Android it is never changed, so code built into an older APK still finds its decks if expo-updates falls back to it. On the web it shrinks as decks are copied, to stay within localStorage's ~5 MB. On Android a save writes a temporary file and then moves it into place; if the app is killed mid-save, the next launch recovers the deck from the temporary file.
 
 ## Built-in decks
 
@@ -81,6 +81,14 @@ The arrows button above the decks lets you drag them into your own order. Until 
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.
 
+## Pronunciation
+
+Words in the language being learned are said aloud with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word that falls is said as it appears. A word the player has to type is said only after it's typed, peeked at or missed, so it never gives the answer away; in a *Mixed* game each card follows its own direction. The other language is never spoken, and neither is text in parentheses.
+
+Built-in decks know their language. For an imported deck, the player picks it under *Pronunciation* on the deck's page, with the side it's on. The speaker button beside pause mutes the words, for all decks, and is remembered.
+
+Without a voice for the language, nothing is said, the button is hidden and the deck's page says why. Two traps on Android: without that check the word is read in the phone's own language with no error, and the same happens for a language code with a region (`de-DE` instead of `de`). A voice may work online, which the privacy policy mentions.
+
 ## Scheduling
 
 Players can read a plain-language version of this under **How reviews work** (`src/app/help.tsx`), linked from the home screen and a deck's stats. Update it when these rules change.
@@ -101,6 +109,8 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 | `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, cards and stats, play, results, help, privacy |
 | `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/core/library/` | The built-in decks |
+| `src/core/speech.ts` | Which words are said, and when |
+| `src/audio/speech.ts` | Finds a voice and speaks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |

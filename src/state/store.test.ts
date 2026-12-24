@@ -288,21 +288,34 @@ describe('store persistence', () => {
     expect(s.getState().decks).toEqual([{ ...base, settings: { answerWith: 'mixed' } }]);
   });
 
+  it('keeps the language of an imported deck, and drops an unknown one', async () => {
+    const speech = { language: 'de', side: 'front' };
+    const stored = (id: string, value: unknown) =>
+      records.set(id, JSON.stringify({ v: 1, deck: { ...deck(id), settings: { answerWith: 'back', speech: value } } }));
+    stored('good', speech);
+    stored('bad', { language: 'xx', side: 'front' });
+    const s = await freshStore();
+    await s.loadDecks();
+    const settingsOf = (id: string) => s.findDeck(s.getState(), id)?.settings;
+    expect(settingsOf('good')).toEqual({ answerWith: 'back', speech });
+    expect(settingsOf('bad')).toEqual({ answerWith: 'back' });
+  });
+
   it('remembers the app settings, and keeps the limits in range', async () => {
     let s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().settings).toEqual({ newPerDay: 10, reviewsPerDay: 200, ignoreCase: false });
+    expect(s.getState().settings).toEqual({ newPerDay: 10, reviewsPerDay: 200, ignoreCase: false, sound: true });
     s.updateSettings({ newPerDay: 3 });
     s.updateSettings({ newPerDay: 0, reviewsPerDay: 35 });
-    s.updateSettings({ ignoreCase: true });
+    s.updateSettings({ ignoreCase: true, sound: false });
     await s.flushWrites();
     s = await freshStore();
     await s.loadDecks();
-    expect(s.getState().settings).toEqual({ newPerDay: 0, reviewsPerDay: 35, ignoreCase: true });
+    expect(s.getState().settings).toEqual({ newPerDay: 0, reviewsPerDay: 35, ignoreCase: true, sound: false });
 
     for (const [stored, settings] of [
-      ['{"newPerDay":-5,"reviewsPerDay":1e9,"ignoreCase":"yes"}', { newPerDay: 0, reviewsPerDay: 9999, ignoreCase: false }],
-      ['not json', { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false }],
+      ['{"newPerDay":-5,"reviewsPerDay":1e9,"ignoreCase":"yes"}', { newPerDay: 0, reviewsPerDay: 9999, ignoreCase: false, sound: true }],
+      ['not json', { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false, sound: true }],
     ] as const) {
       kv.set('starfall.settings', stored);
       s = await freshStore();

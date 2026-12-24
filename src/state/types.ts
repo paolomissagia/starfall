@@ -1,9 +1,12 @@
 import type { Card } from '../core/parser';
+import type { Speech } from '../core/speech';
 
 export type AnswerWith = 'back' | 'front' | 'mixed';
 
 export interface DeckSettings {
   answerWith: AnswerWith;
+  /** What to say aloud in an imported deck. Built-in decks know theirs (`deckSpeech`). */
+  speech?: Speech;
 }
 
 /** Daily limits shared by all decks. */
@@ -18,6 +21,8 @@ export interface DailyLimits {
 export interface AppSettings extends DailyLimits {
   /** Accept answers whatever their capitals. */
   ignoreCase: boolean;
+  /** Say words aloud during a game, in decks with a known language. */
+  sound: boolean;
 }
 
 export interface Deck {
@@ -32,7 +37,7 @@ export interface Deck {
 
 export const LIMIT_RANGES = { newPerDay: { min: 0, max: 9999 }, reviewsPerDay: { min: 1, max: 9999 } } as const;
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false };
+export const DEFAULT_APP_SETTINGS: AppSettings = { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false, sound: true };
 
 export function defaultSettings(): DeckSettings {
   return { answerWith: 'back' };

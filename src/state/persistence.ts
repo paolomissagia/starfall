@@ -1,5 +1,6 @@
 import type { Card } from '../core/parser';
 import { normalizeSchedule, type Side } from '../core/schedule';
+import { SPEECH_LANGUAGES, type Speech } from '../core/speech';
 import {
   DEFAULT_APP_SETTINGS,
   defaultSettings,
@@ -40,7 +41,7 @@ export const DELETED_KEY = 'starfall.decks.deleted';
 /** Deck ids in the order the player chose. Missing until they first move a deck. */
 export const ORDER_KEY = 'starfall.decks.order';
 
-/** App-wide settings: the daily limits and whether capitals count. */
+/** App-wide settings: the daily limits, whether capitals count and whether words are spoken. */
 export const SETTINGS_KEY = 'starfall.settings';
 
 /** Reads the app-wide settings; anything missing or unreadable gets its default. */
@@ -56,6 +57,7 @@ export function parseAppSettings(text: string | null): AppSettings {
     newPerDay: limit(v.newPerDay, LIMIT_RANGES.newPerDay, DEFAULT_APP_SETTINGS.newPerDay),
     reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_APP_SETTINGS.reviewsPerDay),
     ignoreCase: typeof v.ignoreCase === 'boolean' ? v.ignoreCase : DEFAULT_APP_SETTINGS.ignoreCase,
+    sound: typeof v.sound === 'boolean' ? v.sound : DEFAULT_APP_SETTINGS.sound,
   };
 }
 
@@ -199,9 +201,17 @@ const ANSWER_WITH: readonly AnswerWith[] = ['back', 'front', 'mixed'];
 function normalizeSettings(value: unknown): DeckSettings {
   const s = defaultSettings();
   if (!isObject(value)) return s;
+  const speech = normalizeSpeech(value.speech);
   return {
     answerWith: ANSWER_WITH.includes(value.answerWith as AnswerWith) ? (value.answerWith as AnswerWith) : s.answerWith,
+    ...(speech && { speech }),
   };
+}
+
+function normalizeSpeech(value: unknown): Speech | undefined {
+  if (!isObject(value) || typeof value.language !== 'string' || !Object.hasOwn(SPEECH_LANGUAGES, value.language)) return undefined;
+  const side = SIDES.find((s) => s === value.side);
+  return side && { language: value.language, side };
 }
 
 function limit(value: unknown, { min, max }: { min: number; max: number }, fallback: number): number {

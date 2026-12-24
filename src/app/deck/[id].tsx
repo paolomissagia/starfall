@@ -7,6 +7,7 @@ import { findDeck, updateDeck, useStore } from '../../state/store';
 import type { AnswerWith, Deck } from '../../state/types';
 import { BackButton, Button, Muted, Panel, Segmented, T } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
+import { SpeechSettings } from '../../ui/SpeechSettings';
 import { useReviewSummary } from '../../ui/useReviewSummary';
 
 export default function DeckSetup() {
@@ -32,13 +33,15 @@ export default function DeckSetup() {
         <Muted style={styles.legend}>What falls, and what you type</Muted>
         <Segmented<AnswerWith>
           value={deck.settings.answerWith}
-          onChange={(answerWith) => updateDeck(deck.id, { settings: { answerWith } })}
+          onChange={(answerWith) => updateDeck(deck.id, { settings: { ...deck.settings, answerWith } })}
           options={[
             { value: 'back', label: 'See front, type back' },
             { value: 'front', label: 'See back, type front' },
             { value: 'mixed', label: 'Mixed' },
           ]}
         />
+
+        <SpeechSettings deck={deck} />
 
         <Muted style={styles.hint}>
           Type the exact answer before the rock lands and press Enter. Text in (parentheses) is optional. Stuck? Tap the

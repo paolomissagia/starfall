@@ -76,6 +76,25 @@ describe('Engine', () => {
     expect(engine.hud().score).toBeGreaterThan(0);
   });
 
+  it('says which card appeared, was answered, peeked at or missed', () => {
+    const { engine, events } = setup();
+    step(engine, 1);
+    engine.submit('hello');
+    step(engine, 1);
+    const m = engine.meteors[0];
+    engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
+    engine.submit('nope');
+    step(engine, 60);
+    expect(events.feedback.mock.calls).toEqual([
+      ['appear', 0],
+      ['correct', 0],
+      ['appear', 1],
+      ['peek', 1],
+      ['wrong', 1],
+      ['impact', 1],
+    ]);
+  });
+
   it('ignores capitals only when asked to, also when retyping', () => {
     const strict = setup(1).engine;
     step(strict, 1);

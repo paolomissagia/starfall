@@ -1,3 +1,4 @@
+import type { Side } from '../schedule';
 import type { Collection, Topic } from './collection';
 import { GERMAN_A1_IT } from './german-a1-it';
 import { SAMPLES_EN } from './samples-en';
@@ -62,6 +63,19 @@ export function levelLabel(source: string | undefined): string | undefined {
   for (const { name, levels } of LIBRARY) {
     const level = levels.find((l) => l.topics.length > 1 && l.topics.some((t) => t.id === source));
     if (level) return `${name} ${level.name}`;
+  }
+  return undefined;
+}
+
+/** The language a built-in deck teaches, and the side of its cards that is in it. */
+export function findSpeech(source: string | undefined): { language: string; side: Side } | undefined {
+  if (!source) return undefined;
+  for (const language of LIBRARY) {
+    for (const level of language.levels) {
+      if ([fullLevel(language, level), ...level.topics].some((t) => t?.id === source)) {
+        return { language: language.id, side: level.learning };
+      }
+    }
   }
   return undefined;
 }

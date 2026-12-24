@@ -48,7 +48,7 @@ export interface GameEvents {
   hud(state: HudState): void;
   correction(prompt: string, answer: string): void;
   correctionDone(): void;
-  feedback(kind: 'correct' | 'wrong' | 'impact' | 'peek'): void;
+  feedback(kind: 'appear' | 'correct' | 'wrong' | 'impact' | 'peek', cardIndex: number): void;
   /** Once per card, as soon as it's clear whether the player remembered it. */
   graded(cardIndex: number, remembered: boolean): void;
   over(result: GameResult): void;
@@ -219,7 +219,7 @@ export class Engine {
 
     if (this.matches(text, m.answer)) {
       this.destroyMeteor(m);
-      this.events.feedback('correct');
+      this.events.feedback('correct', m.cardIndex);
       return 'correct';
     }
     if (this.isOtherAnswer(text, m)) {
@@ -231,7 +231,7 @@ export class Engine {
     m.wrongs++;
     if (m.wrongs === WRONGS_FOR_MISS) this.recordMiss(m);
     this.emitHud();
-    this.events.feedback('wrong');
+    this.events.feedback('wrong', m.cardIndex);
     return 'wrong';
   }
 
@@ -255,7 +255,7 @@ export class Engine {
       m.peeked = true;
       this.recordMiss(m);
     }
-    this.events.feedback('peek');
+    this.events.feedback('peek', m.cardIndex);
     return true;
   }
 
@@ -435,6 +435,7 @@ export class Engine {
       missed: false,
       seed: Math.random() * 1000,
     });
+    this.events.feedback('appear', cardIndex);
   }
 
   private destroyMeteor(m: Meteor): void {
@@ -471,7 +472,7 @@ export class Engine {
 
     this.state = 'correction';
     this.correctionAnswer = m.answer;
-    this.events.feedback('impact');
+    this.events.feedback('impact', m.cardIndex);
     this.events.correction(m.prompt, m.answer);
     this.emitHud();
   }
