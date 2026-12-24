@@ -1,7 +1,4 @@
-import { StyleSheet } from 'react-native';
-
-import { BackButton, Muted, Panel, T } from '../ui/kit';
-import { Screen } from '../ui/Screen';
+import { Article } from '../ui/Article';
 
 const UPDATED = '23 December 2026';
 
@@ -41,28 +38,5 @@ const SECTIONS: [string, string][] = [
 ];
 
 export default function Privacy() {
-  return (
-    <Screen narrow>
-      <Panel>
-        <BackButton label="← Back" />
-        <T weight="bold" style={styles.title}>
-          Privacy policy
-        </T>
-        <Muted style={styles.updated}>Last updated {UPDATED}</Muted>
-        {SECTIONS.map(([heading, body]) => (
-          <T key={heading} style={styles.section}>
-            <T weight="semibold">{heading}</T>
-            {'\n'}
-            <Muted>{body}</Muted>
-          </T>
-        ))}
-      </Panel>
-    </Screen>
-  );
+  return <Article title="Privacy policy" note={`Last updated ${UPDATED}`} sections={SECTIONS} />;
 }
-
-const styles = StyleSheet.create({
-  title: { fontSize: 26 },
-  updated: { fontSize: 13, marginBottom: 8 },
-  section: { marginTop: 14, lineHeight: 23 },
-});

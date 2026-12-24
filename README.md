@@ -83,6 +83,8 @@ The arrows button above the decks lets you drag them into your own order. Until 
 
 ## Scheduling
 
+Players can read a plain-language version of this under **How reviews work** (`src/app/help.tsx`), linked from the home screen and a deck's stats. Update it when these rules change.
+
 Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice.
 
 - **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
@@ -96,7 +98,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, cards and stats, play, results |
+| `src/app/` | Screens (Expo Router): home, built-in decks, settings, import preview, deck setup, cards and stats, play, results, help, privacy |
 | `src/core/` | Deck parser, answer checking, review scheduling (`schedule.ts`) and queue (`review.ts`). Plain TypeScript |
 | `src/core/library/` | The built-in decks |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |

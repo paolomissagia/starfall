@@ -123,9 +123,14 @@ export default function Home() {
 
       <View style={styles.footer}>
         <UpdateCheck />
-        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.privacy}>
-          <Muted style={styles.small}>Privacy policy</Muted>
-        </Pressable>
+        <View style={styles.links}>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/help')} style={styles.link}>
+            <Muted style={styles.small}>How reviews work</Muted>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.link}>
+            <Muted style={styles.small}>Privacy policy</Muted>
+          </Pressable>
+        </View>
       </View>
     </Screen>
   );
@@ -308,5 +313,6 @@ const styles = StyleSheet.create({
   chipIcon: { fontSize: 18, color: colors.accent },
   chipLabel: { fontSize: 14 },
   footer: { alignItems: 'center', marginTop: 16, gap: 4 },
-  privacy: { padding: 8 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  link: { padding: 8 },
 });

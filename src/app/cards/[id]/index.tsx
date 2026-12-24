@@ -52,6 +52,9 @@ function CardList({ deck }: { deck: Deck }) {
             <Muted style={styles.small}>
               Only the first try each day counts as a review. Tap a card to edit or delete it.
             </Muted>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/help')} style={styles.help}>
+              <T style={[styles.small, styles.helpText]}>How reviews work</T>
+            </Pressable>
           </View>
         }
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40 }]}
@@ -101,6 +104,8 @@ const styles = StyleSheet.create({
   },
   value: { fontSize: 20 },
   small: { fontSize: 13 },
+  help: { alignSelf: 'flex-start', paddingVertical: 8 },
+  helpText: { color: colors.accent },
   row: {
     gap: 2,
     paddingHorizontal: 16,
