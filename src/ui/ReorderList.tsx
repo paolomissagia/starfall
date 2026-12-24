@@ -101,6 +101,7 @@ const styles = StyleSheet.create({
   },
   dragging: { zIndex: 1, borderColor: colors.accent, backgroundColor: '#1d2047' },
   name: { flex: 1, fontSize: 16 },
-  handle: { width: 56, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  // Centred where the play button is on a normal row.
+  handle: { width: 60, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 4 },
   bar: { width: 18, height: 2, borderRadius: 1, backgroundColor: colors.muted },
 });

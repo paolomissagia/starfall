@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Icon, type IconName } from './icons';
 import { colors, fonts, radius } from './theme';
 
 export function T({ style, weight = 'regular', ...props }: TextProps & { weight?: keyof typeof fonts }) {
@@ -62,6 +63,31 @@ export function Button({
       <T weight="semibold" style={[styles.buttonText, (variant === 'primary' || variant === 'danger') && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
         {label}
       </T>
+    </Pressable>
+  );
+}
+
+/** A button that is only an icon; `label` is what screen readers say. */
+export function IconButton({
+  icon,
+  label,
+  color = colors.muted,
+  style,
+  ...props
+}: PressableProps & { icon: IconName; label: string; color?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      {...props}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.iconButton,
+        (pressed || hovered) && styles.ghostActive,
+        style,
+      ]}
+    >
+      <Icon name={icon} color={color} />
     </Pressable>
   );
 }
@@ -166,6 +192,7 @@ const styles = StyleSheet.create({
   dangerActive: { backgroundColor: '#ff8a7c' },
   ghost: { paddingHorizontal: 8 },
   ghostActive: { backgroundColor: 'rgba(255,255,255,0.05)' },
+  iconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   big: { minHeight: 54, paddingVertical: 14 },
   buttonText: { fontSize: 16 },
   primaryText: { color: colors.accentText },

@@ -11,7 +11,7 @@ import { useFileDrop } from '../files/useFileDrop';
 import { setPending, useStore } from '../state/store';
 import type { Deck } from '../state/types';
 import { DeckMenu } from '../ui/DeckMenu';
-import { Button, Muted, T } from '../ui/kit';
+import { Button, IconButton, Muted, T } from '../ui/kit';
 import { HeroMeteors } from '../ui/HeroMeteors';
 import { ReorderList } from '../ui/ReorderList';
 import { Screen } from '../ui/Screen';
@@ -98,16 +98,13 @@ export default function Home() {
           <View style={styles.sectionHead}>
             <SectionLabel label="Your decks" />
             {decks.length > 1 && (
-              <Pressable
-                accessibilityRole="button"
+              <IconButton
+                icon={reordering ? 'done' : 'reorder'}
+                label={reordering ? 'Done reordering' : 'Reorder decks'}
+                color={reordering ? colors.accent : colors.muted}
                 onPress={() => setReordering(!reordering)}
-                hitSlop={14}
-                style={({ pressed }) => pressed && { opacity: 0.6 }}
-              >
-                <T weight="medium" style={[styles.small, { color: reordering ? colors.accent : colors.muted }]}>
-                  {reordering ? 'Done' : 'Reorder'}
-                </T>
-              </Pressable>
+                style={styles.reorder}
+              />
             )}
           </View>
           {reordering && decks.length > 1 ? (
@@ -158,7 +155,7 @@ function BrandBar() {
         Starfall
       </T>
       <View style={{ flex: 1 }} />
-      <Button variant="ghost" label="Settings" onPress={() => router.push('/settings')} style={styles.settings} />
+      <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} style={styles.settings} />
     </View>
   );
 }
@@ -252,10 +249,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
   },
-  settings: { marginRight: -8 },
+  // Centred above the play buttons and drag handles, like `reorder`.
+  settings: { marginRight: 13 },
   brandTitle: { fontSize: 26, letterSpacing: -0.8 },
   section: { gap: 10, marginBottom: 14 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Keeps the button from making the heading taller.
+  reorder: { marginRight: 13, marginVertical: -10 },
   sectionLabel: { fontSize: 12, letterSpacing: 1.4, marginBottom: 2 },
   formats: { fontSize: 13, textAlign: 'center', marginTop: 2 },
   dropBanner: {
