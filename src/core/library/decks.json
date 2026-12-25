@@ -45,8 +45,7 @@
      [32, "il nome", "der Vorname"],
      [33, "il cognome", "der Nachname"],
      [34, "l'indirizzo", "die Adresse"],
-     [35, "il numero di telefono", "die Telefonnummer"],
-     [36, "l'età", "das Alter"]
+     [35, "il numero di telefono", "die Telefonnummer"]
     ]
    },
    {
@@ -80,13 +79,8 @@
      [25, "la tedesca", "die Deutsche"],
      [26, "la lingua", "die Sprache"],
      [27, "il paese (nazione)", "das Land"],
-     [28, "il paese (villaggio)", "das Dorf"],
-     [29, "la città", "die Stadt"],
      [30, "la capitale", "die Hauptstadt"],
-     [31, "il mondo", "die Welt"],
-     [32, "la nazionalità", "die Nationalität"],
-     [33, "parlare", "sprechen"],
-     [34, "abitare", "wohnen"]
+     [31, "il mondo", "die Welt"]
     ]
    },
    {
@@ -122,7 +116,6 @@
      [27, "il vicino di casa", "der Nachbar"],
      [28, "la vicina di casa", "die Nachbarin"],
      [29, "la gente", "die Leute"],
-     [30, "il compleanno", "der Geburtstag"],
      [31, "sposato", "verheiratet"],
      [32, "single", "ledig"],
      [33, "divorziato", "geschieden"],
@@ -406,7 +399,9 @@
      [36, "vicino", "nah"],
      [37, "lontano", "weit"],
      [38, "qui", "hier"],
-     [39, "lì", "dort"]
+     [39, "lì", "dort"],
+     [40, "la città", "die Stadt"],
+     [41, "il paese (villaggio)", "das Dorf"]
     ]
    },
    {
@@ -530,7 +525,9 @@
      [34, "credere", "glauben"],
      [35, "piacere (verbo)", "gefallen"],
      [36, "appartenere", "gehören"],
-     [37, "amare", "lieben"]
+     [37, "amare", "lieben"],
+     [38, "parlare", "sprechen"],
+     [39, "abitare", "wohnen"]
     ]
    },
    {
