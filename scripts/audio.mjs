@@ -4,7 +4,7 @@
  * The app plays these files; other languages use the voice of the device.
  *
  * Usage:
- *   AZURE_SPEECH_KEY=… AZURE_SPEECH_REGION=… node scripts/audio.mjs
+ *   node scripts/audio.mjs           # needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION, from .env.local or the shell
  *   node scripts/audio.mjs --check   # change nothing; fail if a recording is missing (npm test runs this)
  *
  * Only what's missing is recorded, so it can be stopped and run again. A file is named after the
@@ -87,9 +87,11 @@ if (process.argv.includes('--check')) {
 }
 
 if (missing.length > 0) {
+  const envFile = path.join(ROOT_DIR, '.env.local');
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
   const { AZURE_SPEECH_KEY: key, AZURE_SPEECH_REGION: region } = process.env;
   if (!key || !region) {
-    console.error(`${missing.length} words need recording. Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION.`);
+    console.error(`${missing.length} words need recording. Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in .env.local.`);
     process.exit(1);
   }
   // Azure may count the markup too, so this counts all of it.

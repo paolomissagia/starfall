@@ -97,7 +97,14 @@ The language comes from `code` in `decks/index.json`, and the side from `learnin
 `decks/voices.json` has the Azure Speech voice of each recorded language. `scripts/audio.mjs` records every word with it into `assets/audio/` and lists the files in `src/audio/recordings.ts`:
 
 ```sh
-AZURE_SPEECH_KEY=… AZURE_SPEECH_REGION=francecentral node scripts/audio.mjs
+node scripts/audio.mjs
+```
+
+It reads the key and region of the Speech resource from `.env.local`, which git ignores:
+
+```sh
+AZURE_SPEECH_KEY=…
+AZURE_SPEECH_REGION=francecentral
 ```
 
 It only records what's missing and deletes what no card uses, so run it after any change to the words or voices. `npm test` fails until every word is recorded. A free (F0) Speech resource is enough: it allows 20 requests a minute, so a whole language takes a while. Never commit the key; the app doesn't need it.

@@ -4,7 +4,6 @@ id,front,back
 3,il cane,der Hund
 4,il gatto,die Katze
 5,il coniglio,das Kaninchen
-6,il criceto,der Hamster
 7,il topo,die Maus
 8,l'uccello,der Vogel
 9,il pappagallo,der Papagei
@@ -13,14 +12,11 @@ id,front,back
 12,la mucca,die Kuh
 13,il maiale,das Schwein
 14,la pecora,das Schaf
-15,l'asino,der Esel
 16,la gallina,das Huhn
 17,l'anatra,die Ente
-18,l'oca,die Gans
 19,la volpe,der Fuchs
 20,il lupo,der Wolf
 21,l'orso,der Bär
-22,la lepre,der Hase
 23,il leone,der Löwe
 24,la tigre,der Tiger
 25,l'elefante,der Elefant
@@ -29,7 +25,6 @@ id,front,back
 28,il serpente,die Schlange
 29,la rana,der Frosch
 30,il delfino,der Delfin
-31,la balena,der Wal
 32,l'ape,die Biene
 33,la mosca,die Fliege
 34,la zanzara,die Mücke

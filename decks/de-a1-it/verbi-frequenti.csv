@@ -30,7 +30,7 @@ id,front,back
 29,alzarsi,aufstehen
 30,scrivere,schreiben
 31,telefonare,telefonieren
-32,chiamare,anrufen
+32,chiamare (al telefono),anrufen
 33,pensare,denken
 34,credere,glauben
 35,piacere (verbo),gefallen
@@ -38,3 +38,6 @@ id,front,back
 37,amare,lieben
 38,parlare,sprechen
 39,abitare,wohnen
+40,capire,verstehen
+41,vivere,leben
+42,restare,bleiben

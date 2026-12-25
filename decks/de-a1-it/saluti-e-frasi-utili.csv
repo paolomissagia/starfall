@@ -3,14 +3,14 @@ id,front,back
 2,buongiorno (di mattina),Guten Morgen
 3,buonasera,Guten Abend
 4,buonanotte,Gute Nacht
-5,ciao (quando arrivi),Hallo
-6,ciao (quando vai via),Tschüss
+5,ciao (quando arrivi),hallo
+6,ciao (quando vai via),tschüss
 7,arrivederci,Auf Wiedersehen
 8,a presto,Bis bald
 9,a domani,Bis morgen
-10,grazie,Danke
+10,grazie,danke
 11,grazie mille,Vielen Dank
-12,per favore,Bitte
+12,per favore,bitte
 13,scusi,Entschuldigung
 14,come stai?,Wie geht's?
 15,come sta? (Lei),Wie geht es Ihnen?
@@ -18,19 +18,19 @@ id,front,back
 17,come ti chiami?,Wie heißt du?
 18,mi chiamo Anna,Ich heiße Anna
 19,piacere,Freut mich
-20,come prego?,Wie bitte?
+20,come scusi?,Wie bitte?
 21,non capisco,Ich verstehe nicht
 22,non lo so,Ich weiß es nicht
-23,sì,Ja
-24,no,Nein
-25,benvenuto,Willkommen
+23,sì,ja
+24,no,nein
+25,benvenuto,willkommen
 26,buon appetito,Guten Appetit
-27,salute!,Prost
+27,salute! (brindisi),prost
 28,buon compleanno,Alles Gute zum Geburtstag
 29,buon fine settimana,Schönes Wochenende
 30,signore,Herr
 31,signora,Frau
-32,il nome,der Vorname
+32,il nome,der Name
 33,il cognome,der Nachname
 34,l'indirizzo,die Adresse
 35,il numero di telefono,die Telefonnummer

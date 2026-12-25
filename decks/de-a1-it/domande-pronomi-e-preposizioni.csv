@@ -1,0 +1,31 @@
+id,front,back
+1,chi?,wer?
+2,che cosa?,was?
+3,dove?,wo?
+4,dove? (con movimento),wohin?
+5,da dove?,woher?
+6,quando?,wann?
+7,perché? (domanda),warum?
+8,come?,wie?
+9,quanto?,wie viel?
+10,quanti?,wie viele?
+11,io,ich
+12,tu,du
+13,lui,er
+14,lei,sie (singolare)
+15,noi,wir
+16,voi,ihr
+17,loro,sie (plurale)
+18,Lei (forma di cortesia),Sie
+19,e,und
+20,o,oder
+21,ma,aber
+22,con,mit
+23,senza,ohne
+24,in,in
+25,per,für
+26,su,auf
+27,sotto,unter
+28,davanti a,vor
+29,dietro,hinter
+30,accanto a,neben
