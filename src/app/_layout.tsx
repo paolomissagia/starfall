@@ -14,7 +14,7 @@ import { View } from 'react-native';
 import { useReminders } from '../reminders/useReminders';
 import { loadProgress, useStore } from '../state/store';
 import { colors } from '../ui/theme';
-import { ToastHost } from '../ui/toast';
+import { toast, ToastHost } from '../ui/toast';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -26,12 +26,22 @@ export default function RootLayout() {
     SpaceGrotesk_700Bold,
   });
   const progressLoaded = useStore((s) => s.loaded);
+  const saveFailed = useStore((s) => s.saveFailed);
+  const loadFailed = useStore((s) => s.loadFailed);
   const ready = (fontsLoaded || !!fontError) && progressLoaded;
   useReminders();
 
   useEffect(() => {
     void loadProgress();
   }, []);
+
+  useEffect(() => {
+    if (saveFailed) toast('Saving failed, so review progress may be lost when you close the app.');
+  }, [saveFailed]);
+
+  useEffect(() => {
+    if (loadFailed) toast("Your progress couldn't be read, so reviews won't be saved. Restart the app to try again.");
+  }, [loadFailed]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

@@ -66,7 +66,7 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
   const insets = useSafeAreaInsets();
   const compact = useCompact();
   const inputRef = useRef<TextInputInstance>(null);
-  const [correction, setCorrection] = useState<{ prompt: string; answer: string } | null>(null);
+  const [correction, setCorrection] = useState<{ prompt: string; answer: string; cardIndex: number } | null>(null);
   const [paused, setPaused] = useState(false);
 
   // The engine lives for the whole run; handlers are (re)attached in an effect below.
@@ -96,10 +96,13 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
     inputRef.current?.focus();
   }, [sound]);
 
+  const handleGraded = useEffectEvent(onGraded);
+  const handleOver = useEffectEvent(onOver);
+
   useEffect(() => {
     engine.listen({
       hud: setHud,
-      correction: (prompt, ans) => setCorrection({ prompt, answer: ans }),
+      correction: (prompt, ans, cardIndex) => setCorrection({ prompt, answer: ans, cardIndex }),
       correctionDone: () => setCorrection(null),
       feedback: (kind, cardIndex) => {
         say(kind, cardIndex);
@@ -108,10 +111,10 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
         else if (kind === 'wrong') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         else if (kind === 'correct') void Haptics.selectionAsync();
       },
-      graded: onGraded,
-      over: onOver,
+      graded: handleGraded,
+      over: handleOver,
     });
-  }, [engine, onGraded, onOver]);
+  }, [engine]);
 
   const picture = useSharedValue(getEmptyPicture());
 
@@ -141,6 +144,7 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
   const pause = useCallback(() => {
     engine.pause();
     stopSpeaking();
+    inputRef.current?.blur();
     setPaused(engine.paused);
   }, [engine]);
   const resume = () => {
@@ -257,16 +261,31 @@ function Playfield({ cards, otherAnswers, ignoreCase, speech, onGraded, onOver, 
           onPause={pause}
           onLayout={onHudLayout}
         />
-        {correction && !paused && <CorrectionCard prompt={correction.prompt} answer={correction.answer} />}
-        {paused && <PauseMenu onResume={resume} onEnd={endRun} />}
+        {correction && !paused && (
+          <CorrectionCard
+            prompt={correction.prompt}
+            answer={correction.answer}
+            word={speech.words[correction.cardIndex]}
+            onListen={
+              voice && speech.words[correction.cardIndex]
+                ? () => {
+                    speak(speech.words[correction.cardIndex], voice);
+                    inputRef.current?.focus();
+                  }
+                : undefined
+            }
+          />
+        )}
 
         <AnswerBox
           inputRef={inputRef}
           correcting={!!correction}
+          editable={!paused}
           bottom={Math.max(insets.bottom, 12) + 8}
           onSubmit={(text) => engine.submit(text)}
           onLayout={onAnswerLayout}
         />
+        {paused && <PauseMenu onResume={resume} onEnd={endRun} />}
       </View>
     </KeyboardAvoidingView>
   );

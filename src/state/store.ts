@@ -8,11 +8,14 @@ import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
 import type { GameResult } from '../game/engine';
 import {
   DIRECTIONS_KEY,
+  LAST_DECK_KEY,
   parseAppSettings,
+  parseBackup,
   parseDirections,
   parseProgress,
   PROGRESS_PREFIX,
   SETTINGS_KEY,
+  type Backup,
 } from './persistence';
 import { DEFAULT_APP_SETTINGS, type AnswerWith, type AppSettings, type Deck } from './types';
 
@@ -26,6 +29,8 @@ import { DEFAULT_APP_SETTINGS, type AnswerWith, type AppSettings, type Deck } fr
 export interface LastRun {
   deckId: string;
   result: GameResult;
+  /** Spoken form of each card in the run, indexed by `cardIndex` for replaying missed words. */
+  spokenWords?: string[];
 }
 
 interface State {
@@ -33,9 +38,10 @@ interface State {
   /** Every deck in the app. A card that is in two (a topic and its whole level) has the same progress in both. */
   decks: Deck[];
   settings: AppSettings;
+  lastDeckId: string | null;
   lastRun: LastRun | null;
   saveFailed: boolean;
-  /** Saved progress couldn't be read. Reviews aren't saved this session, so as not to overwrite it. */
+  /** Saved data couldn't be read. Nothing is written this session, so as not to overwrite it. */
   loadFailed: boolean;
 }
 
@@ -43,6 +49,7 @@ let state: State = {
   loaded: false,
   decks: DECKS.map((d) => ({ ...d, answerWith: 'back' })),
   settings: DEFAULT_APP_SETTINGS,
+  lastDeckId: null,
   lastRun: null,
   saveFailed: false,
   loadFailed: false,
@@ -75,11 +82,16 @@ let loading: Promise<void> | null = null;
 
 export function loadProgress(): Promise<void> {
   loading ??= (async () => {
-    const settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY).catch(() => null));
-    const directions = parseDirections(await AsyncStorage.getItem(DIRECTIONS_KEY).catch(() => null));
+    let settings = DEFAULT_APP_SETTINGS;
+    let directions: Record<string, AnswerWith> = {};
+    let lastDeckId: string | null = null;
     const progress = new Map<string, Progress>();
     let loadFailed = false;
     try {
+      settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY));
+      directions = parseDirections(await AsyncStorage.getItem(DIRECTIONS_KEY));
+      const storedLastDeck = await AsyncStorage.getItem(LAST_DECK_KEY);
+      if (storedLastDeck && DECKS.some((d) => d.id === storedLastDeck)) lastDeckId = storedLastDeck;
       const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PROGRESS_PREFIX));
       for (const [key, text] of await AsyncStorage.multiGet(keys)) {
         const srs = parseProgress(text);
@@ -96,7 +108,7 @@ export function loadProgress(): Promise<void> {
         return srs ? { ...card, srs } : card;
       }),
     }));
-    set({ loaded: true, settings, decks, loadFailed });
+    set({ loaded: true, settings, decks, lastDeckId, loadFailed });
   })();
   return loading;
 }
@@ -170,13 +182,81 @@ export function recordReview(cardId: string, side: Side, remembered: boolean, no
 /** Chooses what falls and what to type in a deck. */
 export function setDirection(deckId: string, answerWith: AnswerWith): void {
   set({ decks: state.decks.map((d) => (d.id === deckId ? { ...d, answerWith } : d)) });
-  save(DIRECTIONS_KEY, Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])));
+  if (!state.loadFailed) save(DIRECTIONS_KEY, Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])));
 }
 
 /** Changes settings that apply to every deck. */
 export function updateSettings(patch: Partial<AppSettings>): void {
   set({ settings: { ...state.settings, ...patch } });
+  if (!state.loadFailed) save(SETTINGS_KEY, state.settings);
+}
+
+/** Remembers the deck the player most recently played, for quick resume on Home. */
+export function rememberDeck(deckId: string): void {
+  if (state.lastDeckId === deckId || !state.decks.some((d) => d.id === deckId)) return;
+  set({ lastDeckId: deckId });
+  if (!state.loadFailed) queue(LAST_DECK_KEY, deckId);
+}
+
+/** Serializes all settings, directions and review progress to a JSON backup string. */
+export function exportBackup(): string {
+  const progress: Record<string, Progress> = {};
+  for (const deck of state.decks) {
+    if (deck.whole) continue;
+    for (const card of deck.cards) {
+      if (card.srs) progress[card.id] = card.srs;
+    }
+  }
+  const backup: Backup = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: state.settings,
+    directions: Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])),
+    progress,
+    ...(state.lastDeckId ? { lastDeck: state.lastDeckId } : {}),
+  };
+  return JSON.stringify(backup, null, 2);
+}
+
+/**
+ * Restores settings, directions and card progress from a JSON backup string.
+ * Returns the number of matching cards restored, or null if the backup is invalid.
+ */
+export async function importBackup(text: string): Promise<{ cards: number } | null> {
+  const backup = parseBackup(text);
+  if (!backup) return null;
+  const progress = new Map(Object.entries(backup.progress));
+  const lastDeckId = backup.lastDeck && DECKS.some((d) => d.id === backup.lastDeck) ? backup.lastDeck : null;
+  const restoredIds = new Set<string>();
+  const decks: Deck[] = DECKS.map((deck) => ({
+    ...deck,
+    answerWith: backup.directions[deck.id] ?? 'back',
+    cards: deck.cards.map((card) => {
+      const srs = progress.get(card.id);
+      if (srs) restoredIds.add(card.id);
+      return srs ? { ...card, srs } : card;
+    }),
+  }));
+
+  set({ decks, settings: backup.settings, lastDeckId, loadFailed: false });
+
+  // Remove stale progress keys that aren't in the backup before writing the restored data.
+  try {
+    const existing = (await AsyncStorage.getAllKeys()).filter(
+      (k) => k.startsWith(PROGRESS_PREFIX) && !restoredIds.has(k.slice(PROGRESS_PREFIX.length)),
+    );
+    if (existing.length > 0) await AsyncStorage.multiRemove(existing);
+  } catch {
+    set({ saveFailed: true });
+  }
+
   save(SETTINGS_KEY, state.settings);
+  save(DIRECTIONS_KEY, Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])));
+  if (lastDeckId) queue(LAST_DECK_KEY, lastDeckId);
+  else void AsyncStorage.removeItem(LAST_DECK_KEY).catch(() => {});
+  for (const id of restoredIds) save(PROGRESS_PREFIX + id, backup.progress[id]);
+  await flushWrites();
+  return { cards: restoredIds.size };
 }
 
 /**

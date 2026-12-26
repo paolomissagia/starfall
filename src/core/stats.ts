@@ -1,7 +1,7 @@
 import type { AnswerWith } from '../state/types';
 import type { Card } from './card';
 import { describeDay, SIDES } from './review';
-import { isDue } from './schedule';
+import { isDue, nextDayStart, reviewedToday } from './schedule';
 
 /** `new` has a side that was never reviewed, `due` can be reviewed today, `scheduled` comes back later. */
 type CardStatus = 'new' | 'due' | 'scheduled';
@@ -32,8 +32,12 @@ export function cardStats({ srs }: Card, answerWith: AnswerWith, now: number): C
 
   const sides = SIDES[answerWith].map((side) => srs?.[side]);
   const seen = sides.filter((s) => s !== undefined);
-  if (seen.some((s) => isDue(s, now))) return { ...counts, status: 'due', next: null };
+  const seenToday = [srs?.back, srs?.front].some((s) => s && reviewedToday(s, now));
+  const hasDue = seen.some((s) => isDue(s, now));
+  // Reviewing one side today holds the other side back until tomorrow, so it isn't due today.
+  if (hasDue && !seenToday) return { ...counts, status: 'due', next: null };
   if (seen.length < sides.length) return { ...counts, status: 'new', next: null };
+  if (hasDue) return { ...counts, status: 'scheduled', next: nextDayStart(now) };
   return { ...counts, status: 'scheduled', next: Math.min(...seen.map((s) => s.due)) };
 }
 

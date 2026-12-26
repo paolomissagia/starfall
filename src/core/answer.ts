@@ -43,7 +43,16 @@ function acceptedAnswers(answer: string): string[] {
   without = normalize(without);
   // "ciao (Anna)! come va?" leaves a space before the exclamation mark.
   const closedUp = without.replace(/ ([:!?])/g, '$1');
-  return [full, without, closedUp, normalize(full.replace(/[()]/g, ''))].filter(Boolean);
+  // "dove? (con movimento)" also accepts "dove (con movimento)" without the question mark.
+  const noMarkBeforeParen = normalize(full.replace(/\s*[.!?。]+(?=\s*\()/g, ''));
+  return [
+    full,
+    without,
+    closedUp,
+    normalize(full.replace(/[()]/g, '')),
+    noMarkBeforeParen,
+    normalize(noMarkBeforeParen.replace(/[()]/g, '')),
+  ].filter(Boolean);
 }
 
 export function isCorrect(input: string, answer: string, ignoreCase = false): boolean {

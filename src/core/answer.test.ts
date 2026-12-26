@@ -38,6 +38,8 @@ describe('isCorrect', () => {
     expect(ok('Danke.', 'Danke')).toBe(true);
     expect(ok('Ça va', 'Ça va ?')).toBe(true);
     expect(ok('Wie geht es Ihnen', 'Wie geht es Ihnen? (cortesia)')).toBe(true);
+    expect(ok('dove (con movimento)', 'dove? (con movimento)')).toBe(true);
+    expect(ok('dove con movimento', 'dove? (con movimento)')).toBe(true);
     expect(ok('Gut, danke', 'Gut, danke.')).toBe(true);
     expect(ok('es regnet', 'Es regnet.')).toBe(false);
     expect(ok('?', '?')).toBe(true);

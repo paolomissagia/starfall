@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { ReminderSettings } from '../reminders/ReminderSettings';
-import { updateSettings, useStore } from '../state/store';
+import { exportBackup, importBackup, updateSettings, useStore } from '../state/store';
 import { LIMIT_RANGES } from '../state/types';
-import { BackButton, fieldStyle, H2, Muted, Panel, Segmented } from '../ui/kit';
+import { BackButton, Button, fieldStyle, H2, Muted, Panel, Segmented } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { fonts } from '../ui/theme';
+import { toast } from '../ui/toast';
 
 /** Settings that apply to every deck. */
 export default function Settings() {
@@ -51,8 +52,113 @@ export default function Settings() {
           </Muted>
         </View>
         <ReminderSettings />
+        <BackupSettings />
       </Panel>
     </Screen>
+  );
+}
+
+/** Exports or restores progress and settings as JSON, without any account or server. */
+function BackupSettings() {
+  const [importing, setImporting] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const onExport = async () => {
+    const json = exportBackup();
+    if (Platform.OS === 'web') {
+      const date = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `starfall-backup-${date}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Backup downloaded.');
+      return;
+    }
+    try {
+      await Share.share({ message: json, title: 'Starfall backup' });
+    } catch {
+      toast("Couldn't share backup.");
+    }
+  };
+
+  const restore = async (raw: string) => {
+    if (!raw.trim() || busy) return;
+    setBusy(true);
+    try {
+      const result = await importBackup(raw);
+      if (!result) {
+        toast("That doesn't look like a Starfall backup.");
+        return;
+      }
+      setImporting(false);
+      setText('');
+      toast(`Restored ${result.cards} card${result.cards === 1 ? '' : 's'}.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pickWebFile = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) void file.text().then(restore);
+    };
+    input.click();
+  };
+
+  return (
+    <View style={styles.section}>
+      <H2>Progress backup</H2>
+      <Muted style={styles.text}>
+        Save a copy of your review history and settings, or restore one on another device.
+      </Muted>
+      <View style={styles.backupActions}>
+        <Button label="Export" onPress={() => void onExport()} style={styles.backupButton} />
+        <Button
+          label={importing ? 'Cancel' : 'Import'}
+          onPress={() => {
+            setImporting((v) => !v);
+            setText('');
+          }}
+          style={styles.backupButton}
+        />
+      </View>
+      {importing && (
+        <View style={styles.importBox}>
+          <Muted style={styles.text}>
+            Importing replaces your current progress on this device.
+          </Muted>
+          {Platform.OS === 'web' && (
+            <Button label="Choose backup file" onPress={pickWebFile} style={styles.note} />
+          )}
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder="Paste backup JSON here"
+            placeholderTextColor="rgba(154,160,200,0.8)"
+            multiline
+            autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Backup JSON"
+            style={[fieldStyle, styles.backupInput]}
+          />
+          <Button
+            variant="primary"
+            label={busy ? 'Restoring…' : 'Restore backup'}
+            disabled={!text.trim() || busy}
+            onPress={() => void restore(text)}
+            style={styles.note}
+          />
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -98,4 +204,16 @@ const styles = StyleSheet.create({
   limit: { flex: 1 },
   limitLabel: { fontSize: 13, marginBottom: 8 },
   limitInput: { fontFamily: fonts.medium, fontSize: 17, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44 },
+  backupActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  backupButton: { flex: 1 },
+  importBox: { marginTop: 14 },
+  backupInput: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 96,
+    marginTop: 12,
+    textAlignVertical: 'top',
+  },
 });

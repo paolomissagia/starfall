@@ -47,14 +47,23 @@ export function planReminders(
 
 /** What there is to play at `at`, or null if nothing. */
 function describe(decks: readonly ReminderDeck[], limits: DailyLimits, at: number) {
+  const byLevel = new Map<string, ReminderDeck[]>();
+  for (const deck of decks) {
+    const level = levelOf(deck.id);
+    const list = byLevel.get(level);
+    if (list) list.push(deck);
+    else byLevel.set(level, [deck]);
+  }
+  const levels = [...byLevel.values()];
+  // Once a player starts any level, only remind about levels they have started so untouched
+  // bundled languages don't trigger "New cards are waiting" after they've finished for the day.
+  const started = levels.filter((group) => group.some((d) => d.cards.some((c) => c.srs !== undefined)));
+  const active = started.length > 0 ? started : levels;
+
   let count = 0;
   let fresh = false;
-  for (const level of new Set(decks.map((d) => levelOf(d.id)))) {
-    const play = playable(
-      decks.filter((d) => levelOf(d.id) === level),
-      limits,
-      at,
-    );
+  for (const group of active) {
+    const play = playable(group, limits, at);
     count += play.due;
     fresh ||= play.fresh;
   }

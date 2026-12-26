@@ -115,8 +115,9 @@ describe('Engine', () => {
     step(engine, 1);
     const answer = engine.meteors[0].answer;
     step(engine, 30);
-    expect(events.correction).toHaveBeenCalledWith(expect.any(String), answer);
+    expect(events.correction).toHaveBeenCalledWith(expect.any(String), answer, 0);
     expect(engine.state).toBe('correction');
+    expect(engine.submit('   ')).toBe('empty');
     expect(engine.submit('nope')).toBe('wrong');
     expect(engine.submit(answer)).toBe('correct');
     expect(engine.state).toBe('playing');

@@ -73,9 +73,14 @@ export function summarize(cards: readonly Card[], settings: PlanSettings, now: n
   };
 }
 
+function daySeed(now: number): number {
+  const d = new Date(dayStart(now));
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
 function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay, used }: PlanSettings, now: number) {
   const sides = SIDES[answerWith];
-  const seed = Math.round(dayStart(now) / DAY_MS);
+  const seed = daySeed(now);
   const due: { item: ReviewItem; day: number; rank: number }[] = [];
   const unseen: { item: ReviewItem; rank: number }[] = [];
   // Held back until tomorrow because the card's other side is shown today.
@@ -129,14 +134,16 @@ function plan(cards: readonly Card[], { answerWith, newPerDay, reviewsPerDay, us
   };
 }
 
-// Decks are only replaced, never changed in place, so each version is counted once a day.
-const usageCache = new WeakMap<readonly Card[], { day: number; usage: DailyUsage }>();
+// Decks are only replaced, never changed in place, so each version is counted once per study day.
+// A small per-version Map lets future-day reminder planning share the cache without evicting today.
+const usageCache = new WeakMap<readonly Card[], Map<number, DailyUsage>>();
 
 /** How many of a deck's cards were done today, each side counted separately. */
 export function dailyUsage(cards: readonly Card[], now: number): DailyUsage {
   const day = dayStart(now);
-  const cached = usageCache.get(cards);
-  if (cached?.day === day) return cached.usage;
+  let byDay = usageCache.get(cards);
+  const cached = byDay?.get(day);
+  if (cached) return cached;
   const usage = { fresh: 0, total: 0 };
   for (const { srs } of cards) {
     for (const s of [srs?.back, srs?.front]) {
@@ -146,7 +153,13 @@ export function dailyUsage(cards: readonly Card[], now: number): DailyUsage {
       if (introduced || reviewedToday(s, now)) usage.total++;
     }
   }
-  usageCache.set(cards, { day, usage });
+  if (!byDay) {
+    byDay = new Map();
+    usageCache.set(cards, byDay);
+  } else if (byDay.size >= 20) {
+    byDay.clear();
+  }
+  byDay.set(day, usage);
   return usage;
 }
 

@@ -39,11 +39,13 @@ export function ReminderSettings() {
   const date = new Date();
   date.setHours(0, time, 0, 0);
   const label = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const hour12 = Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12;
+  const is24Hour = hour12 !== undefined ? !hour12 : !/[ap]\.?m/i.test(label);
   const picker = (
     <DateTimePicker
       mode="time"
       value={date}
-      is24Hour={!/[ap]\.?m/i.test(label)}
+      is24Hour={is24Hour}
       accentColor={colors.accent}
       themeVariant="dark"
       onValueChange={(_, picked) => {

@@ -50,4 +50,12 @@ describe('planReminders', () => {
     const plan = planReminders([deck([card('a', morning)])], LIMITS, NINE, morning);
     expect(plan[0].at).toBe(at(11));
   });
+
+  it('ignores untouched levels once the player has started another level', () => {
+    const morning = at(10, 7);
+    // The player finished today's limit in German; untouched Spanish must not trigger a reminder today.
+    const decks = [deck([card('a', morning)]), deck([card('b')], false, 'es/topic')];
+    const plan = planReminders(decks, { newPerDay: 1, reviewsPerDay: 200 }, NINE, morning);
+    expect(plan[0]).toEqual({ at: at(11), title: 'Time to review', body: '1 card is due.' });
+  });
 });

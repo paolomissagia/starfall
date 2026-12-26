@@ -9,6 +9,7 @@ const isNative = Platform.OS !== 'web';
 interface Props {
   inputRef: RefObject<TextInputInstance | null>;
   correcting: boolean;
+  editable?: boolean;
   bottom: number;
   /** Checks the typed text; the box clears on 'correct' and 'other', and shakes on 'wrong'. */
   onSubmit: (text: string) => SubmitResult;
@@ -19,7 +20,7 @@ interface Props {
  * The answer field. It owns the typed text, so a keystroke re-renders only
  * this box, not the whole game screen.
  */
-export function AnswerBox({ inputRef, correcting, bottom, onSubmit, onLayout }: Props) {
+export function AnswerBox({ inputRef, correcting, editable = true, bottom, onSubmit, onLayout }: Props) {
   const [answer, setAnswer] = useState('');
   const [shake] = useState(() => new Animated.Value(0));
 
@@ -46,6 +47,7 @@ export function AnswerBox({ inputRef, correcting, bottom, onSubmit, onLayout }: 
         value={answer}
         onChangeText={setAnswer}
         onSubmitEditing={submit}
+        editable={editable}
         submitBehavior="submit"
         // react-native-web doesn't read submitBehavior yet and defaults blurOnSubmit to true.
         blurOnSubmit={false}

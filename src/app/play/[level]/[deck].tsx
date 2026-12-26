@@ -1,11 +1,11 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { buildQueue, orient, otherAnswers } from '../../../core/review';
 import { spokenWords } from '../../../core/speech';
 import Game from '../../../game/Game';
 import type { GameResult } from '../../../game/engine';
-import { findDeck, finishRun, planSettings, recordReview, useStore } from '../../../state/store';
+import { findDeck, finishRun, planSettings, recordReview, rememberDeck, useStore } from '../../../state/store';
 import type { Deck } from '../../../state/types';
 import { goBack } from '../../../ui/kit';
 
@@ -30,6 +30,11 @@ function Review({ deck }: { deck: Deck }) {
       speech: { language: deck.speech.language, words: spokenWords(deck.cards, queue, deck.speech) },
     };
   });
+
+  useEffect(() => {
+    if (items.length > 0) rememberDeck(deck.id);
+  }, [deck.id, items.length]);
+
   if (items.length === 0) return <Redirect href={`/deck/${deck.id}`} />;
 
   const onGraded = (index: number, remembered: boolean) => {
@@ -39,7 +44,7 @@ function Review({ deck }: { deck: Deck }) {
   const onOver = (result: GameResult) => {
     // Ended before any card was graded: there is nothing to show.
     if (result.graded === 0) return goBack();
-    finishRun({ deckId: deck.id, result });
+    finishRun({ deckId: deck.id, result, spokenWords: speech.words });
     router.replace('/results');
   };
 

@@ -1,4 +1,4 @@
-import { createAudioPlayer, preload, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, preload, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -14,6 +14,16 @@ export interface Voice {
   language: string;
   /** Missing on Android, where the language alone picks the player's preferred voice for it. */
   identifier?: string;
+}
+
+function hasRecordings(language: string): boolean {
+  return Object.hasOwn(RECORDINGS, language);
+}
+
+function recordingFor(language: string, text: string): number | undefined {
+  if (!hasRecordings(language)) return undefined;
+  const dict = RECORDINGS[language];
+  return Object.hasOwn(dict, text) ? dict[text] : undefined;
 }
 
 /** Browsers without voices never answer; Android answers once its speech service has started. */
@@ -41,7 +51,7 @@ function getVoices(): Promise<Voices> {
  * first: without one, Android reads the word in the phone's own language and reports no error.
  */
 async function findVoice(language: string): Promise<Voice | null | undefined> {
-  if (language in RECORDINGS) return { language };
+  if (hasRecordings(language)) return { language };
   const voices = await getVoices();
   if (!voices) return undefined;
   const matches = voices.filter((v) => v.language.split(/[-_]/)[0].toLowerCase() === language);
@@ -57,8 +67,10 @@ async function findVoice(language: string): Promise<Voice | null | undefined> {
  * say. Looks again when the app returns, and keeps the last answer if that fails.
  */
 export function useVoice(language: string): Voice | null | undefined {
+  const recorded = hasRecordings(language);
   const [found, setFound] = useState<{ language: string; voice: Voice | null }>();
   useEffect(() => {
+    if (recorded) return;
     let active = true;
     const look = () =>
       void findVoice(language).then((voice) => {
@@ -72,16 +84,18 @@ export function useVoice(language: string): Voice | null | undefined {
       active = false;
       sub.remove();
     };
-  }, [language]);
+  }, [language, recorded]);
+  if (recorded) return { language };
   return found?.language === language ? found.voice : undefined;
 }
 
 // One for the whole app, created on first use.
 let player: AudioPlayer | null = null;
+let audioModeSet = false;
 
 /** Gets a word ready to be said without a delay. Only the web has to download it. */
 export function prepareToSpeak(text: string, language: string): void {
-  const recording = RECORDINGS[language]?.[text];
+  const recording = recordingFor(language, text);
   if (recording && Platform.OS === 'web') void preload(recording);
 }
 
@@ -89,8 +103,21 @@ export function prepareToSpeak(text: string, language: string): void {
 export function speak(text: string, { language, identifier }: Voice): void {
   stopSpeaking();
   if (!text) return;
-  const recording = RECORDINGS[language]?.[text];
+  const recording = recordingFor(language, text);
   if (!recording) return Speech.speak(text, { language, voice: identifier });
+  if (!audioModeSet && Platform.OS !== 'web') {
+    audioModeSet = true;
+    // Duck background music/podcasts instead of pausing them for a short spoken word.
+    void setAudioModeAsync({
+      playsInSilentMode: true,
+      interruptionMode: 'duckOthers',
+      allowsRecording: false,
+      shouldPlayInBackground: false,
+      shouldRouteThroughEarpiece: false,
+    }).catch(() => {
+      audioModeSet = false;
+    });
+  }
   player ??= createAudioPlayer();
   player.replace(recording);
   player.play();

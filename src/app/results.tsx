@@ -1,12 +1,14 @@
-import { Redirect, router, type Href } from 'expo-router';
+import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { speak, stopSpeaking, useVoice } from '../audio/speech';
 import { LEVELS } from '../core/library';
-import { describeNext } from '../core/review';
+import { describeNext, levelOf } from '../core/review';
 import type { GameResult } from '../game/engine';
 import { findDeck, useStore } from '../state/store';
 import type { Deck } from '../state/types';
-import { Button, Muted, Panel, T } from '../ui/kit';
+import { Button, IconButton, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 import { useReviewSummary } from '../ui/useReviewSummary';
@@ -15,15 +17,25 @@ export default function Results() {
   const run = useStore((s) => s.lastRun);
   const deck = useStore((s) => findDeck(s, run?.deckId));
   if (!run || !deck) return <Redirect href="/" />;
-  return <ReviewResults deck={deck} result={run.result} />;
+  return <ReviewResults deck={deck} result={run.result} spokenWords={run.spokenWords} />;
 }
 
-function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
+function ReviewResults({
+  deck,
+  result,
+  spokenWords,
+}: {
+  deck: Deck;
+  result: GameResult;
+  spokenWords?: string[];
+}) {
   const summary = useReviewSummary(deck);
+  const voice = useVoice(deck.speech.language);
+  useFocusEffect(useCallback(() => stopSpeaking, []));
   const { count } = summary;
   const { missed } = result;
   // Back to where the deck was picked, for another one.
-  const level = LEVELS.find((l) => deck.id.startsWith(`${l.id}/`))!;
+  const level = LEVELS.find((l) => l.id === levelOf(deck.id))!;
   const decks: Href = level.topics.length > 0 ? `/level/${level.id}` : `/language/${deck.speech.language}`;
 
   return (
@@ -60,15 +72,23 @@ function ReviewResults({ deck, result }: { deck: Deck; result: GameResult }) {
               Back tomorrow
             </T>
             <View style={styles.missed}>
-              {missed.map((m, i) => (
-                <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
-                  <T style={{ flexShrink: 1 }}>{m.prompt}</T>
-                  <Muted>→</Muted>
-                  <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
-                    {m.answer}
-                  </T>
-                </View>
-              ))}
+              {missed.map((m, i) => {
+                const word = spokenWords?.[m.cardIndex];
+                return (
+                  <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
+                    <View style={styles.missedText}>
+                      <T style={{ flexShrink: 1 }}>{m.prompt}</T>
+                      <Muted>→</Muted>
+                      <T weight="bold" style={{ color: colors.accent, flexShrink: 1 }}>
+                        {m.answer}
+                      </T>
+                    </View>
+                    {voice && word && (
+                      <IconButton icon="sound" label={`Listen to ${word}`} onPress={() => speak(word, voice)} />
+                    )}
+                  </View>
+                );
+              })}
             </View>
           </>
         )}
@@ -114,12 +134,13 @@ const styles = StyleSheet.create({
   missed: { borderColor: colors.panelBorder, borderWidth: 1, borderRadius: 10 },
   missedRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomColor: colors.panelBorder,
     borderBottomWidth: 1,
   },
+  missedText: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 22 },
 });

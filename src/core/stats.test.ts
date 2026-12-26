@@ -33,6 +33,14 @@ describe('card stats', () => {
     expect(cardStats(both, 'mixed', at(2)).status).toBe('scheduled');
   });
 
+  it('waits until tomorrow when the other side was already reviewed today', () => {
+    // Front is due on day 2, but back was just reviewed on day 2, so the card won't show again today.
+    const both = card({ back: reviewed([2, true]), front: reviewed([1, false]) });
+    expect(cardStats(both, 'mixed', at(2)).status).toBe('scheduled');
+    expect(describeStats(cardStats(both, 'mixed', at(2)), at(2))).toContain('Next review tomorrow');
+    expect(cardStats(both, 'mixed', at(3)).status).toBe('due');
+  });
+
   it('describes a card', () => {
     const c = card({ back: reviewed([1, true], [2, false]) });
     const text = (x: Card, day: number) => describeStats(cardStats(x, 'back', at(day)), at(day));

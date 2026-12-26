@@ -11,7 +11,10 @@ const fail = { read: false, write: false };
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
-    getItem: async (k: string) => kv.get(k) ?? null,
+    getItem: async (k: string) => {
+      if (fail.read) throw new Error('no access');
+      return kv.get(k) ?? null;
+    },
     getAllKeys: async () => [...kv.keys()],
     multiGet: async (keys: string[]) => {
       if (fail.read) throw new Error('no access');
@@ -20,6 +23,12 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     setItem: async (k: string, v: string) => {
       if (fail.write) throw new Error('QuotaExceededError');
       kv.set(k, v);
+    },
+    removeItem: async (k: string) => {
+      kv.delete(k);
+    },
+    multiRemove: async (keys: string[]) => {
+      for (const k of keys) kv.delete(k);
     },
   },
 }));
@@ -103,15 +112,18 @@ describe('store', () => {
     expect(kv.size).toBe(2);
   });
 
-  it("never overwrites progress it couldn't read", async () => {
+  it("never overwrites progress or settings it couldn't read", async () => {
     kv.set(PROGRESS_PREFIX + CARD, 'saved');
+    kv.set(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_APP_SETTINGS, newPerDay: 5 }));
     fail.read = true;
     const s = await freshStore();
     expect(s.getState()).toMatchObject({ loaded: true, loadFailed: true });
     s.recordReview(CARD, 'back', true, NOW);
+    s.updateSettings({ sound: false });
     await s.flushWrites();
     expect(s.srs(TOPIC)).toBeDefined();
     expect(kv.get(PROGRESS_PREFIX + CARD)).toBe('saved');
+    expect(JSON.parse(kv.get(SETTINGS_KEY)!).newPerDay).toBe(5);
   });
 
   it('reports a failed save and tries it again after the next one that works', async () => {
@@ -153,5 +165,36 @@ describe('store', () => {
       newPerDay: 0,
       sound: false,
     });
+  });
+
+  it('exports and imports a JSON backup, replacing previous progress', async () => {
+    const s = await freshStore();
+    s.recordReview(CARD, 'back', true, NOW);
+    s.setDirection(TOPIC, 'mixed');
+    s.updateSettings({ newPerDay: 15, ignoreCase: true });
+    s.rememberDeck(TOPIC);
+    await s.flushWrites();
+    const json = s.exportBackup();
+
+    // Start fresh with different progress on another card.
+    kv.clear();
+    const other = await freshStore();
+    other.recordReview(`${TOPIC}/2`, 'back', false, NOW);
+    await other.flushWrites();
+    expect(await other.importBackup('not json')).toBeNull();
+
+    const imported = await other.importBackup(json);
+    expect(imported).toEqual({ cards: 1 });
+    expect(other.srs(TOPIC, CARD)?.back?.log).toEqual([[NOW, 3]]);
+    expect(other.srs(TOPIC, `${TOPIC}/2`)).toBeUndefined();
+    expect(other.deck(TOPIC).answerWith).toBe('mixed');
+    expect(other.getState().settings).toMatchObject({ newPerDay: 15, ignoreCase: true });
+    expect(other.getState().lastDeckId).toBe(TOPIC);
+    expect(kv.has(`${PROGRESS_PREFIX}${TOPIC}/2`)).toBe(false);
+
+    // Reloading confirms everything persisted cleanly.
+    const reloaded = await freshStore();
+    expect(reloaded.srs(TOPIC, CARD)?.back?.log).toEqual([[NOW, 3]]);
+    expect(reloaded.getState().lastDeckId).toBe(TOPIC);
   });
 });

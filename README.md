@@ -45,9 +45,9 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (532 words and phrases in 14 topics).
+The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (585 words and phrases in 16 topics).
 
-The app opens on a homepage. **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed) and how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. The speaker button on a card says its word, even when the game is muted.
+The app opens on a homepage (with a one-tap resume button for the last deck played). **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed), lets you search or filter by status, and shows how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. The speaker button on a card says its word, even when the game is muted.
 
 ### Changing the decks
 
@@ -71,7 +71,7 @@ Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two ca
 
 ### What's saved on the device
 
-Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`) and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If the progress can't be read, the home screen says so and reviews aren't saved until the app restarts, so nothing is overwritten.
+Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`), the last played deck (`starfall.lastDeck`), and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If stored data can't be read, a warning is shown and writes are paused until the app restarts, so nothing is overwritten. Players can also export and import a JSON backup in Settings.
 
 ## How it plays
 
@@ -132,7 +132,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 ## Daily reminder
 
-Off until the player turns it on in Settings (Android and iOS; hidden on the web), at 9:00 by default. They're local notifications, so there's no server or push token. `src/core/reminder.ts` plans one a day for the next 14 days, skipping days with nothing due or new, and `src/reminders/` schedules them again whenever the app opens or closes, a run ends or the settings change. Someone who stays away longer than that stops getting them. Android may deliver them a little late, as Starfall doesn't ask for the exact-alarm permission.
+Off until the player turns it on in Settings (Android and iOS; hidden on the web), at 9:00 by default. They're local notifications, so there's no server or push token. `src/core/reminder.ts` plans one a day for the next 14 days for levels the player has started (falling back to all levels before the first review), skipping days with nothing due or new, and `src/reminders/` schedules them again whenever the app opens or closes, a run ends, a direction changes, or the settings change. Someone who stays away longer than that stops getting them. Android may deliver them a little late, as Starfall doesn't ask for the exact-alarm permission.
 
 ## Code
 

@@ -30,6 +30,7 @@ export interface HudState {
 }
 
 export interface MissedCard {
+  cardIndex: number;
   prompt: string;
   answer: string;
 }
@@ -46,7 +47,7 @@ export interface GameResult {
 
 export interface GameEvents {
   hud(state: HudState): void;
-  correction(prompt: string, answer: string): void;
+  correction(prompt: string, answer: string, cardIndex: number): void;
   correctionDone(): void;
   feedback(kind: 'appear' | 'correct' | 'wrong' | 'impact' | 'peek', cardIndex: number): void;
   /** Once per card, as soon as it's clear whether the player remembered it. */
@@ -202,6 +203,7 @@ export class Engine {
 
   submit(text: string): SubmitResult {
     if (this.state === 'correction') {
+      if (!text.trim()) return 'empty';
       if (!this.matches(text, this.correctionAnswer)) return 'wrong';
       this.events.correctionDone();
       this.state = 'playing';
@@ -467,7 +469,7 @@ export class Engine {
     this.state = 'correction';
     this.correctionAnswer = m.answer;
     this.events.feedback('impact', m.cardIndex);
-    this.events.correction(m.prompt, m.answer);
+    this.events.correction(m.prompt, m.answer, m.cardIndex);
     this.emitHud();
   }
 
@@ -493,7 +495,7 @@ export class Engine {
     this.grade(m.cardIndex, false);
     const key = `${m.prompt}\u0000${m.answer}`;
     if (!this.missed.has(key)) {
-      this.missed.set(key, { prompt: m.prompt, answer: m.answer });
+      this.missed.set(key, { cardIndex: m.cardIndex, prompt: m.prompt, answer: m.answer });
     }
   }
 

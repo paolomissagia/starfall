@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { LANGUAGES } from '../../core/library';
-import { findDeck, useStore } from '../../state/store';
+import { useStore } from '../../state/store';
 import { DeckRow } from '../../ui/DeckRow';
 import { BackButton, H2, Muted } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
@@ -11,7 +11,7 @@ import { Screen } from '../../ui/Screen';
 export default function LanguageLevels() {
   const params = useLocalSearchParams<{ language: string }>();
   const language = LANGUAGES.find((l) => l.code === params.language);
-  const state = useStore((s) => s);
+  const decks = useStore((s) => s.decks);
   if (!language) return <Redirect href="/" />;
   return (
     <Screen>
@@ -22,7 +22,7 @@ export default function LanguageLevels() {
         {language.levels.map(({ id, shortName, audience, main, topics }) => (
           <DeckRow
             key={id}
-            deck={findDeck(state, main.id)!}
+            deck={decks.find((d) => d.id === main.id)!}
             title={shortName}
             detail={audience}
             href={topics.length > 0 ? `/level/${id}` : `/deck/${main.id}`}

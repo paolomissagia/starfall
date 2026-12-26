@@ -35,19 +35,33 @@ export async function askToNotify(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+let lastSignature: string | null = null;
+
 async function schedule(): Promise<void> {
   const { decks, settings, loaded, loadFailed } = getState();
   if (!loaded) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
   // Without the progress, what's due isn't known.
-  if (!settings.reminder || loadFailed || !(await canNotify())) return;
-  await createChannel();
-  for (const { at, title, body } of planReminders(decks, settings, settings.reminderTime, Date.now())) {
-    await Notifications.scheduleNotificationAsync({
-      content: { title, body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
-    });
+  if (!settings.reminder || loadFailed || !(await canNotify())) {
+    if (lastSignature === 'off') return;
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    lastSignature = 'off';
+    return;
   }
+  const plan = planReminders(decks, settings, settings.reminderTime, Date.now());
+  const signature = JSON.stringify(plan);
+  if (signature === lastSignature) return;
+
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await createChannel();
+  await Promise.all(
+    plan.map(({ at, title, body }) =>
+      Notifications.scheduleNotificationAsync({
+        content: { title, body },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+      }),
+    ),
+  );
+  lastSignature = signature;
 }
 
 let queue: Promise<void> = Promise.resolve();

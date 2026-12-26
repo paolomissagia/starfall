@@ -1,13 +1,20 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Muted, T } from '../ui/kit';
+import { Button, IconButton, Muted, T } from '../ui/kit';
 import { colors } from '../ui/theme';
 
-/** Shown after an impact until the player retypes the answer. Touches pass through to the game. */
-export function CorrectionCard({ prompt, answer }: { prompt: string; answer: string }) {
+interface CorrectionCardProps {
+  prompt: string;
+  answer: string;
+  word?: string;
+  onListen?: () => void;
+}
+
+/** Shown after an impact until the player retypes the answer. Touches outside the speaker button pass through. */
+export function CorrectionCard({ prompt, answer, word, onListen }: CorrectionCardProps) {
   return (
     <View style={[styles.overlay, styles.passThrough]}>
-      <View style={styles.card}>
+      <View style={[styles.card, styles.passThrough]}>
         <T weight="semibold" style={[styles.eyebrow, { color: colors.danger }]}>
           IMPACT!
         </T>
@@ -15,9 +22,12 @@ export function CorrectionCard({ prompt, answer }: { prompt: string; answer: str
           {prompt}
         </T>
         <Muted style={styles.center}>The answer was</Muted>
-        <T weight="bold" style={styles.correctionAnswer}>
-          {answer}
-        </T>
+        <View style={styles.answerRow}>
+          <T weight="bold" style={styles.correctionAnswer}>
+            {answer}
+          </T>
+          {onListen && word && <IconButton icon="sound" label={`Listen to ${word}`} onPress={onListen} />}
+        </View>
         <Muted style={[styles.center, { fontSize: 14 }]}>Type it below to continue.</Muted>
       </View>
     </View>
@@ -41,7 +51,7 @@ export function PauseMenu({ onResume, onEnd }: { onResume: () => void; onEnd: ()
 }
 
 const styles = StyleSheet.create({
-  passThrough: { pointerEvents: 'none' },
+  passThrough: { pointerEvents: 'box-none' },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(5,6,15,0.55)',
@@ -64,7 +74,8 @@ const styles = StyleSheet.create({
   eyebrow: { letterSpacing: 2, fontSize: 12 },
   center: { textAlign: 'center' },
   correctionPrompt: { fontSize: 22, textAlign: 'center', marginTop: 8, marginBottom: 12 },
-  correctionAnswer: { fontSize: 26, color: colors.accent, textAlign: 'center', marginVertical: 8 },
+  answerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 8 },
+  correctionAnswer: { fontSize: 26, color: colors.accent, textAlign: 'center', flexShrink: 1 },
   pausedTitle: { fontSize: 24, marginBottom: 16 },
   pauseActions: { flexDirection: 'row', gap: 10 },
 });

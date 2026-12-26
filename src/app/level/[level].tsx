@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { LEVELS } from '../../core/library';
-import { findDeck, useStore } from '../../state/store';
+import { useStore } from '../../state/store';
 import { DeckRow } from '../../ui/DeckRow';
 import { BackButton, H2, Muted } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
@@ -11,7 +11,7 @@ import { Screen } from '../../ui/Screen';
 export default function LevelDecks() {
   const params = useLocalSearchParams<{ level: string }>();
   const level = LEVELS.find((l) => l.id === params.level);
-  const state = useStore((s) => s);
+  const decks = useStore((s) => s.decks);
   if (!level) return <Redirect href="/" />;
   if (level.topics.length === 0) return <Redirect href={`/deck/${level.main.id}`} />;
   return (
@@ -21,7 +21,7 @@ export default function LevelDecks() {
       <Muted style={styles.intro}>{level.audience}. Progress is shared between the whole level and its topics.</Muted>
       <View style={styles.list}>
         {[level.main, ...level.topics].map(({ id, whole, name }, i) => {
-          const deck = findDeck(state, id)!;
+          const deck = decks.find((d) => d.id === id)!;
           return (
             <View key={id} style={styles.list}>
               {i === 1 && (
