@@ -149,6 +149,19 @@ export function dailyUsage(cards: readonly Card[], now: number): DailyUsage {
   return usage;
 }
 
+/** Today's usage across all decks, which share the daily limits. */
+export function totalUsage(decks: readonly { cards: readonly Card[]; whole?: boolean }[], now: number): DailyUsage {
+  const total = { fresh: 0, total: 0 };
+  for (const { cards, whole } of decks) {
+    // Its cards are counted in the level's other decks.
+    if (whole) continue;
+    const usage = dailyUsage(cards, now);
+    total.fresh += usage.fresh;
+    total.total += usage.total;
+  }
+  return total;
+}
+
 /** A card's place in the day's random order (murmur3's integer mixer): no two cards get the same one. */
 function shuffleRank(cardIndex: number, seed: number): number {
   return mix(cardIndex + mix(seed));

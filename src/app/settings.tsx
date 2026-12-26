@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { ReminderSettings } from '../reminders/ReminderSettings';
 import { updateSettings, useStore } from '../state/store';
 import { LIMIT_RANGES } from '../state/types';
 import { BackButton, fieldStyle, H2, Muted, Panel, Segmented } from '../ui/kit';
@@ -49,6 +50,7 @@ export default function Settings() {
               : '“der hund” is wrong for “der Hund”.'}
           </Muted>
         </View>
+        <ReminderSettings />
       </Panel>
     </Screen>
   );

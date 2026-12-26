@@ -130,6 +130,10 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 - A study day starts at 4 am local time.
 - Each card's schedules and review log are saved under its id, so they're shared by every deck that has it.
 
+## Daily reminder
+
+Off until the player turns it on in Settings (Android and iOS; hidden on the web), at 9:00 by default. They're local notifications, so there's no server or push token. `src/core/reminder.ts` plans one a day for the next 14 days, skipping days with nothing due or new, and `src/reminders/` schedules them again whenever the app opens or closes, a run ends or the settings change. Someone who stays away longer than that stops getting them. Android may deliver them a little late, as Starfall doesn't ask for the exact-alarm permission.
+
 ## Code
 
 | Path | What it does |
@@ -141,6 +145,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 | `decks/voices.json`, `assets/audio/` | The voices and recordings. `scripts/audio.mjs` makes them |
 | `src/core/speech.ts` | Which words are said, and when |
 | `src/audio/speech.ts` | Plays the recording of a word, or finds a voice and speaks |
+| `src/reminders/` | Schedules the daily reminder, and its part of the Settings page |
 | `src/game/engine.ts` | Game rules and simulation. Plain TypeScript, no rendering |
 | `src/game/effects.ts` | Particles, floating text, scars, shake and flash. Visual only |
 | `src/game/palette.ts` | Colours used inside the game canvas |

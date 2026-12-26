@@ -16,6 +16,10 @@ export interface AppSettings extends DailyLimits {
   ignoreCase: boolean;
   /** Say words aloud during a game. */
   sound: boolean;
+  /** Notify once a day when there are cards to play. Not on the web. */
+  reminder: boolean;
+  /** When to notify, in minutes after midnight, local time. */
+  reminderTime: number;
 }
 
 /** One of the app's decks, with the player's progress on its cards. */
@@ -26,4 +30,11 @@ export interface Deck extends LibraryDeck {
 
 export const LIMIT_RANGES = { newPerDay: { min: 0, max: 9999 }, reviewsPerDay: { min: 1, max: 9999 } } as const;
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { newPerDay: 10, reviewsPerDay: 200, ignoreCase: false, sound: true };
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  newPerDay: 10,
+  reviewsPerDay: 200,
+  ignoreCase: false,
+  sound: true,
+  reminder: false,
+  reminderTime: 9 * 60,
+};

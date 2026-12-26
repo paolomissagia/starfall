@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { useReminders } from '../reminders/useReminders';
 import { loadProgress, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { ToastHost } from '../ui/toast';
@@ -26,6 +27,7 @@ export default function RootLayout() {
   });
   const progressLoaded = useStore((s) => s.loaded);
   const ready = (fontsLoaded || !!fontError) && progressLoaded;
+  useReminders();
 
   useEffect(() => {
     void loadProgress();

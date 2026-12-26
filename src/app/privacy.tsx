@@ -1,6 +1,6 @@
 import { Article } from '../ui/Article';
 
-const UPDATED = '24 December 2026';
+const UPDATED = '26 December 2026';
 
 const SECTIONS: [string, string][] = [
   [
@@ -21,7 +21,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Permissions',
-    'The Android app asks for no special permissions. It uses vibration for game feedback and keeps the screen awake while you play.',
+    'The Android app asks permission to send notifications only if you turn on the daily reminder. Reminders are created on your phone, without any server. It asks for no other special permissions. It uses vibration for game feedback and keeps the screen awake while you play.',
   ],
   [
     'Website hosting',

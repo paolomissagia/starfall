@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Progress } from '../core/card';
 import { DECKS } from '../core/library';
-import { dailyUsage, type PlanSettings } from '../core/review';
+import { totalUsage, type PlanSettings } from '../core/review';
 import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
 import type { GameResult } from '../game/engine';
 import {
@@ -184,14 +184,7 @@ export function updateSettings(patch: Partial<AppSettings>): void {
  * them all decks together have used up.
  */
 export function planSettings(deck: Deck, now: number): PlanSettings {
-  const used = { fresh: 0, total: 0 };
-  for (const { cards, whole } of state.decks) {
-    // Its cards are counted in the level's other decks.
-    if (whole) continue;
-    const usage = dailyUsage(cards, now);
-    used.fresh += usage.fresh;
-    used.total += usage.total;
-  }
+  const used = totalUsage(state.decks, now);
   const { newPerDay, reviewsPerDay } = state.settings;
   return { answerWith: deck.answerWith, newPerDay, reviewsPerDay, used };
 }

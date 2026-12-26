@@ -13,7 +13,7 @@ export const PROGRESS_PREFIX = 'starfall.progress.';
 /** The direction chosen for each deck, by deck id. */
 export const DIRECTIONS_KEY = 'starfall.directions';
 
-/** App-wide settings: the daily limits, whether capitals count and whether words are spoken. */
+/** App-wide settings: the daily limits, whether capitals count, whether words are spoken and the daily reminder. */
 export const SETTINGS_KEY = 'starfall.settings';
 
 /** Reads the app-wide settings; anything missing or unreadable gets its default. */
@@ -24,6 +24,8 @@ export function parseAppSettings(text: string | null): AppSettings {
     reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_APP_SETTINGS.reviewsPerDay),
     ignoreCase: typeof v.ignoreCase === 'boolean' ? v.ignoreCase : DEFAULT_APP_SETTINGS.ignoreCase,
     sound: typeof v.sound === 'boolean' ? v.sound : DEFAULT_APP_SETTINGS.sound,
+    reminder: typeof v.reminder === 'boolean' ? v.reminder : DEFAULT_APP_SETTINGS.reminder,
+    reminderTime: limit(v.reminderTime, { min: 0, max: 24 * 60 - 1 }, DEFAULT_APP_SETTINGS.reminderTime),
   };
 }
 
