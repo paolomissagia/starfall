@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Progress } from '../core/card';
 import { DECKS } from '../core/library';
-import { totalUsage, type PlanSettings } from '../core/review';
+import { levelOf, totalUsage, type PlanSettings } from '../core/review';
 import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
 import type { GameResult } from '../game/engine';
 import {
@@ -181,10 +181,14 @@ export function updateSettings(patch: Partial<AppSettings>): void {
 
 /**
  * What decides a deck's reviews now: its direction, the limits, and how much of
- * them all decks together have used up.
+ * them its level's decks have used up.
  */
 export function planSettings(deck: Deck, now: number): PlanSettings {
-  const used = totalUsage(state.decks, now);
+  const level = levelOf(deck.id);
+  const used = totalUsage(
+    state.decks.filter((d) => levelOf(d.id) === level),
+    now,
+  );
   const { newPerDay, reviewsPerDay } = state.settings;
   return { answerWith: deck.answerWith, newPerDay, reviewsPerDay, used };
 }

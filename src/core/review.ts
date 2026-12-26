@@ -40,7 +40,7 @@ export interface DailyUsage {
 
 export interface PlanSettings extends DailyLimits {
   answerWith: AnswerWith;
-  /** Today's usage across every deck that shares the limits, this one included. */
+  /** Today's usage across the level's decks, which share the limits. */
   used: DailyUsage;
 }
 
@@ -52,9 +52,10 @@ export const SIDES: Record<AnswerWith, readonly Side[]> = { back: ['back'], fron
  * day), then new ones picked at random from the whole deck. A card shows only
  * one side per day, since seeing one side gives away the other.
  *
- * The daily limits work like Anki's: one for new cards, and one for all cards,
- * so new ones wait while there's a backlog. All decks share them. The shuffle is fixed for the day:
- * stopping and continuing later gives the same words.
+ * There are two daily limits, as in Anki: one for new cards, and one for all
+ * cards, so new ones wait while there's a backlog. Each level has its own,
+ * shared by its decks. The shuffle is fixed for the day: stopping and
+ * continuing later gives the same words.
  */
 export function buildQueue(cards: readonly Card[], settings: PlanSettings, now: number): ReviewItem[] {
   return plan(cards, settings, now).items;
@@ -149,7 +150,12 @@ export function dailyUsage(cards: readonly Card[], now: number): DailyUsage {
   return usage;
 }
 
-/** Today's usage across all decks, which share the daily limits. */
+/** The level a deck belongs to: the first part of its id. */
+export function levelOf(deckId: string): string {
+  return deckId.split('/')[0];
+}
+
+/** Today's usage across a level's decks, which share the daily limits. */
 export function totalUsage(decks: readonly { cards: readonly Card[]; whole?: boolean }[], now: number): DailyUsage {
   const total = { fresh: 0, total: 0 };
   for (const { cards, whole } of decks) {

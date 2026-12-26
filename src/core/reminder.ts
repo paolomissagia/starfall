@@ -1,6 +1,6 @@
 import type { AnswerWith, DailyLimits } from '../state/types';
 import type { DeckCard } from './card';
-import { buildQueue, totalUsage } from './review';
+import { buildQueue, levelOf, totalUsage } from './review';
 
 /** What the daily reminder says, and on which days. */
 
@@ -8,6 +8,7 @@ import { buildQueue, totalUsage } from './review';
 export const REMINDER_DAYS = 14;
 
 export interface ReminderDeck {
+  id: string;
   cards: readonly DeckCard[];
   answerWith: AnswerWith;
   whole?: boolean;
@@ -44,8 +45,27 @@ export function planReminders(
   return reminders;
 }
 
-/** What there is to play at `at`, or null if nothing. A card in several decks counts once. */
+/** What there is to play at `at`, or null if nothing. */
 function describe(decks: readonly ReminderDeck[], limits: DailyLimits, at: number) {
+  let count = 0;
+  let fresh = false;
+  for (const level of new Set(decks.map((d) => levelOf(d.id)))) {
+    const play = playable(
+      decks.filter((d) => levelOf(d.id) === level),
+      limits,
+      at,
+    );
+    count += play.due;
+    fresh ||= play.fresh;
+  }
+  if (count > 0) {
+    return { title: 'Time to review', body: count === 1 ? '1 card is due.' : `${count} cards are due.` };
+  }
+  return fresh ? { title: 'New cards are waiting', body: 'Take a few minutes to learn some new words.' } : null;
+}
+
+/** A level's due cards and whether it has new ones. A card in several decks counts once. */
+function playable(decks: readonly ReminderDeck[], limits: DailyLimits, at: number) {
   const used = totalUsage(decks, at);
   const due = new Set<string>();
   let fresh = false;
@@ -56,9 +76,5 @@ function describe(decks: readonly ReminderDeck[], limits: DailyLimits, at: numbe
     }
   }
   // Each deck keeps to the limit on its own, but together they can't pass it either.
-  const count = Math.min(due.size, Math.max(0, limits.reviewsPerDay - used.total));
-  if (count > 0) {
-    return { title: 'Time to review', body: count === 1 ? '1 card is due.' : `${count} cards are due.` };
-  }
-  return fresh ? { title: 'New cards are waiting', body: 'Take a few minutes to learn some new words.' } : null;
+  return { due: Math.min(due.size, Math.max(0, limits.reviewsPerDay - used.total)), fresh };
 }

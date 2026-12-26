@@ -83,7 +83,13 @@ describe('store', () => {
     expect(s.srs(WHOLE)).toBeDefined();
     const settings = s.planSettings(s.deck(WHOLE), NOW);
     expect(settings.used).toEqual({ fresh: 1, total: 1 });
-    expect(buildQueue(s.deck(WHOLE).cards, settings, NOW)).toHaveLength(9);
+    expect(buildQueue(s.deck(WHOLE).cards, settings, NOW)).toHaveLength(19);
+  });
+
+  it('gives each level its own daily limits', async () => {
+    const s = await freshStore();
+    s.recordReview(CARD, 'back', true, NOW);
+    expect(s.planSettings(s.deck('es-basics-en/basics'), NOW).used).toEqual({ fresh: 0, total: 0 });
   });
 
   it('ignores progress of cards that no longer exist, and damaged progress', async () => {

@@ -11,7 +11,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Remembered or forgotten',
-    'You don’t rate cards yourself. A card counts as remembered if you type the answer before the rock lands, and one wrong try is allowed. It counts as forgotten if you answer wrong twice, tap the rock to see the answer, or let it land.',
+    'You don’t rate cards yourself. A card counts as remembered if you type the answer right on the first try before the rock lands. It counts as forgotten if you answer wrong, tap the rock to see the answer, or let it land.',
   ],
   [
     'When you remember a card',
@@ -27,7 +27,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'What you see each day',
-    'Due cards come first, the longest overdue at the front, then new cards picked at random. The daily limits in Settings are shared by all decks. If you miss a few days nothing is lost: due cards wait for you.',
+    'Due cards come first, the longest overdue at the front, then new cards picked at random. The daily limits in Settings apply to each level separately, and a level’s topics share them. If you miss a few days nothing is lost: due cards wait for you.',
   ],
   [
     'Both directions',

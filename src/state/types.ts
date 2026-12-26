@@ -2,7 +2,7 @@ import type { LibraryDeck } from '../core/library';
 
 export type AnswerWith = 'back' | 'front' | 'mixed';
 
-/** Daily limits shared by all decks. */
+/** Daily limits. Each level has its own, shared by its decks. */
 export interface DailyLimits {
   /** Most new cards to introduce per study day (0 for none). */
   newPerDay: number;
@@ -31,7 +31,7 @@ export interface Deck extends LibraryDeck {
 export const LIMIT_RANGES = { newPerDay: { min: 0, max: 9999 }, reviewsPerDay: { min: 1, max: 9999 } } as const;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  newPerDay: 10,
+  newPerDay: 20,
   reviewsPerDay: 200,
   ignoreCase: false,
   sound: true,

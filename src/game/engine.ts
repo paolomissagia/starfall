@@ -80,9 +80,7 @@ export interface Meteor {
   fallTime: number;
   revealLeft: number;
   peeked: boolean;
-  /** Wrong answers typed for this rock. */
-  wrongs: number;
-  /** Peeked, or answered wrong too often: typing it now doesn't count as remembering. */
+  /** Peeked, or answered wrong: typing it now doesn't count as remembering. */
   missed: boolean;
   seed: number;
 }
@@ -108,8 +106,6 @@ export const LINE_HEIGHT = 22;
 const PAD_X = 16;
 /** Most lines of text a rock shows; longer text ends with an ellipsis. */
 export const MAX_LINES = 5;
-/** Wrong answers before a card counts as missed (one slip is forgiven). */
-const WRONGS_FOR_MISS = 2;
 export const PAD_Y = 11;
 /** Gap between the bottom of the HUD and the top of a newly spawned rock. */
 const SPAWN_GAP = 6;
@@ -228,8 +224,7 @@ export class Engine {
     }
 
     this.streak = 0;
-    m.wrongs++;
-    if (m.wrongs === WRONGS_FOR_MISS) this.recordMiss(m);
+    this.recordMiss(m);
     this.emitHud();
     this.events.feedback('wrong', m.cardIndex);
     return 'wrong';
@@ -431,7 +426,6 @@ export class Engine {
       fallTime: fallSeconds(answer.length),
       revealLeft: 0,
       peeked: false,
-      wrongs: 0,
       missed: false,
       seed: Math.random() * 1000,
     });

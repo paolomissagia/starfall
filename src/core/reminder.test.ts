@@ -14,7 +14,7 @@ const card = (id: string, reviewedAt?: number): DeckCard => ({
   back: id,
   ...(reviewedAt && { srs: { back: reviewSchedule(undefined, false, reviewedAt) } }),
 });
-const deck = (cards: DeckCard[], whole = false): ReminderDeck => ({ cards, answerWith: 'back', whole });
+const deck = (cards: DeckCard[], whole = false, id = 'de/topic'): ReminderDeck => ({ id, cards, answerWith: 'back', whole });
 const at = (day: number, hour = 9, minute = 0) => new Date(2026, 5, day, hour, minute).getTime();
 
 describe('planReminders', () => {
@@ -31,10 +31,16 @@ describe('planReminders', () => {
     expect(first).toEqual({ at: at(11), title: 'Time to review', body: '2 cards are due.' });
   });
 
-  it('keeps to the daily limit across decks', () => {
+  it("keeps to the daily limit across a level's decks", () => {
     const decks = [deck([card('a', NOW)]), deck([card('b', NOW)])];
     const [first] = planReminders(decks, { newPerDay: 0, reviewsPerDay: 1 }, NINE, NOW);
     expect(first.body).toBe('1 card is due.');
+  });
+
+  it('gives each level its own limit', () => {
+    const decks = [deck([card('a', NOW)]), deck([card('b', NOW)], false, 'es/topic')];
+    const [first] = planReminders(decks, { newPerDay: 0, reviewsPerDay: 1 }, NINE, NOW);
+    expect(first.body).toBe('2 cards are due.');
   });
 
   it('skips days with nothing to play', () => {

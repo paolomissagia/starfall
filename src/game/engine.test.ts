@@ -187,18 +187,18 @@ describe('Engine review runs', () => {
     expect(result().missed).toHaveLength(1);
   });
 
-  it('forgives one slip, but grades two wrong answers as forgotten', () => {
-    const slip = review(1);
-    slip.engine.submit('zzz');
-    slip.engine.submit('hello');
-    expect(slip.events.graded.mock.calls).toEqual([[0, true]]);
-
-    const wrong = review(1);
-    wrong.engine.submit('zzz');
-    wrong.engine.submit('zzz');
-    wrong.engine.submit('hello');
-    expect(wrong.events.graded.mock.calls).toEqual([[0, false]]);
-    expect(wrong.engine.hud().remaining).toBe(1);
+  it('grades a wrong answer as forgotten and repeats the card', () => {
+    const { engine, events, result } = review(1);
+    engine.submit('zzz');
+    expect(events.graded.mock.calls).toEqual([[0, false]]);
+    engine.submit('hello');
+    expect(engine.hud().remaining).toBe(1);
+    step(engine, 1);
+    engine.submit('hello');
+    step(engine, 2);
+    expect(events.graded).toHaveBeenCalledOnce();
+    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
+    expect(result().missed).toHaveLength(1);
   });
 
   it('repeats a landed card once, even if it was peeked first', () => {

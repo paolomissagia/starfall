@@ -77,7 +77,7 @@ Everything is in AsyncStorage (localStorage on the web): each reviewed card's sc
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
 - Rocks fall one at a time, slowly and at the same speed for every card. Long answers get extra time.
-- Type the answer and press Enter. One wrong answer is forgiven; a second one counts the card as forgotten.
+- Type the answer and press Enter. A wrong answer counts the card as forgotten.
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
 - A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due. If no card was graded yet, it goes back without showing results.
@@ -124,7 +124,7 @@ Players can read a plain-language version of this under **How reviews work** (`s
 Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts-fsrs), aiming for 90% recall. Each result is graded remembered or forgotten; only a card's first result each day counts, the repeats are practice (`recordReview` in `store.ts` enforces it).
 
 - **Order:** due cards first, longest overdue first and shuffled within a day, then new cards picked at random from the whole deck. The shuffle is fixed for the day, so stopping and continuing later gives the same words.
-- **Daily limits**, set on the Settings page and shared by all decks, work like Anki's. *New cards a day* (10 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog.
+- **Daily limits**, set on the Settings page, apply to each level separately and are shared by its decks. *New cards a day* (20 by default) caps how many are introduced. *Total cards a day* (200) caps reviews and new cards together, so in each deck new cards wait while there's a backlog.
 - If other cards in the deck have the same prompt, their answers aren't counted as mistakes: "Another word" appears and you try again.
 - Seeing the front and seeing the back are scheduled separately. With *Mixed*, a card shows only one side per day, and the daily limits count sides.
 - A study day starts at 4 am local time.

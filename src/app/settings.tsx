@@ -16,7 +16,7 @@ export default function Settings() {
       <Panel>
         <BackButton />
         <H2>Daily limits</H2>
-        <Muted style={styles.text}>Shared by all decks.</Muted>
+        <Muted style={styles.text}>Each level has its own, shared by its topics.</Muted>
         <View style={styles.limits}>
           <NumberField
             label="New cards a day"
