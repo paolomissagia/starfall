@@ -10,12 +10,10 @@ import {
   DIRECTIONS_KEY,
   LAST_DECK_KEY,
   parseAppSettings,
-  parseBackup,
   parseDirections,
   parseProgress,
   PROGRESS_PREFIX,
   SETTINGS_KEY,
-  type Backup,
 } from './persistence';
 import { DEFAULT_APP_SETTINGS, type AnswerWith, type AppSettings, type Deck } from './types';
 
@@ -150,7 +148,7 @@ async function write(key: string): Promise<void> {
   if (state.saveFailed !== saveFailed) set({ saveFailed });
 }
 
-/** Resolves once every queued write has finished (used by tests). */
+/** Resolves once every queued write has finished. */
 export async function flushWrites(): Promise<void> {
   while (writing.size > 0) await Promise.all([...writing.values()]);
 }
@@ -198,65 +196,32 @@ export function rememberDeck(deckId: string): void {
   if (!state.loadFailed) queue(LAST_DECK_KEY, deckId);
 }
 
-/** Serializes all settings, directions and review progress to a JSON backup string. */
-export function exportBackup(): string {
-  const progress: Record<string, Progress> = {};
-  for (const deck of state.decks) {
-    if (deck.whole) continue;
-    for (const card of deck.cards) {
-      if (card.srs) progress[card.id] = card.srs;
-    }
+/**
+ * Forgets every review, and the last deck played. Settings and directions stay.
+ * Returns false, with nothing changed, if the saved progress couldn't be deleted.
+ */
+export async function resetProgress(): Promise<boolean> {
+  // A write still on its way would bring its card back.
+  await flushWrites();
+  try {
+    const saved = (await AsyncStorage.getAllKeys()).filter(isProgressKey);
+    await AsyncStorage.multiRemove(saved);
+  } catch {
+    return false;
   }
-  const backup: Backup = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    settings: state.settings,
-    directions: Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])),
-    progress,
-    ...(state.lastDeckId ? { lastDeck: state.lastDeckId } : {}),
-  };
-  return JSON.stringify(backup, null, 2);
+  // So would trying a failed one again.
+  for (const key of [...failed.keys()]) if (isProgressKey(key)) failed.delete(key);
+  set({
+    decks: DECKS.map((deck, i) => ({ ...deck, answerWith: state.decks[i].answerWith })),
+    lastDeckId: null,
+    lastRun: null,
+    saveFailed: failed.size > 0,
+  });
+  return true;
 }
 
-/**
- * Restores settings, directions and card progress from a JSON backup string.
- * Returns the number of matching cards restored, or null if the backup is invalid.
- */
-export async function importBackup(text: string): Promise<{ cards: number } | null> {
-  const backup = parseBackup(text);
-  if (!backup) return null;
-  const progress = new Map(Object.entries(backup.progress));
-  const lastDeckId = backup.lastDeck && DECKS.some((d) => d.id === backup.lastDeck) ? backup.lastDeck : null;
-  const restoredIds = new Set<string>();
-  const decks: Deck[] = DECKS.map((deck) => ({
-    ...deck,
-    answerWith: backup.directions[deck.id] ?? 'back',
-    cards: deck.cards.map((card) => {
-      const srs = progress.get(card.id);
-      if (srs) restoredIds.add(card.id);
-      return srs ? { ...card, srs } : card;
-    }),
-  }));
-
-  set({ decks, settings: backup.settings, lastDeckId, loadFailed: false });
-
-  // Remove stale progress keys that aren't in the backup before writing the restored data.
-  try {
-    const existing = (await AsyncStorage.getAllKeys()).filter(
-      (k) => k.startsWith(PROGRESS_PREFIX) && !restoredIds.has(k.slice(PROGRESS_PREFIX.length)),
-    );
-    if (existing.length > 0) await AsyncStorage.multiRemove(existing);
-  } catch {
-    set({ saveFailed: true });
-  }
-
-  save(SETTINGS_KEY, state.settings);
-  save(DIRECTIONS_KEY, Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])));
-  if (lastDeckId) queue(LAST_DECK_KEY, lastDeckId);
-  else void AsyncStorage.removeItem(LAST_DECK_KEY).catch(() => {});
-  for (const id of restoredIds) save(PROGRESS_PREFIX + id, backup.progress[id]);
-  await flushWrites();
-  return { cards: restoredIds.size };
+function isProgressKey(key: string): boolean {
+  return key.startsWith(PROGRESS_PREFIX) || key === LAST_DECK_KEY;
 }
 
 /**

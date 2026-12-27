@@ -71,7 +71,7 @@ Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two ca
 
 ### What's saved on the device
 
-Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`), the last played deck (`starfall.lastDeck`), and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If stored data can't be read, a warning is shown and writes are paused until the app restarts, so nothing is overwritten. Players can also export and import a JSON backup in Settings.
+Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`), the last played deck (`starfall.lastDeck`), and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If stored data can't be read, a warning is shown and writes are paused until the app restarts, so nothing is overwritten. *Reset progress* in Settings deletes the reviews and the last played deck, and keeps the settings and directions.
 
 ## How it plays
 
@@ -132,7 +132,7 @@ Reviews are scheduled with [FSRS-7](https://github.com/open-spaced-repetition/ts
 
 ## Daily reminder
 
-Off until the player turns it on in Settings (Android and iOS; hidden on the web), at 9:00 by default. They're local notifications, so there's no server or push token. `src/core/reminder.ts` plans one a day for the next 14 days for levels the player has started (falling back to all levels before the first review), skipping days with nothing due or new, and `src/reminders/` schedules them again whenever the app opens or closes, a run ends, a direction changes, or the settings change. Someone who stays away longer than that stops getting them. Android may deliver them a little late, as Starfall doesn't ask for the exact-alarm permission.
+Off until the player turns it on in Settings and saves (Android and iOS; hidden on the web), at 9:00 by default. They're local notifications, so there's no server or push token. `src/core/reminder.ts` plans one a day for the next 14 days for levels the player has started (falling back to all levels before the first review), skipping days with nothing due or new, and `src/reminders/` schedules them again whenever the app opens or closes, a run ends, a direction changes, or the settings change. Someone who stays away longer than that stops getting them. Android may deliver them a little late, as Starfall doesn't ask for the exact-alarm permission.
 
 ## Code
 

@@ -2,15 +2,20 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 
-import { updateSettings, useStore } from '../state/store';
+import type { AppSettings } from '../state/types';
 import { Button, H2, Muted, Segmented } from '../ui/kit';
 import { colors } from '../ui/theme';
 import { askToNotify, canNotify } from './reminders';
 
-/** Turns the daily reminder on or off, and sets its time. */
-export function ReminderSettings() {
-  const on = useStore((s) => s.settings.reminder);
-  const time = useStore((s) => s.settings.reminderTime);
+export interface ReminderSettingsProps {
+  on: boolean;
+  /** Minutes after midnight. */
+  time: number;
+  onChange: (patch: Partial<AppSettings>) => void;
+}
+
+/** Turns the daily reminder on or off, and sets its time. The page saves the changes. */
+export function ReminderSettings({ on, time, onChange }: ReminderSettingsProps) {
   const [blocked, setBlocked] = useState(false);
   const [picking, setPicking] = useState(false);
 
@@ -27,13 +32,13 @@ export function ReminderSettings() {
   const toggle = async (value: 'on' | 'off') => {
     if (value === 'off') {
       setBlocked(false);
-      updateSettings({ reminder: false });
+      onChange({ reminder: false });
       return;
     }
     const allowed = await askToNotify();
     setBlocked(!allowed);
     // Kept on when blocked, so allowing notifications in the system's settings is all that's left to do.
-    updateSettings({ reminder: true });
+    onChange({ reminder: true });
   };
 
   const date = new Date();
@@ -50,7 +55,7 @@ export function ReminderSettings() {
       themeVariant="dark"
       onValueChange={(_, picked) => {
         setPicking(false);
-        updateSettings({ reminderTime: picked.getHours() * 60 + picked.getMinutes() });
+        onChange({ reminderTime: picked.getHours() * 60 + picked.getMinutes() });
       }}
       onDismiss={() => setPicking(false)}
     />

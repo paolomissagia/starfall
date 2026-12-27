@@ -1,6 +1,6 @@
 import { Article } from '../ui/Article';
 
-const UPDATED = '26 December 2026';
+const UPDATED = '27 December 2026';
 
 const SECTIONS: [string, string][] = [
   [
@@ -9,7 +9,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Your progress stays on your device',
-    'Your settings and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). Starfall never sends them to its developer. If backup is turned on in your Android settings, Android may include them in the backup of your Google account, so they can return when you reinstall the app or change phones. Uninstalling the app or clearing your browser data deletes them from the device.',
+    'Your settings and your review history (which cards you remembered, and when) are stored only on your device (app storage on Android and iOS, browser storage on the web). Starfall never sends them to its developer. If backup is turned on in your Android settings, Android may include them in the backup of your Google account, so they can return when you reinstall the app or change phones. Reset progress in Settings deletes your review history from the device. Uninstalling the app or clearing your browser data deletes your settings too.',
   ],
   [
     'Spoken words',

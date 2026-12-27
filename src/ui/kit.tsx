@@ -35,7 +35,7 @@ export function Panel({ children }: { children: ReactNode }) {
   return <View style={styles.panel}>{children}</View>;
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export function Button({
   label,
@@ -58,7 +58,7 @@ export function Button({
         style,
       ]}
     >
-      <T weight="semibold" style={[styles.buttonText, variant === 'primary' && styles.primaryText, variant === 'ghost' && styles.ghostText, big && styles.bigText]}>
+      <T weight="semibold" style={[styles.buttonText, variant === 'primary' && styles.primaryText, variant === 'ghost' && styles.ghostText, variant === 'danger' && styles.dangerText, big && styles.bigText]}>
         {label}
       </T>
     </Pressable>
@@ -170,11 +170,14 @@ const styles = StyleSheet.create({
   secondaryActive: { backgroundColor: 'rgba(255,255,255,0.12)' },
   ghost: { paddingHorizontal: 8 },
   ghostActive: { backgroundColor: 'rgba(255,255,255,0.05)' },
+  danger: { backgroundColor: 'rgba(255,107,90,0.1)', borderColor: 'rgba(255,107,90,0.45)' },
+  dangerActive: { backgroundColor: 'rgba(255,107,90,0.2)' },
   iconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   big: { minHeight: 54, paddingVertical: 14 },
   buttonText: { fontSize: 16 },
   primaryText: { color: colors.accentText },
   ghostText: { color: colors.muted },
+  dangerText: { color: colors.danger },
   bigText: { fontSize: 18 },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   segment: {

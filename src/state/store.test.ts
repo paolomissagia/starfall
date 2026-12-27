@@ -28,6 +28,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
       kv.delete(k);
     },
     multiRemove: async (keys: string[]) => {
+      if (fail.write) throw new Error('no access');
       for (const k of keys) kv.delete(k);
     },
   },
@@ -167,34 +168,39 @@ describe('store', () => {
     });
   });
 
-  it('exports and imports a JSON backup, replacing previous progress', async () => {
+  it('resets progress for good, keeping settings and directions', async () => {
     const s = await freshStore();
     s.recordReview(CARD, 'back', true, NOW);
     s.setDirection(TOPIC, 'mixed');
-    s.updateSettings({ newPerDay: 15, ignoreCase: true });
+    s.updateSettings({ newPerDay: 15 });
     s.rememberDeck(TOPIC);
     await s.flushWrites();
-    const json = s.exportBackup();
+    // One review that couldn't be saved and is waiting to be tried again.
+    fail.write = true;
+    s.recordReview(`${TOPIC}/2`, 'back', true, NOW);
+    await s.flushWrites();
+    fail.write = false;
 
-    // Start fresh with different progress on another card.
-    kv.clear();
-    const other = await freshStore();
-    other.recordReview(`${TOPIC}/2`, 'back', false, NOW);
-    await other.flushWrites();
-    expect(await other.importBackup('not json')).toBeNull();
+    expect(await s.resetProgress()).toBe(true);
+    expect(s.getState()).toMatchObject({ lastDeckId: null, saveFailed: false });
+    expect(s.planSettings(s.deck(TOPIC), NOW).used).toEqual({ fresh: 0, total: 0 });
+    s.updateSettings({ ignoreCase: true });
+    await s.flushWrites();
+    expect([...kv.keys()].sort()).toEqual([DIRECTIONS_KEY, SETTINGS_KEY].sort());
 
-    const imported = await other.importBackup(json);
-    expect(imported).toEqual({ cards: 1 });
-    expect(other.srs(TOPIC, CARD)?.back?.log).toEqual([[NOW, 3]]);
-    expect(other.srs(TOPIC, `${TOPIC}/2`)).toBeUndefined();
-    expect(other.deck(TOPIC).answerWith).toBe('mixed');
-    expect(other.getState().settings).toMatchObject({ newPerDay: 15, ignoreCase: true });
-    expect(other.getState().lastDeckId).toBe(TOPIC);
-    expect(kv.has(`${PROGRESS_PREFIX}${TOPIC}/2`)).toBe(false);
+    const next = await freshStore();
+    for (const id of [TOPIC, WHOLE]) expect(next.deck(id).cards.every((c) => !c.srs)).toBe(true);
+    expect(next.deck(TOPIC).answerWith).toBe('mixed');
+    expect(next.getState()).toMatchObject({ lastDeckId: null, settings: { newPerDay: 15, ignoreCase: true } });
+  });
 
-    // Reloading confirms everything persisted cleanly.
-    const reloaded = await freshStore();
-    expect(reloaded.srs(TOPIC, CARD)?.back?.log).toEqual([[NOW, 3]]);
-    expect(reloaded.getState().lastDeckId).toBe(TOPIC);
+  it("keeps progress when it can't be deleted", async () => {
+    const s = await freshStore();
+    s.recordReview(CARD, 'back', true, NOW);
+    await s.flushWrites();
+    fail.write = true;
+    expect(await s.resetProgress()).toBe(false);
+    expect(s.srs(TOPIC)).toBeDefined();
+    expect(kv.has(PROGRESS_PREFIX + CARD)).toBe(true);
   });
 });
