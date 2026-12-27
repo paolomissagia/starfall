@@ -142,7 +142,7 @@ function ResetProgress() {
           <Button label="Cancel" disabled={busy} onPress={() => setAsking(false)} style={styles.action} />
           <Button
             variant="danger"
-            label="Reset everything"
+            label="Reset"
             disabled={busy}
             onPress={() => void reset()}
             style={styles.action}
