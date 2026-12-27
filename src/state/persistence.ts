@@ -16,9 +16,6 @@ export const DIRECTIONS_KEY = 'starfall.directions';
 /** App-wide settings: the daily limits, whether capitals count, whether words are spoken and the daily reminder. */
 export const SETTINGS_KEY = 'starfall.settings';
 
-/** The last deck played, for the quick-resume button on Home. */
-export const LAST_DECK_KEY = 'starfall.lastDeck';
-
 /** Reads the app-wide settings; anything missing or unreadable gets its default. */
 export function parseAppSettings(text: string | null): AppSettings {
   const v = parseObject(text);

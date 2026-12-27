@@ -173,7 +173,6 @@ describe('store', () => {
     s.recordReview(CARD, 'back', true, NOW);
     s.setDirection(TOPIC, 'mixed');
     s.updateSettings({ newPerDay: 15 });
-    s.rememberDeck(TOPIC);
     await s.flushWrites();
     // One review that couldn't be saved and is waiting to be tried again.
     fail.write = true;
@@ -182,7 +181,7 @@ describe('store', () => {
     fail.write = false;
 
     expect(await s.resetProgress()).toBe(true);
-    expect(s.getState()).toMatchObject({ lastDeckId: null, saveFailed: false });
+    expect(s.getState().saveFailed).toBe(false);
     expect(s.planSettings(s.deck(TOPIC), NOW).used).toEqual({ fresh: 0, total: 0 });
     s.updateSettings({ ignoreCase: true });
     await s.flushWrites();
@@ -191,7 +190,7 @@ describe('store', () => {
     const next = await freshStore();
     for (const id of [TOPIC, WHOLE]) expect(next.deck(id).cards.every((c) => !c.srs)).toBe(true);
     expect(next.deck(TOPIC).answerWith).toBe('mixed');
-    expect(next.getState()).toMatchObject({ lastDeckId: null, settings: { newPerDay: 15, ignoreCase: true } });
+    expect(next.getState()).toMatchObject({ settings: { newPerDay: 15, ignoreCase: true } });
   });
 
   it("keeps progress when it can't be deleted", async () => {

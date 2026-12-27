@@ -8,7 +8,6 @@ import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
 import type { GameResult } from '../game/engine';
 import {
   DIRECTIONS_KEY,
-  LAST_DECK_KEY,
   parseAppSettings,
   parseDirections,
   parseProgress,
@@ -36,7 +35,6 @@ interface State {
   /** Every deck in the app. A card that is in two (a topic and its whole level) has the same progress in both. */
   decks: Deck[];
   settings: AppSettings;
-  lastDeckId: string | null;
   lastRun: LastRun | null;
   saveFailed: boolean;
   /** Saved data couldn't be read. Nothing is written this session, so as not to overwrite it. */
@@ -47,7 +45,6 @@ let state: State = {
   loaded: false,
   decks: DECKS.map((d) => ({ ...d, answerWith: 'back' })),
   settings: DEFAULT_APP_SETTINGS,
-  lastDeckId: null,
   lastRun: null,
   saveFailed: false,
   loadFailed: false,
@@ -82,14 +79,11 @@ export function loadProgress(): Promise<void> {
   loading ??= (async () => {
     let settings = DEFAULT_APP_SETTINGS;
     let directions: Record<string, AnswerWith> = {};
-    let lastDeckId: string | null = null;
     const progress = new Map<string, Progress>();
     let loadFailed = false;
     try {
       settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY));
       directions = parseDirections(await AsyncStorage.getItem(DIRECTIONS_KEY));
-      const storedLastDeck = await AsyncStorage.getItem(LAST_DECK_KEY);
-      if (storedLastDeck && DECKS.some((d) => d.id === storedLastDeck)) lastDeckId = storedLastDeck;
       const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PROGRESS_PREFIX));
       for (const [key, text] of await AsyncStorage.multiGet(keys)) {
         const srs = parseProgress(text);
@@ -106,7 +100,7 @@ export function loadProgress(): Promise<void> {
         return srs ? { ...card, srs } : card;
       }),
     }));
-    set({ loaded: true, settings, decks, lastDeckId, loadFailed });
+    set({ loaded: true, settings, decks, loadFailed });
   })();
   return loading;
 }
@@ -189,39 +183,27 @@ export function updateSettings(patch: Partial<AppSettings>): void {
   if (!state.loadFailed) save(SETTINGS_KEY, state.settings);
 }
 
-/** Remembers the deck the player most recently played, for quick resume on Home. */
-export function rememberDeck(deckId: string): void {
-  if (state.lastDeckId === deckId || !state.decks.some((d) => d.id === deckId)) return;
-  set({ lastDeckId: deckId });
-  if (!state.loadFailed) queue(LAST_DECK_KEY, deckId);
-}
-
 /**
- * Forgets every review, and the last deck played. Settings and directions stay.
+ * Forgets every review. Settings and directions stay.
  * Returns false, with nothing changed, if the saved progress couldn't be deleted.
  */
 export async function resetProgress(): Promise<boolean> {
   // A write still on its way would bring its card back.
   await flushWrites();
   try {
-    const saved = (await AsyncStorage.getAllKeys()).filter(isProgressKey);
+    const saved = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PROGRESS_PREFIX));
     await AsyncStorage.multiRemove(saved);
   } catch {
     return false;
   }
   // So would trying a failed one again.
-  for (const key of [...failed.keys()]) if (isProgressKey(key)) failed.delete(key);
+  for (const key of [...failed.keys()]) if (key.startsWith(PROGRESS_PREFIX)) failed.delete(key);
   set({
     decks: DECKS.map((deck, i) => ({ ...deck, answerWith: state.decks[i].answerWith })),
-    lastDeckId: null,
     lastRun: null,
     saveFailed: failed.size > 0,
   });
   return true;
-}
-
-function isProgressKey(key: string): boolean {
-  return key.startsWith(PROGRESS_PREFIX) || key === LAST_DECK_KEY;
 }
 
 /**

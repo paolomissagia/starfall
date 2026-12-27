@@ -47,7 +47,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. For now that's German A1 for Italian speakers (585 words and phrases in 16 topics).
 
-The app opens on a homepage (with a one-tap resume button for the last deck played). **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed), lets you search or filter by status, and shows how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. The speaker button on a card says its word, even when the game is muted.
+The app opens on a homepage. **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). Steps with a single choice are skipped, so while German A1 is the only level it opens that level's decks. After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed), lets you search or filter by status, and shows how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. The speaker button on a card says its word, even when the game is muted.
 
 ### Changing the decks
 
@@ -71,7 +71,7 @@ Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two ca
 
 ### What's saved on the device
 
-Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`), the last played deck (`starfall.lastDeck`), and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If stored data can't be read, a warning is shown and writes are paused until the app restarts, so nothing is overwritten. *Reset progress* in Settings deletes the reviews and the last played deck, and keeps the settings and directions.
+Everything is in AsyncStorage (localStorage on the web): each reviewed card's schedules under `starfall.progress.<card id>`, the direction of each deck (`starfall.directions`) and the app-wide settings (`starfall.settings`). The decks themselves aren't saved. If stored data can't be read, a warning is shown and writes are paused until the app restarts, so nothing is overwritten. *Reset progress* in Settings deletes the reviews and keeps the settings and directions.
 
 ## How it plays
 
