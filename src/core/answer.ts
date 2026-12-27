@@ -11,8 +11,6 @@
  * Characters that look the same but are encoded differently are the same:
  * composed and decomposed accents, full-width forms, curly quotes, the accent
  * keys often used as an apostrophe, and long dashes.
- *
- * With `ignoreCase`, a setting that is off by default, capitals don't count.
  */
 
 function normalize(s: string): string {
@@ -55,8 +53,7 @@ function acceptedAnswers(answer: string): string[] {
   ].filter(Boolean);
 }
 
-export function isCorrect(input: string, answer: string, ignoreCase = false): boolean {
-  if (ignoreCase) return isCorrect(input.toLowerCase(), answer.toLowerCase());
+export function isCorrect(input: string, answer: string): boolean {
   const given = normalize(input);
   return given !== '' && acceptedAnswers(answer).some((a) => withoutEndMark(a) === withoutEndMark(given));
 }

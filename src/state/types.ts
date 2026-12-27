@@ -12,8 +12,6 @@ export interface DailyLimits {
 
 /** Settings that apply to every deck. */
 export interface AppSettings extends DailyLimits {
-  /** Accept answers whatever their capitals. */
-  ignoreCase: boolean;
   /** Say words aloud during a game. */
   sound: boolean;
   /** Notify once a day when there are cards to play. Not on the web. */
@@ -33,7 +31,6 @@ export const LIMIT_RANGES = { newPerDay: { min: 0, max: 9999 }, reviewsPerDay: {
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   newPerDay: 20,
   reviewsPerDay: 200,
-  ignoreCase: false,
   sound: true,
   reminder: false,
   reminderTime: 9 * 60,

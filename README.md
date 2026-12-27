@@ -67,6 +67,8 @@ Players keep their progress on every card that stays, even when its text changes
 
 Never change an id, or reuse one for a different word: progress is saved under `<level>/<deck>/<id>`. That also means moving a card to another deck, or changing the id of a deck or level, starts it from zero. Names can change freely. `decks/last-ids.json` belongs to the script; it keeps a removed card's number from being given out again.
 
+Capitals always count in answers. Start sentences, and greetings of several words in German, with a capital on both sides (`Piove`, `Es regnet`), so the prompt shows that the answer needs one. Write everything else as in a dictionary (`grazie`, `danke`), with a capital on German nouns.
+
 Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
 
 ### What's saved on the device
@@ -81,7 +83,7 @@ Everything is in AsyncStorage (localStorage on the web): each reviewed card's sc
 - If a rock hits the planet, the card counts as forgotten and you must retype the correct answer before play continues.
 - Stuck? Tap or click the rock to see its answer for 2.5 seconds. You still have to type it, it scores half points, and the card counts as forgotten.
 - A forgotten card returns after three others until you type it from memory, and again the next day. The review ends when every card is done; **End run** (in the pause menu) stops early and the rest stays due. If no card was graded yet, it goes back without showing results.
-- Answers must be typed exactly: capitals, accents and most punctuation count. Extra spaces, commas, and a `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). *Capital letters in answers* on the Settings page can be set to *Ignore*, for all decks; accents and umlauts always count.
+- Answers must be typed exactly: capitals, accents and most punctuation count. Extra spaces, commas, and a `.`, `?` or `!` at the end don't matter, and neither does how a character is encoded (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
 - Text in parentheses is context and optional: `bank (money)` accepts `bank`, `bank (money)` and `bank money`. Any context typed must be right.
 - Rocks show up to 5 lines. Text without spaces (Chinese, Japanese) wraps between characters, never splitting a character from its marks or an emoji; anything longer ends with "…".
 - On phones: the play area shrinks when the keyboard opens and the rocks keep their place, the screen stays awake during a run, impacts and wrong answers vibrate, and the back button pauses.

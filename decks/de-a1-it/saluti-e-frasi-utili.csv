@@ -1,33 +1,33 @@
 id,front,back
-1,buongiorno,Guten Tag
-2,buongiorno (di mattina),Guten Morgen
-3,buonasera,Guten Abend
-4,buonanotte,Gute Nacht
+1,Buongiorno,Guten Tag
+2,Buongiorno (di mattina),Guten Morgen
+3,Buonasera,Guten Abend
+4,Buonanotte,Gute Nacht
 5,ciao (quando arrivi),hallo
 6,ciao (quando vai via),tschüss
-7,arrivederci,Auf Wiedersehen
-8,a presto,Bis bald
-9,a domani,Bis morgen
+7,Arrivederci,Auf Wiedersehen
+8,A presto,Bis bald
+9,A domani,Bis morgen
 10,grazie,danke
-11,grazie mille,Vielen Dank
+11,Grazie mille,Vielen Dank
 12,per favore,bitte
-13,scusi,Entschuldigung
-14,come stai?,Wie geht's?
-15,come sta? (Lei),Wie geht es Ihnen?
-16,bene grazie,Gut danke
-17,come ti chiami?,Wie heißt du?
-18,mi chiamo Anna,Ich heiße Anna
-19,piacere,Freut mich
-20,come scusi?,Wie bitte?
-21,non capisco,Ich verstehe nicht
-22,non lo so,Ich weiß es nicht
+13,Scusi,Entschuldigung
+14,Come stai?,Wie geht's?
+15,Come sta? (Lei),Wie geht es Ihnen?
+16,Bene grazie,Gut danke
+17,Come ti chiami?,Wie heißt du?
+18,Mi chiamo Anna,Ich heiße Anna
+19,Piacere,Freut mich
+20,Come scusi?,Wie bitte?
+21,Non capisco,Ich verstehe nicht
+22,Non lo so,Ich weiß es nicht
 23,sì,ja
 24,no,nein
 25,benvenuto,willkommen
-26,buon appetito,Guten Appetit
-27,salute! (brindisi),prost
-28,buon compleanno,Alles Gute zum Geburtstag
-29,buon fine settimana,Schönes Wochenende
+26,Buon appetito,Guten Appetit
+27,salute (brindisi),prost
+28,Buon compleanno,Alles Gute zum Geburtstag
+29,Buon fine settimana,Schönes Wochenende
 30,signore,Herr
 31,signora,Frau
 32,il nome,der Name

@@ -183,14 +183,14 @@ describe('store', () => {
     expect(await s.resetProgress()).toBe(true);
     expect(s.getState().saveFailed).toBe(false);
     expect(s.planSettings(s.deck(TOPIC), NOW).used).toEqual({ fresh: 0, total: 0 });
-    s.updateSettings({ ignoreCase: true });
+    s.updateSettings({ sound: false });
     await s.flushWrites();
     expect([...kv.keys()].sort()).toEqual([DIRECTIONS_KEY, SETTINGS_KEY].sort());
 
     const next = await freshStore();
     for (const id of [TOPIC, WHOLE]) expect(next.deck(id).cards.every((c) => !c.srs)).toBe(true);
     expect(next.deck(TOPIC).answerWith).toBe('mixed');
-    expect(next.getState()).toMatchObject({ settings: { newPerDay: 15, ignoreCase: true } });
+    expect(next.getState()).toMatchObject({ settings: { newPerDay: 15, sound: false } });
   });
 
   it("keeps progress when it can't be deleted", async () => {

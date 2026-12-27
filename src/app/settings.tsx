@@ -5,7 +5,7 @@ import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { ReminderSettings } from '../reminders/ReminderSettings';
 import { resetProgress, updateSettings, useStore } from '../state/store';
 import { LIMIT_RANGES, type AppSettings } from '../state/types';
-import { Button, fieldStyle, goBack, H2, Muted, Panel, Segmented, T } from '../ui/kit';
+import { Button, fieldStyle, goBack, H2, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { fonts } from '../ui/theme';
 import { toast } from '../ui/toast';
@@ -93,22 +93,6 @@ export default function Settings() {
         <Muted style={styles.text}>
           The total covers reviews and new cards. In each deck reviews go first, so new cards wait while you catch up.
         </Muted>
-        <View style={styles.section}>
-          <H2>Capital letters in answers</H2>
-          <Segmented<'match' | 'ignore'>
-            value={settings.ignoreCase ? 'ignore' : 'match'}
-            options={[
-              { value: 'match', label: 'Must match' },
-              { value: 'ignore', label: 'Ignore' },
-            ]}
-            onChange={(v) => change({ ignoreCase: v === 'ignore' })}
-          />
-          <Muted style={[styles.text, styles.note]}>
-            {settings.ignoreCase
-              ? '“der hund” is accepted for “der Hund”. Accents and umlauts still count.'
-              : '“der hund” is wrong for “der Hund”.'}
-          </Muted>
-        </View>
         <ReminderSettings on={settings.reminder} time={settings.reminderTime} onChange={change} />
         <ResetProgress />
       </Panel>

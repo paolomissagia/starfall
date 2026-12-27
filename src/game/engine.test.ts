@@ -16,7 +16,7 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup(count = 3, otherAnswers: string[][] = [], ignoreCase = false) {
+function setup(count = 3, otherAnswers: string[][] = []) {
   const events = {
     hud: vi.fn(),
     correction: vi.fn(),
@@ -26,7 +26,7 @@ function setup(count = 3, otherAnswers: string[][] = [], ignoreCase = false) {
     over: vi.fn(),
   } satisfies GameEvents;
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers, ignoreCase }, (s) => s.length * 9);
+  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -95,19 +95,14 @@ describe('Engine', () => {
     ]);
   });
 
-  it('ignores capitals only when asked to, also when retyping', () => {
-    const strict = setup(1).engine;
-    step(strict, 1);
-    expect(strict.submit('HELLO')).toBe('wrong');
-
-    const { engine } = setup(1, [['Hi']], true);
+  it('needs the right capitals, also when retyping', () => {
+    const { engine } = setup(1, [['Hi']]);
     step(engine, 1);
-    expect(engine.submit('hI')).toBe('other');
+    expect(engine.submit('hi')).toBe('wrong');
     step(engine, 60);
     expect(engine.state).toBe('correction');
-    expect(engine.submit('HELLO')).toBe('correct');
-    step(engine, 1);
-    expect(engine.submit('Hello')).toBe('correct');
+    expect(engine.submit('Hello')).toBe('wrong');
+    expect(engine.submit('hello')).toBe('correct');
   });
 
   it('requires retyping after an impact, then continues', () => {
@@ -233,7 +228,7 @@ describe('Engine review runs', () => {
   it('gives long answers more time', () => {
     const answer = 'x'.repeat(120);
     const engine = new Engine(
-      { cards: [{ front: 'a', back: answer }], otherAnswers: [], ignoreCase: false },
+      { cards: [{ front: 'a', back: answer }], otherAnswers: [] },
       (s) => s.length,
     );
     engine.resize(400, 800);

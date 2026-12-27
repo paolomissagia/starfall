@@ -18,7 +18,6 @@ export default function Play() {
 }
 
 function Review({ deck }: { deck: Deck }) {
-  const ignoreCase = useStore((s) => s.settings.ignoreCase);
   // Decided once per visit: every graded card updates the deck, which mustn't change the run.
   const [{ items, cards, others, speech }] = useState(() => {
     const now = Date.now();
@@ -48,7 +47,6 @@ function Review({ deck }: { deck: Deck }) {
     <Game
       cards={cards}
       otherAnswers={others}
-      ignoreCase={ignoreCase}
       speech={speech}
       onGraded={onGraded}
       onOver={onOver}
