@@ -3,10 +3,5 @@
     "locale": "de-DE",
     "voice": "de-DE-FlorianMultilingualNeural",
     "fixes": {}
-  },
-  "it": {
-    "locale": "it-IT",
-    "voice": "it-IT-GiuseppeMultilingualNeural",
-    "fixes": {}
   }
 }

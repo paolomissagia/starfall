@@ -72,47 +72,5 @@
         "name": "16 Domande, pronomi e preposizioni"
       }
     ]
-  },
-  {
-    "id": "es-basics-en",
-    "language": "Spanish",
-    "code": "es",
-    "name": "Basics",
-    "speakers": "English",
-    "learning": "front",
-    "decks": [
-      {
-        "id": "basics",
-        "name": "Spanish basics"
-      }
-    ]
-  },
-  {
-    "id": "it-basics-en",
-    "language": "Italian",
-    "code": "it",
-    "name": "Basics",
-    "speakers": "English",
-    "learning": "front",
-    "decks": [
-      {
-        "id": "basics",
-        "name": "Italian basics"
-      }
-    ]
-  },
-  {
-    "id": "fr-basics-en",
-    "language": "French",
-    "code": "fr",
-    "name": "Basics",
-    "speakers": "English",
-    "learning": "front",
-    "decks": [
-      {
-        "id": "basics",
-        "name": "French basics"
-      }
-    ]
   }
 ]

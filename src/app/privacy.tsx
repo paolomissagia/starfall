@@ -13,7 +13,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Spoken words',
-    'German and Italian words are recordings that come with the app, so they aren’t sent to any speech service. To say words in other languages, Starfall passes the text of the word to the speech service of your phone or browser. Depending on the service and the voice, it may send that text to its provider (for example Google) to create the audio, under that provider’s privacy policy. Starfall sends nothing else with it. To avoid this, mute the sound during a game.',
+    'German words are recordings that come with the app, so they aren’t sent to any speech service. To say words in other languages, Starfall passes the text of the word to the speech service of your phone or browser. Depending on the service and the voice, it may send that text to its provider (for example Google) to create the audio, under that provider’s privacy policy. Starfall sends nothing else with it. To avoid this, mute the sound during a game.',
   ],
   [
     'Updates',

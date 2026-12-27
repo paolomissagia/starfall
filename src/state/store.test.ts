@@ -99,7 +99,7 @@ describe('store', () => {
   it('gives each level its own daily limits', async () => {
     const s = await freshStore();
     s.recordReview(CARD, 'back', true, NOW);
-    expect(s.planSettings(s.deck('es-basics-en/basics'), NOW).used).toEqual({ fresh: 0, total: 0 });
+    expect(s.planSettings({ ...s.deck(TOPIC), id: 'es-a1-it/animali' }, NOW).used).toEqual({ fresh: 0, total: 0 });
   });
 
   it('ignores progress of cards that no longer exist, and damaged progress', async () => {

@@ -45,7 +45,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. There are Spanish, Italian and French basics for English speakers, and German A1 for Italian speakers (585 words and phrases in 16 topics).
+The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. For now that's German A1 for Italian speakers (585 words and phrases in 16 topics).
 
 The app opens on a homepage (with a one-tap resume button for the last deck played). **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, so progress in one counts in the other. **View cards and stats** on a deck's page lists every card with its status (new, due, or when it comes back; in *Mixed*, new until both sides are reviewed), lets you search or filter by status, and shows how many reviews were correct or wrong, counted from the review log, so only the first try each day counts. The speaker button on a card says its word, even when the game is muted.
 
@@ -60,7 +60,7 @@ To publish a change:
 
 1. Edit the CSV. For a new card, leave the id empty: `,il gatto,die Katze`. To remove a card, delete its line. For a new deck, add its file (first line `id,front,back`) and list it in `index.json`.
 2. Run `node scripts/decks.mjs`. It numbers new cards, reports mistakes with their line, and builds `src/core/library/decks.json`, the file the app reads.
-3. If a German or Italian word is new or changed, run `node scripts/audio.mjs` to record it (see *Pronunciation*).
+3. If a German word is new or changed, run `node scripts/audio.mjs` to record it (see *Pronunciation*).
 4. Commit everything it changed. Android gets it with the next `npm run ota`, the website when it's deployed.
 
 Players keep their progress on every card that stays, even when its text changes. New cards show up as new, and removed ones disappear.
@@ -88,7 +88,7 @@ Everything is in AsyncStorage (localStorage on the web): each reviewed card's sc
 
 ## Pronunciation
 
-Words in the language being learned are said aloud: German and Italian with recordings that come with the app (`expo-audio`), other languages with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word is said only after the card is answered, peeked at or missed, whichever side falls, so it never gives the answer away. It's said once each time the card falls. The other language is never spoken, and neither is text in parentheses.
+Words in the language being learned are said aloud: German with recordings that come with the app (`expo-audio`), other languages with the voices of the phone or browser (`expo-speech`), whatever language the device is set to. A word is said only after the card is answered, peeked at or missed, whichever side falls, so it never gives the answer away. It's said once each time the card falls. The other language is never spoken, and neither is text in parentheses.
 
 The language comes from `code` in `decks/index.json`, and the side from `learning`. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
