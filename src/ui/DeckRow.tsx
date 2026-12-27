@@ -10,13 +10,15 @@ import { useReviewSummary } from './useReviewSummary';
 interface DeckRowProps {
   deck: Deck;
   title: string;
+  /** The deck's place in the level's suggested order, from 1. */
+  position?: number;
   /** Shown before the number of cards. */
   detail?: string;
   /** Where the row leads. The round button starts playing the deck right away. */
   href: Href;
 }
 
-export function DeckRow({ deck, title, detail, href }: DeckRowProps) {
+export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
   const summary = useReviewSummary(deck);
   const { count } = summary;
   return (
@@ -26,18 +28,25 @@ export function DeckRow({ deck, title, detail, href }: DeckRowProps) {
         accessibilityRole="button"
         onPress={() => router.push(href)}
       >
-        <T weight="semibold" numberOfLines={1} style={styles.title}>
-          {title}
-        </T>
-        <Muted style={styles.small} numberOfLines={2}>
-          {detail && `${detail} · `}
-          {deck.cards.length} cards
-          {count > 0 ? (
-            <Muted style={styles.today}> · {describeToday(summary)}</Muted>
-          ) : (
-            ` · ${describeNext(summary, summary.now)}`
-          )}
-        </Muted>
+        {position !== undefined && (
+          <Muted weight="semibold" style={styles.position}>
+            {position}
+          </Muted>
+        )}
+        <View style={styles.text}>
+          <T weight="semibold" numberOfLines={1} style={styles.title}>
+            {title}
+          </T>
+          <Muted style={styles.small} numberOfLines={2}>
+            {detail && `${detail} · `}
+            {deck.cards.length} cards
+            {count > 0 ? (
+              <Muted style={styles.today}> · {describeToday(summary)}</Muted>
+            ) : (
+              ` · ${describeNext(summary, summary.now)}`
+            )}
+          </Muted>
+        </View>
       </Pressable>
       {count > 0 && (
         <Pressable
@@ -66,7 +75,19 @@ const styles = StyleSheet.create({
     borderColor: colors.panelBorder,
     paddingRight: 8,
   },
-  main: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60, justifyContent: 'center', borderRadius: 14 },
+  main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 60,
+    borderRadius: 14,
+  },
+  // Wide enough for two digits, so the titles line up.
+  position: { minWidth: 20, fontSize: 15, textAlign: 'center' },
+  text: { flex: 1 },
   title: { fontSize: 17 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.04)' },
   small: { fontSize: 13 },

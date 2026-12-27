@@ -53,7 +53,7 @@ The app opens on a homepage. **Start playing** goes one step a screen: the langu
 
 The decks are in `decks/`, which any text editor or spreadsheet can open:
 
-- `decks/index.json` lists the levels and their decks, in the order the app shows them. `language` is the one being learned and `speakers` the one the player knows. `learning` is the side of the cards in the language being learned (`front` or `back`).
+- `decks/index.json` lists the levels and their decks, in the order the app shows them. The order of a level's decks is the suggested path through it, and the app numbers them from it, so names don't have a number. `language` is the one being learned and `speakers` the one the player knows. `learning` is the side of the cards in the language being learned (`front` or `back`).
 - `decks/<level>/<deck>.csv` has one card a line: `id,front,back`.
 
 To publish a change:

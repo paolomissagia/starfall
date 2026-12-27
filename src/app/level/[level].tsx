@@ -29,7 +29,13 @@ export default function LevelDecks() {
                   OR TOPIC BY TOPIC
                 </Muted>
               )}
-              <DeckRow deck={deck} title={whole ? `All of ${level.name}` : name} href={`/deck/${id}`} />
+              {/* The whole level is at 0, so the topics count from 1. */}
+              <DeckRow
+                deck={deck}
+                title={whole ? `All of ${level.name}` : name}
+                position={whole ? undefined : i}
+                href={`/deck/${id}`}
+              />
             </View>
           );
         })}
