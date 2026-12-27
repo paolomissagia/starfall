@@ -24,7 +24,7 @@ export const RECORDINGS: Record<string, Record<string, number>> = {
     'Freut mich': require('../../assets/audio/de/7c666e1f512c247d.mp3'),
     'Wie bitte?': require('../../assets/audio/de/4b34922205e1d607.mp3'),
     'Ich verstehe nicht': require('../../assets/audio/de/d0a0cceb6959e0a2.mp3'),
-    'Ich weiß es nicht': require('../../assets/audio/de/1036165627cefd83.mp3'),
+    'Ich weiß nicht': require('../../assets/audio/de/70f63f3b75974238.mp3'),
     'ja': require('../../assets/audio/de/86fcd508c5ffa2e0.mp3'),
     'nein': require('../../assets/audio/de/501bacc64b062945.mp3'),
     'willkommen': require('../../assets/audio/de/383aeb6e2290ad6c.mp3'),
