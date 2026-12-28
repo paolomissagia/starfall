@@ -45,9 +45,11 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The decks come with the app. Players don't import, add or edit anything: every deck is there to play from the first launch, and everyone always has the current version. For now that's German A1 for Italian speakers (570 words and phrases in 16 topics).
+The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (570 words and phrases in 16 topics).
 
-The app opens on a homepage. **Start playing** goes one step a screen: the language, its level, then the deck (a level with only one deck leads straight to it). Steps with a single choice are skipped, so while German A1 is the only level it opens that level's decks. After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, but each deck has its own best score. **View words** on a deck's page lists every word, with a search and a button to hear it, even when the game is muted.
+Players can also import their own (see *Importing decks*), but not edit cards.
+
+The app opens on a homepage. **Start playing** lists the languages and the player's own decks. A language leads to its levels, or straight to the decks of its only one. After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, but each deck has its own best score. **View words** on a deck's page lists every word, with a search and a button to hear it, even when the game is muted.
 
 ### Changing the decks
 
@@ -69,9 +71,22 @@ Capitals and punctuation always count in answers, so both sides must end with th
 
 Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
 
+### Importing decks
+
+**Import a deck** takes Anki packages (`.apkg`, from any version of Anki, also the one `scripts/anki.mjs` makes) and text files with a card on each line (`.csv`, `.txt`, or Anki's *Notes in Plain Text*). A preview shows the cards before they're saved, and can swap the sides.
+
+- Subdecks become topics. A note is one card, whatever its note type makes of it: its first two fields that mostly hold words. Its sound can be in any field.
+- Tips in parentheses are taken off the side that's typed. Pictures and formatting are ignored. Cards without text on both sides, cloze cards and answers over 60 characters are left out, and the preview says how many.
+- Importing the same Anki deck again replaces it and forgets its best scores. Anki's *Default* deck, several decks in one file and text files can't be recognised, so they're always added.
+- Limits: 40 MB a file, 5,000 cards.
+
+`src/core/import/` reads the files, without native code. `unpack.ts` stops unpacking at a limit, and `sqlite.ts` reads Anki's collection. The two packages in `fixtures/` were made with Anki 26.11.
+
 ### What's saved on the device
 
 In AsyncStorage (localStorage on the web): the best run of each deck (`starfall.bests`) and the settings (`starfall.settings`). If they can't be read, a warning is shown and nothing is written until the app restarts, so nothing is overwritten. *Reset best scores* in Settings keeps the settings.
+
+Imported decks are files in the app's documents folder, or in IndexedDB on the web (`src/state/importFiles.ts` and `.web.ts`). With more than 25 MB of them, Android leaves the app out of the player's Google backup.
 
 ## How it plays
 
@@ -85,7 +100,7 @@ In AsyncStorage (localStorage on the web): the best run of each deck (`starfall.
 - Pausing takes the points for speed off the rock on screen, as it's time to think.
 - If another card of the deck has the same prompt, its answer isn't a mistake: "Another word" appears and you try again.
 - Answers must be typed exactly: capitals, accents and all punctuation count. Only extra spaces and how a character is encoded don't matter (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
-- Text in parentheses on the front is a tip. The back can't have any.
+- Text in parentheses on the front is a tip, never typed.
 
 All these numbers are in `RULES` in `src/game/engine.ts`, and the **How to play** page reads them from there.
 
@@ -94,7 +109,7 @@ All these numbers are in `RULES` in `src/game/engine.ts`, and the **How to play*
 
 ## Pronunciation
 
-Words are said aloud with recordings that come with the app (`expo-audio`), once the answer is typed or the rock lands, so they never give the answer away. The front is never spoken, and neither is text in parentheses. The speaker button beside pause mutes the words, for all decks, and is remembered.
+Words are said aloud with recordings that come with the app or an imported deck (`expo-audio`), once the answer is typed or the rock lands, so they never give the answer away. The front is never spoken, and neither is text in parentheses. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
 ### Recordings
 
@@ -123,9 +138,10 @@ To fix a word that sounds wrong, add it to the language's `fixes` with what to s
 
 | Path | What it does |
 | --- | --- |
-| `src/app/` | Screens (Expo Router): home, languages, a language's levels, a level's decks, a deck, its words, play, results, settings, help, how to play, privacy |
+| `src/app/` | Screens (Expo Router): home, languages, a language's levels, a level's decks, a deck, its words, import, play, results, settings, help, how to play, privacy |
 | `src/core/` | Answer checking (`answer.ts`) and what a run is made of (`run.ts`). Plain TypeScript |
 | `decks/` | The decks, as CSV files. `scripts/decks.mjs` checks and builds them |
+| `src/core/import/` | Reads Anki packages and text files |
 | `src/core/library/` | Loads the built decks (`decks.json`, never edited by hand) |
 | `decks/voices.json`, `assets/audio/` | The voices and recordings. `scripts/audio.mjs` makes them |
 | `src/core/speech.ts` | Takes the tips out of a text |
@@ -137,7 +153,7 @@ To fix a word that sounds wrong, add it to the language's `fixes` with what to s
 | `src/game/GameView.tsx` | Game screen: canvas, game loop, layout measuring, pause handling |
 | `src/game/Hud.tsx`, `AnswerBox.tsx`, `Overlays.tsx` | HUD, answer field (owns the typed text), impact and pause cards |
 | `src/game/Game.web.tsx` | Web only: loads Skia's WebAssembly runtime before the game |
-| `src/state/` | The decks, best scores and settings (`store.ts`), and how what's saved is validated (`persistence.ts`) |
+| `src/state/` | The decks, best scores and settings (`store.ts`), where imported decks are kept (`importFiles.ts`), and how what's saved is validated (`persistence.ts`) |
 | `src/ui/` | Shared UI components and theme |
 
 On the web, Skia runs on CanvasKit (WebAssembly). `npm run build:web` copies `canvaskit.wasm` into `public/` first. That file is generated, so it isn't committed.

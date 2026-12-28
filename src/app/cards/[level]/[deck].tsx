@@ -7,6 +7,7 @@ import { playSound, stopSound, useSounds, type Sound } from '../../../audio/soun
 import type { DeckCard } from '../../../core/card';
 import type { LibraryDeck } from '../../../core/library';
 import { findDeck, useStore } from '../../../state/store';
+import { count } from '../../../ui/count';
 import { BackButton, fieldStyle, H2, IconButton, Muted, T } from '../../../ui/kit';
 import { Starfield } from '../../../ui/Starfield';
 import { colors, fonts } from '../../../ui/theme';
@@ -44,7 +45,7 @@ function CardList({ deck }: { deck: LibraryDeck }) {
           <View style={styles.header}>
             <BackButton />
             <H2>{deck.name}</H2>
-            <Muted style={styles.small}>{deck.cards.length} words</Muted>
+            <Muted style={styles.small}>{count(deck.cards.length, 'word')}</Muted>
             <TextInput
               value={query}
               onChangeText={setQuery}

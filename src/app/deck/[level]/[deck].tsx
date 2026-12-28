@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { RULES } from '../../../game/engine';
 import { findDeck, useStore } from '../../../state/store';
+import { count } from '../../../ui/count';
 import { BackButton, Button, Muted, Panel, T } from '../../../ui/kit';
 import { DeleteImport } from '../../../ui/DeleteImport';
 import { Screen } from '../../../ui/Screen';
@@ -25,7 +26,7 @@ export default function DeckSetup() {
         </T>
         <Muted>
           {deck.levelName && `${deck.levelName} · `}
-          {deck.cards.length} words
+          {count(deck.cards.length, 'word')}
         </Muted>
         {best && (
           <T weight="semibold" style={styles.best}>

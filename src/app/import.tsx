@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { buildImport, type DeckFile } from '../core/import';
 import { getPendingImport, setPendingImport } from '../state/pendingImport';
 import { addImport, useStore } from '../state/store';
+import { count } from '../ui/count';
 import { Button, goBack, H2, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
@@ -90,10 +91,6 @@ function Preview({ file }: { file: DeckFile }) {
       </Panel>
     </Screen>
   );
-}
-
-function count(n: number, noun: string): string {
-  return `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 const styles = StyleSheet.create({

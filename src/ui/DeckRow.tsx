@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { LibraryDeck } from '../core/library';
 import { useStore } from '../state/store';
 import type { Best } from '../state/types';
+import { count } from './count';
 import { Muted, T } from './kit';
 import { colors } from './theme';
 
@@ -38,7 +39,7 @@ export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
           </T>
           <Muted style={styles.small} numberOfLines={2}>
             {detail && `${detail} · `}
-            {deck.cards.length} words
+            {count(deck.cards.length, 'word')}
             {best && (
               <Muted style={styles.best}>
                 {' '}
