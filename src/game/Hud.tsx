@@ -4,20 +4,20 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 import { Icon } from '../ui/icons';
 import { Muted, T } from '../ui/kit';
 import { colors } from '../ui/theme';
-import type { HudState } from './engine';
+import { RULES, type HudState } from './engine';
 
 interface Props {
   hud: HudState;
   compact: boolean;
   topInset: number;
-  /** Whether words are spoken, or undefined when the device has no voice for them: then there is no button. */
+  /** Whether words are spoken, or undefined when the deck has no recordings: then there is no button. */
   sound: boolean | undefined;
   onToggleSound: () => void;
   onPause: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 }
 
-/** Score, cards left and streak across the top of the game. Re-renders only when they change. */
+/** Score, cards left, streak and lives across the top of the game. Re-renders only when they change. */
 export const Hud = memo(function Hud({ hud, compact, topInset, sound, onToggleSound, onPause, onLayout }: Props) {
   return (
     <View
@@ -27,6 +27,14 @@ export const Hud = memo(function Hud({ hud, compact, topInset, sound, onToggleSo
       <HudItem label="Score" value={hud.score.toLocaleString()} compact={compact} />
       <HudItem label="Left" value={String(hud.remaining)} compact={compact} />
       <HudItem label="Streak" value={hud.streak > 1 ? `×${hud.streak}` : String(hud.streak)} compact={compact} />
+      <View accessible accessibilityLabel={`Lives: ${hud.lives} of ${RULES.lives}`}>
+        <Muted style={styles.label}>LIVES</Muted>
+        <View style={styles.lives}>
+          {Array.from({ length: RULES.lives }, (_, i) => (
+            <View key={i} style={[styles.life, i >= hud.lives && styles.lifeLost]} />
+          ))}
+        </View>
+      </View>
       <View style={styles.spacer} />
       {sound !== undefined && (
         <Pressable
@@ -77,7 +85,7 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 18,
+    gap: 14,
     paddingHorizontal: 16,
     paddingBottom: 10,
     // Rocks spawn below the HUD; only their exhaust trails drift up underneath it.
@@ -85,10 +93,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(140, 150, 255, 0.10)',
   },
-  hudCompact: { gap: 14, paddingBottom: 6 },
+  hudCompact: { gap: 12, paddingBottom: 6 },
   label: { fontSize: 11, letterSpacing: 1.3 },
   value: { fontSize: 20, fontVariant: ['tabular-nums'] },
   valueCompact: { fontSize: 17 },
+  lives: { flexDirection: 'row', gap: 4, paddingTop: 5 },
+  // A shield.
+  life: {
+    width: 12,
+    height: 15,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    borderBottomLeftRadius: 7,
+    borderBottomRightRadius: 7,
+    backgroundColor: colors.teal,
+  },
+  lifeLost: { backgroundColor: 'rgba(255,255,255,0.15)' },
   spacer: { flex: 1 },
   button: {
     width: 44,

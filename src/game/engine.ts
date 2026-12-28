@@ -1,6 +1,5 @@
 import { isCorrect } from '../core/answer';
 import type { Card } from '../core/card';
-import { ReviewQueue } from '../core/review';
 import { Effects } from './effects';
 import { palette } from './palette';
 
@@ -14,16 +13,43 @@ import { palette } from './palette';
  */
 
 export interface GameOptions {
-  /** Today's cards in order, each turned so the back is the side to type. */
+  /** The run's cards in the order they fall. The back is typed. */
   cards: Card[];
   /** For each card, answers of other cards in the deck with the same prompt. They aren't mistakes. */
   otherAnswers: string[][];
 }
 
+/** Everything that decides how hard a run is and what it's worth. */
+export const RULES = {
+  lives: 3,
+  /** Seconds a rock takes to land in the first and in the fastest part of a run. */
+  slowestFall: 18,
+  fastestFall: 8,
+  /** Each step falls in this share of the time of the step before. */
+  stepFactor: 0.9,
+  /** A run has about this many steps, whatever the size of the deck. */
+  steps: 9,
+  fewestCardsPerStep: 3,
+  /** Long answers get more time: these seconds for each character over `freeCharacters`. */
+  secondsPerCharacter: 0.45,
+  freeCharacters: 8,
+  /** Points for a word, plus up to `speedPoints` for how early it's typed. */
+  wordPoints: 100,
+  speedPoints: 150,
+  /** Added to the multiplier for each word in a row, up to `streakSteps` times. */
+  streakBonus: 0.1,
+  streakSteps: 10,
+  /** Points for a word typed right only after a wrong answer. No bonuses. */
+  secondTryPoints: 50,
+  /** Points for each life left when the deck is finished. */
+  lifePoints: 500,
+} as const;
+
 export interface HudState {
   score: number;
   streak: number;
-  /** Cards left in the review, including the one on screen. */
+  lives: number;
+  /** Cards left in the run, including the one on screen. */
   remaining: number;
 }
 
@@ -37,9 +63,15 @@ export interface GameResult {
   score: number;
   bestStreak: number;
   durationSec: number;
-  /** Cards graded, and how many of them were remembered. */
-  graded: number;
-  remembered: number;
+  /** Cards in the run, and how many were typed right on the first try. */
+  total: number;
+  correct: number;
+  /** Cards that were typed or landed before the run ended. */
+  played: number;
+  /** Every card was played with a life to spare. */
+  cleared: boolean;
+  livesLeft: number;
+  /** Cards that landed or got a wrong answer. */
   missed: MissedCard[];
 }
 
@@ -47,9 +79,7 @@ export interface GameEvents {
   hud(state: HudState): void;
   correction(prompt: string, answer: string, cardIndex: number): void;
   correctionDone(): void;
-  feedback(kind: 'appear' | 'correct' | 'wrong' | 'impact' | 'peek', cardIndex: number): void;
-  /** Once per card, as soon as it's clear whether the player remembered it. */
-  graded(cardIndex: number, remembered: boolean): void;
+  feedback(kind: 'appear' | 'correct' | 'wrong' | 'impact', cardIndex: number): void;
   over(result: GameResult): void;
 }
 
@@ -71,16 +101,16 @@ export interface Meteor {
   cardIndex: number;
   prompt: string;
   answer: string;
-  promptFace: Face;
-  answerFace: Face;
   face: Face;
   x: number;
   progress: number;
   fallTime: number;
-  revealLeft: number;
-  peeked: boolean;
-  /** Peeked, or answered wrong: typing it now doesn't count as remembering. */
+  /** Tapped: it falls fast, because the player gave up on it. */
+  dropping: boolean;
+  /** Got a wrong answer. */
   missed: boolean;
+  /** The run was paused while it fell, which is time to think: no points for speed. */
+  paused: boolean;
   seed: number;
 }
 
@@ -99,7 +129,6 @@ export interface Planet {
   top: number;
 }
 
-export const REVEAL_SECONDS = 2.5;
 export const TEXT_SIZE = 17;
 export const LINE_HEIGHT = 22;
 const PAD_X = 16;
@@ -110,14 +139,22 @@ export const PAD_Y = 11;
 const SPAWN_GAP = 6;
 /** Seconds a new rock takes to fade in below the HUD. */
 const FADE_IN_SECONDS = 0.35;
-/** Pause between cards. */
-const SPAWN_DELAY_SECONDS = 0.6;
+/** Pause between cards. Short, so a fast typist never waits. */
+const SPAWN_DELAY_SECONDS = 0.3;
 /** Pause after the last card, so its explosion is seen before the results. */
-const REVIEW_END_SECONDS = 0.9;
+const END_SECONDS = 1.1;
+/** How much faster a tapped rock falls. */
+const DROP_SPEED = 8;
 
-/** Slow and the same for every card: reviews test memory, not typing speed. Long answers get more time. */
-function fallSeconds(answerLength: number): number {
-  return 28 + Math.max(0, answerLength - 10) * 0.15;
+/** How many cards into the run the speed goes up, again and again. */
+export function cardsPerStep(cards: number): number {
+  return Math.max(RULES.fewestCardsPerStep, Math.round(cards / RULES.steps));
+}
+
+/** Seconds a rock takes to land, by how far into the run it is and how much there is to type. */
+export function fallSeconds(step: number, answerLength: number): number {
+  const base = Math.max(RULES.fastestFall, RULES.slowestFall * RULES.stepFactor ** step);
+  return base + Math.max(0, answerLength - RULES.freeCharacters) * RULES.secondsPerCharacter;
 }
 
 /** Share of the width rocks may use: wide on phones, narrower on big screens. */
@@ -130,7 +167,6 @@ const NO_EVENTS: GameEvents = {
   hud: () => {},
   correction: () => {},
   correctionDone: () => {},
-  graded: () => {},
   feedback: () => {},
   over: () => {},
 };
@@ -154,10 +190,13 @@ export class Engine {
   private spawnTimer = SPAWN_DELAY_SECONDS;
   private elapsed = 0;
   private correctionAnswer = '';
-  private missed = new Map<string, MissedCard>();
-  private readonly queue: ReviewQueue;
-  private readonly grades = new Map<number, boolean>();
-  private endTimer = REVIEW_END_SECONDS;
+  private readonly missed: MissedCard[] = [];
+  private lives: number = RULES.lives;
+  /** Cards that have fallen so far, and those typed or landed. */
+  private spawned = 0;
+  private played = 0;
+  private cleared = false;
+  private endTimer = END_SECONDS;
   private nextId = 1;
 
   private events: GameEvents = NO_EVENTS;
@@ -165,9 +204,7 @@ export class Engine {
   constructor(
     private readonly options: GameOptions,
     private readonly measure: MeasureText,
-  ) {
-    this.queue = new ReviewQueue(options.cards.length);
-  }
+  ) {}
 
   // ---------------------------------------------------------------- control
 
@@ -184,13 +221,15 @@ export class Engine {
     return {
       score: this.score,
       streak: this.streak,
-      remaining: this.queue.length + this.meteors.length,
+      lives: this.lives,
+      remaining: this.options.cards.length - this.played,
     };
   }
 
   pause(): void {
     if (this.state === 'playing' || this.state === 'correction') {
       this.stateBeforePause = this.state;
+      for (const m of this.meteors) m.paused = true;
       this.state = 'paused';
     }
   }
@@ -231,26 +270,14 @@ export class Engine {
   }
 
   /**
-   * Shows the answer on the rock under (x, y) for a few seconds. A peeked rock
-   * still has to be typed, scores half points and counts as forgotten.
-   * Tapping a rock that is already showing its answer flips it back early.
+   * Gives up on the rock under (x, y): it falls fast, and costs a life when it lands, like any
+   * other. Until then it can still be typed, and another tap slows it down again.
    */
-  peek(x: number, y: number): boolean {
+  drop(x: number, y: number): boolean {
     if (this.state !== 'playing') return false;
     const m = this.meteorAt(x, y);
     if (!m) return false;
-    if (m.revealLeft > 0) {
-      m.revealLeft = 0;
-      this.setFace(m, m.promptFace);
-      return true;
-    }
-    this.setFace(m, m.answerFace);
-    m.revealLeft = REVEAL_SECONDS;
-    if (!m.peeked) {
-      m.peeked = true;
-      this.recordMiss(m);
-    }
-    this.events.feedback('peek', m.cardIndex);
+    m.dropping = !m.dropping;
     return true;
   }
 
@@ -292,9 +319,7 @@ export class Engine {
     if (sizeChanged && !firstLayout) {
       // Re-wrap text for the new lane width and keep rocks inside it.
       for (const m of this.meteors) {
-        m.promptFace = this.makeFace(m.prompt);
-        m.answerFace = this.makeFace(m.answer);
-        m.face = m.revealLeft > 0 ? m.answerFace : m.promptFace;
+        m.face = this.makeFace(m.prompt);
         const [minX, maxX] = this.xRange(m.face.w);
         m.x = clamp(m.x, minX, maxX);
       }
@@ -309,7 +334,7 @@ export class Engine {
 
   /** Bottom edge of a rock when it spawns: fully visible just below the HUD. */
   private startBottom(m: Meteor): number {
-    return this.ceiling + SPAWN_GAP + m.promptFace.h;
+    return this.ceiling + SPAWN_GAP + m.face.h;
   }
 
   /** Current bottom edge of a rock, in px. */
@@ -348,12 +373,6 @@ export class Engine {
     return { lines, w: Math.max(70, textW + PAD_X * 2), h: lines.length * LINE_HEIGHT + PAD_Y * 2 };
   }
 
-  private setFace(m: Meteor, face: Face): void {
-    m.face = face;
-    const [minX, maxX] = this.xRange(face.w);
-    m.x = clamp(m.x, minX, maxX);
-  }
-
   private meteorAt(x: number, y: number): Meteor | undefined {
     // Generous padding: fingers are less precise than mouse pointers.
     const pad = 16;
@@ -379,7 +398,7 @@ export class Engine {
     this.elapsed += dt;
 
     if (this.meteors.length === 0) {
-      if (this.queue.length === 0) {
+      if (this.lives === 0 || this.spawned === this.options.cards.length) {
         this.endTimer -= dt;
         if (this.endTimer <= 0) this.quit();
         return;
@@ -392,11 +411,7 @@ export class Engine {
     }
 
     for (const m of this.meteors) {
-      m.progress += dt / m.fallTime;
-      if (m.revealLeft > 0) {
-        m.revealLeft -= dt;
-        if (m.revealLeft <= 0) this.setFace(m, m.promptFace);
-      }
+      m.progress += (dt / m.fallTime) * (m.dropping ? DROP_SPEED : 1);
       this.effects.trail(m.x, this.bottom(m) - m.face.h, m.face.w, dt, palette.trail);
     }
 
@@ -407,40 +422,48 @@ export class Engine {
   // ---------------------------------------------------------------- rules
 
   private spawn(): void {
-    const cardIndex = this.queue.next();
-    if (cardIndex === undefined) return;
+    const cardIndex = this.spawned++;
     const { front: prompt, back: answer } = this.options.cards[cardIndex];
-    const promptFace = this.makeFace(prompt);
-    const [minX, maxX] = this.xRange(promptFace.w);
+    const face = this.makeFace(prompt);
+    const [minX, maxX] = this.xRange(face.w);
+    const perStep = cardsPerStep(this.options.cards.length);
+    const step = Math.floor(cardIndex / perStep);
+    const fallTime = fallSeconds(step, answer.length);
+    const faster = cardIndex % perStep === 0 && fallSeconds(step, 0) < fallSeconds(step - 1, 0);
+    if (step > 0 && faster) this.effects.text(this.w / 2, this.ceiling + (this.h - this.ceiling) * 0.35, 'Faster!', palette.points);
 
     this.meteors.push({
       id: this.nextId++,
       cardIndex,
       prompt,
       answer,
-      promptFace,
-      answerFace: this.makeFace(answer),
-      face: promptFace,
+      face,
       x: minX + Math.random() * (maxX - minX),
       progress: 0,
-      fallTime: fallSeconds(answer.length),
-      revealLeft: 0,
-      peeked: false,
+      fallTime,
+      dropping: false,
       missed: false,
+      paused: false,
       seed: Math.random() * 1000,
     });
     this.events.feedback('appear', cardIndex);
   }
 
+  private points(m: Meteor): number {
+    if (m.missed) return RULES.secondTryPoints;
+    const speed = m.paused ? 0 : RULES.speedPoints * (1 - m.progress);
+    const multiplier = 1 + Math.min(this.streak - 1, RULES.streakSteps) * RULES.streakBonus;
+    return Math.round((RULES.wordPoints + speed) * multiplier);
+  }
+
   private destroyMeteor(m: Meteor): void {
-    this.streak++;
-    this.bestStreak = Math.max(this.bestStreak, this.streak);
-    const full = (100 + 150 * (1 - m.progress)) * (1 + Math.min(this.streak - 1, 10) * 0.1);
-    const points = Math.round(m.peeked ? full / 2 : full);
+    if (!m.missed) {
+      this.streak++;
+      this.bestStreak = Math.max(this.bestStreak, this.streak);
+    }
+    const points = this.points(m);
     this.score += points;
-    // Typing an answer that was just shown isn't remembering it: the card comes back.
-    if (m.missed) this.queue.retry(m.cardIndex);
-    else this.grade(m.cardIndex, true);
+    this.played++;
     this.meteors = this.meteors.filter((other) => other !== m);
 
     const bottom = this.bottom(m);
@@ -450,25 +473,38 @@ export class Engine {
     this.effects.ring(cx, cy, 0.5, palette.hitRing);
     this.effects.text(cx, bottom - m.face.h - 8, `+${points}`, palette.points);
 
+    this.finishDeck();
     this.emitHud();
   }
 
   private impact(m: Meteor): void {
     this.meteors = this.meteors.filter((other) => other !== m);
     this.streak = 0;
+    this.lives--;
+    this.played++;
     this.recordMiss(m);
-    this.queue.retry(m.cardIndex);
 
     const y = this.surfaceY(m.x);
     this.effects.burst(m.x, y - 6, 46, palette.impact, 460, -1);
     this.effects.ring(m.x, y, 0.7, palette.impactRing);
     this.effects.impact(m.x);
 
-    this.state = 'correction';
-    this.correctionAnswer = m.answer;
     this.events.feedback('impact', m.cardIndex);
-    this.events.correction(m.prompt, m.answer, m.cardIndex);
+    // Without lives the run is over. The word is in the results.
+    if (this.lives > 0) {
+      this.state = 'correction';
+      this.correctionAnswer = m.answer;
+      this.events.correction(m.prompt, m.answer, m.cardIndex);
+      this.finishDeck();
+    }
     this.emitHud();
+  }
+
+  /** After the last card, turns the lives left into points. */
+  private finishDeck(): void {
+    if (this.played < this.options.cards.length) return;
+    this.cleared = true;
+    this.score += this.lives * RULES.lifePoints;
   }
 
   /** Whether `text` answers this prompt on another card of the deck (a synonym, say). */
@@ -477,33 +513,29 @@ export class Engine {
     return others.some((answer) => isCorrect(text, answer));
   }
 
-  /** Only the first outcome of a card counts; its repeats later in the run are practice. */
-  private grade(cardIndex: number, remembered: boolean): void {
-    if (this.grades.has(cardIndex)) return;
-    this.grades.set(cardIndex, remembered);
-    this.events.graded(cardIndex, remembered);
-  }
-
   private recordMiss(m: Meteor): void {
-    m.missed = true;
-    this.grade(m.cardIndex, false);
-    const key = `${m.prompt}\u0000${m.answer}`;
-    if (!this.missed.has(key)) {
-      this.missed.set(key, { cardIndex: m.cardIndex, prompt: m.prompt, answer: m.answer });
+    if (this.missed.at(-1)?.cardIndex !== m.cardIndex) {
+      this.missed.push({ cardIndex: m.cardIndex, prompt: m.prompt, answer: m.answer });
     }
+    m.missed = true;
   }
 
-  /** Ends the run and reports the result. Cards not graded yet stay due. */
+  /** Ends the run and reports the result. */
   quit(): void {
     if (this.state === 'over') return;
     this.state = 'over';
+    // A card still falling after a wrong answer isn't played, so it isn't missed either.
+    const missed = this.missed.filter((m) => m.cardIndex < this.played);
     this.events.over({
       score: this.score,
       bestStreak: this.bestStreak,
       durationSec: Math.round(this.elapsed),
-      graded: this.grades.size,
-      remembered: [...this.grades.values()].filter(Boolean).length,
-      missed: [...this.missed.values()],
+      total: this.options.cards.length,
+      correct: this.played - missed.length,
+      played: this.played,
+      cleared: this.cleared,
+      livesLeft: this.lives,
+      missed,
     });
   }
 

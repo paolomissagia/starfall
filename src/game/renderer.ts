@@ -16,7 +16,7 @@ import {
   type SkShader,
 } from '@shopify/react-native-skia';
 
-import { clamp, LINE_HEIGHT, PAD_Y, REVEAL_SECONDS, type Engine, type Meteor } from './engine';
+import { clamp, LINE_HEIGHT, PAD_Y, type Engine, type Meteor } from './engine';
 import { palette } from './palette';
 
 /**
@@ -29,7 +29,6 @@ import { palette } from './palette';
 
 export interface Fonts {
   text: SkFont;
-  small: SkFont;
   score: SkFont;
 }
 
@@ -297,8 +296,7 @@ export class Renderer {
     const { w, h, lines } = m.face;
     const res = this.meteorResources(engine, m);
     const danger = clamp(m.progress, 0, 1);
-    const revealed = m.revealLeft > 0;
-    const rim = revealed ? palette.rimRevealed : mix(palette.rimCalm, palette.rimDanger, danger);
+    const rim = mix(palette.rimCalm, palette.rimDanger, danger);
     const rimColor = `rgb(${rim[0]},${rim[1]},${rim[2]})`;
     const radius = Math.min(16, h / 2);
     const left = m.x - w / 2;
@@ -349,16 +347,6 @@ export class Renderer {
     this.stroke.setStrokeWidth(1.5);
     canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(0.75, 0.75, w - 1.5, h - 1.5), radius, radius), this.stroke);
 
-    if (revealed) {
-      const t = clamp(m.revealLeft / REVEAL_SECONDS, 0, 1);
-      this.fill.setColor(color(palette.revealBar));
-      this.fill.setAlphaf(0.85);
-      canvas.drawRect(Skia.XYWHRect(radius, h - 4, (w - radius * 2) * t, 2), this.fill);
-      this.fill.setColor(color(palette.revealLabel));
-      this.fill.setAlphaf(1);
-      this.centerText(canvas, 'ANSWER', w / 2, -5, this.fonts.small, this.fill);
-    }
-
     // Text with a soft shadow for legibility.
     lines.forEach((line, i) => {
       const y = PAD_Y + LINE_HEIGHT * i + this.baselineOffset;
@@ -366,7 +354,7 @@ export class Renderer {
       this.glow.setColor(color(palette.textShadow));
       this.glow.setAlphaf(0.6);
       this.centerText(canvas, line, w / 2, y + 1, this.fonts.text, this.glow);
-      this.fill.setColor(color(revealed ? palette.textRevealed : palette.text));
+      this.fill.setColor(color(palette.text));
       this.fill.setAlphaf(1);
       this.centerText(canvas, line, w / 2, y, this.fonts.text, this.fill);
     });

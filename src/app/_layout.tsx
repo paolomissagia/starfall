@@ -11,8 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { useReminders } from '../reminders/useReminders';
-import { loadProgress, useStore } from '../state/store';
+import { loadSaved, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { toast, ToastHost } from '../ui/toast';
 
@@ -25,22 +24,21 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
-  const progressLoaded = useStore((s) => s.loaded);
+  const savedLoaded = useStore((s) => s.loaded);
   const saveFailed = useStore((s) => s.saveFailed);
   const loadFailed = useStore((s) => s.loadFailed);
-  const ready = (fontsLoaded || !!fontError) && progressLoaded;
-  useReminders();
+  const ready = (fontsLoaded || !!fontError) && savedLoaded;
 
   useEffect(() => {
-    void loadProgress();
+    void loadSaved();
   }, []);
 
   useEffect(() => {
-    if (saveFailed) toast('Saving failed, so review progress may be lost when you close the app.');
+    if (saveFailed) toast('Saving failed, so your best scores may be lost when you close the app.');
   }, [saveFailed]);
 
   useEffect(() => {
-    if (loadFailed) toast("Your progress couldn't be read, so reviews won't be saved. Restart the app to try again.");
+    if (loadFailed) toast("Your best scores couldn't be read, so new ones won't be saved. Restart the app to try again.");
   }, [loadFailed]);
 
   useEffect(() => {
@@ -61,7 +59,7 @@ export default function RootLayout() {
           animation: 'slide_from_right',
         }}
       >
-        {/* Never two at once: a fast double tap on play would start a second game that runs, and grades, unseen. */}
+        {/* Never two at once: a fast double tap on play would start a second game that runs unseen. */}
         <Stack.Screen
           name="play/[level]/[deck]"
           options={{ gestureEnabled: false, animation: 'fade' }}

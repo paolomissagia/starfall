@@ -1,51 +1,27 @@
-import type { Progress } from '../core/card';
-import { normalizeSchedule, type Side } from '../core/schedule';
-import { DEFAULT_APP_SETTINGS, LIMIT_RANGES, type AnswerWith, type AppSettings } from './types';
+import { DEFAULT_APP_SETTINGS, type AppSettings, type Best } from './types';
 
-/**
- * What is saved on the device, and how it's read back safely. The decks
- * themselves come with the app and are never saved.
- */
+/** What is saved on the device, and how it's read back safely. */
 
-/** Followed by a card's id: its review schedules. One value a card, so a review saves only its own card. */
-export const PROGRESS_PREFIX = 'starfall.progress.';
+/** The best run of each deck, by deck id. */
+export const BESTS_KEY = 'starfall.bests';
 
-/** The direction chosen for each deck, by deck id. */
-export const DIRECTIONS_KEY = 'starfall.directions';
-
-/** App-wide settings: the daily limits, whether words are spoken and the daily reminder. */
+/** App-wide settings. */
 export const SETTINGS_KEY = 'starfall.settings';
 
 /** Reads the app-wide settings; anything missing or unreadable gets its default. */
 export function parseAppSettings(text: string | null): AppSettings {
-  const v = parseObject(text);
-  return {
-    newPerDay: limit(v.newPerDay, LIMIT_RANGES.newPerDay, DEFAULT_APP_SETTINGS.newPerDay),
-    reviewsPerDay: limit(v.reviewsPerDay, LIMIT_RANGES.reviewsPerDay, DEFAULT_APP_SETTINGS.reviewsPerDay),
-    sound: typeof v.sound === 'boolean' ? v.sound : DEFAULT_APP_SETTINGS.sound,
-    reminder: typeof v.reminder === 'boolean' ? v.reminder : DEFAULT_APP_SETTINGS.reminder,
-    reminderTime: limit(v.reminderTime, { min: 0, max: 24 * 60 - 1 }, DEFAULT_APP_SETTINGS.reminderTime),
-  };
+  const { sound } = parseObject(text);
+  return { sound: typeof sound === 'boolean' ? sound : DEFAULT_APP_SETTINGS.sound };
 }
 
-const SIDES: readonly Side[] = ['back', 'front'];
-
-/** Reads a card's schedules. A bad one is repaired or dropped. */
-export function parseProgress(text: string | null): Progress | undefined {
-  const stored = parseObject(text);
-  const progress: Progress = {};
-  for (const side of SIDES) {
-    const schedule = normalizeSchedule(stored[side]);
-    if (schedule) progress[side] = schedule;
+/** Reads the best runs. Unreadable ones are dropped. */
+export function parseBests(text: string | null): Record<string, Best> {
+  const bests: Record<string, Best> = {};
+  for (const [deckId, best] of Object.entries(parseObject(text))) {
+    if (!isObject(best) || typeof best.score !== 'number' || !Number.isFinite(best.score)) continue;
+    bests[deckId] = { score: Math.max(0, Math.round(best.score)), cleared: best.cleared === true };
   }
-  return Object.keys(progress).length > 0 ? progress : undefined;
-}
-
-const ANSWER_WITH: readonly unknown[] = ['back', 'front', 'mixed'] satisfies AnswerWith[];
-
-export function parseDirections(text: string | null): Record<string, AnswerWith> {
-  const entries = Object.entries(parseObject(text));
-  return Object.fromEntries(entries.filter((e): e is [string, AnswerWith] => ANSWER_WITH.includes(e[1])));
+  return bests;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -60,9 +36,4 @@ function parseObject(text: string | null): Record<string, unknown> {
     // Unreadable: the same as missing.
   }
   return {};
-}
-
-function limit(value: unknown, { min, max }: { min: number; max: number }, fallback: number): number {
-  const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-  return Math.min(max, Math.max(min, Math.round(n)));
 }

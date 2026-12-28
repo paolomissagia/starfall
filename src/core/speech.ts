@@ -1,38 +1,11 @@
-import type { Card } from './card';
-import type { ReviewItem } from './review';
-import type { Side } from './schedule';
-
-/** Which words are spoken during a game, and when. The voices are in audio/speech.ts. */
-
-/** What a deck says aloud: the side in the language being learned. */
-export interface Speech {
-  /** Two-letter code. Android refuses a region here ("de-DE") and reads the word in the phone's language. */
-  language: string;
-  side: Side;
-}
-
-/** The word to say for each card in the game: always the learned language, whichever side falls. */
-export function spokenWords(cards: readonly Card[], items: readonly ReviewItem[], speech: Speech): string[] {
-  return items.map(({ cardIndex }) => speakable(cards[cardIndex][speech.side]));
-}
-
-/** Leaves out text in parentheses: it's context, not part of the word. */
+/** Leaves out text in parentheses: it's a tip, not part of the word. Used for what is said and what is typed. */
 export function speakable(text: string): string {
   let out = text;
   // Innermost first, so nested parentheses go too.
   for (let before = ''; before !== out; ) {
     before = out;
-    out = out.replace(/\([^()]*\)/g, ' ');
+    // In the middle of a word nothing takes its place: "colo(u)r" is "color".
+    out = out.replace(/(?<=\p{L})\([^()]*\)(?=\p{L})/gu, '').replace(/\([^()]*\)/g, ' ');
   }
   return out.replace(/\s+/g, ' ').trim();
-}
-
-export type SpeechMoment = 'appear' | 'correct' | 'wrong' | 'impact' | 'peek';
-
-/**
- * A word is said only once the answer has been typed or shown, in both directions.
- * The game says it at the first of these moments only.
- */
-export function speaksAt(moment: SpeechMoment): boolean {
-  return moment === 'correct' || moment === 'impact' || moment === 'peek';
 }

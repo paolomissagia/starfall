@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   Engine,
   fallbackClusters,
+  fallSeconds,
   laneWidth,
   MAX_LINES,
+  RULES,
   wrapText,
   type GameEvents,
   type GameResult,
@@ -22,11 +24,11 @@ function setup(count = 3, otherAnswers: string[][] = []) {
     correction: vi.fn(),
     correctionDone: vi.fn(),
     feedback: vi.fn(),
-    graded: vi.fn(),
     over: vi.fn(),
   } satisfies GameEvents;
+  const deck = Array.from({ length: count }, (_, i) => cards[i] ?? { front: `f${i}`, back: `b${i}` });
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: cards.slice(0, count), otherAnswers }, (s) => s.length * 9);
+  const engine = new Engine({ cards: deck, otherAnswers }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -49,7 +51,7 @@ describe('Engine', () => {
   it('spawns rocks fully below the HUD and fades them in', () => {
     const { engine } = setup();
     engine.resize(400, 800, 740, 70);
-    step(engine, 0.7);
+    step(engine, 0.45);
     const [m] = engine.meteors;
     expect(engine.bottom(m) - m.face.h).toBeGreaterThanOrEqual(70);
     expect(engine.fadeIn(m)).toBeLessThan(1);
@@ -67,173 +69,208 @@ describe('Engine', () => {
     expect(engine.bottom(m)).toBeLessThan(engine.surfaceY(m.x));
   });
 
-  it('destroys the matching rock and scores', () => {
-    const { engine } = setup();
-    step(engine, 1);
-    const m = engine.meteors[0];
-    expect(engine.submit(` ${m.answer} `)).toBe('correct');
-    expect(engine.meteors).toHaveLength(0);
-    expect(engine.hud().score).toBeGreaterThan(0);
-  });
-
-  it('says which card appeared, was answered, peeked at or missed', () => {
+  it('says which card appeared, was answered or landed', () => {
     const { engine, events } = setup();
     step(engine, 1);
     engine.submit('hello');
     step(engine, 1);
-    const m = engine.meteors[0];
-    engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
     engine.submit('nope');
-    step(engine, 60);
+    step(engine, 30);
     expect(events.feedback.mock.calls).toEqual([
       ['appear', 0],
       ['correct', 0],
       ['appear', 1],
-      ['peek', 1],
       ['wrong', 1],
       ['impact', 1],
     ]);
   });
-
-  it('needs the right capitals, also when retyping', () => {
-    const { engine } = setup(1, [['Hi']]);
-    step(engine, 1);
-    expect(engine.submit('hi')).toBe('wrong');
-    step(engine, 60);
-    expect(engine.state).toBe('correction');
-    expect(engine.submit('Hello')).toBe('wrong');
-    expect(engine.submit('hello')).toBe('correct');
-  });
-
-  it('requires retyping after an impact, then continues', () => {
-    const { engine, events } = setup();
-    step(engine, 1);
-    const answer = engine.meteors[0].answer;
-    step(engine, 30);
-    expect(events.correction).toHaveBeenCalledWith(expect.any(String), answer, 0);
-    expect(engine.state).toBe('correction');
-    expect(engine.submit('   ')).toBe('empty');
-    expect(engine.submit('nope')).toBe('wrong');
-    expect(engine.submit(answer)).toBe('correct');
-    expect(engine.state).toBe('playing');
-  });
-
-  it('peeking reveals the answer for a moment and halves the score', () => {
-    const { engine } = setup();
-    step(engine, 3);
-    const m = engine.meteors[0];
-    expect(engine.peek(m.x, engine.bottom(m) - m.face.h / 2)).toBe(true);
-    expect(m.face).toBe(m.answerFace);
-    step(engine, 3);
-    expect(m.face).toBe(m.promptFace);
-    engine.submit(m.answer);
-    expect(engine.hud().score).toBeLessThan(125);
-  });
-
-  it('tapping a peeked rock again hides the answer early but keeps the penalty', () => {
-    const { engine } = setup();
-    step(engine, 3);
-    const m = engine.meteors[0];
-    engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
-    expect(engine.peek(m.x, engine.bottom(m) - m.face.h / 2)).toBe(true);
-    expect(m.face).toBe(m.promptFace);
-    expect(m.revealLeft).toBe(0);
-    expect(m.peeked).toBe(true);
-  });
 });
 
-describe('Engine review runs', () => {
-  function review(count: number, otherAnswers?: string[][]) {
+describe('Engine rules', () => {
+  function start(count?: number, otherAnswers?: string[][]) {
     const run = setup(count, otherAnswers);
-    step(run.engine, 1);
+    step(run.engine, 0.5);
     return run;
+  }
+  /** Types every answer as soon as its card appears. */
+  function playAll({ engine }: ReturnType<typeof setup>) {
+    while (engine.state === 'playing') {
+      if (engine.meteors[0]) engine.submit(engine.meteors[0].answer);
+      engine.update(0.05);
+    }
   }
   const tap = (engine: Engine) => {
     const [m] = engine.meteors;
-    engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
+    return engine.drop(m.x, engine.bottom(m) - m.face.h / 2);
   };
+  /** Lets the card on screen land. */
+  function land(engine: Engine) {
+    while (engine.state === 'playing' && engine.meteors.length === 0) engine.update(0.05);
+    while (engine.state === 'playing' && engine.meteors.length > 0) engine.update(0.05);
+  }
 
-  it('shows each card once, in order and one at a time, then ends by itself', () => {
-    const { engine, events, result } = review(3);
-    expect(engine.hud()).toEqual({ score: 0, streak: 0, remaining: 3 });
-    for (const card of cards) {
-      expect(engine.meteors.map((m) => m.answer)).toEqual([card.back]);
-      engine.submit(card.back);
-      if (card !== cards[2]) step(engine, 1);
+  it('shows each card once, one at a time and in order, then ends by itself', () => {
+    const { engine, events, result } = start();
+    expect(engine.hud()).toEqual({ score: 0, streak: 0, lives: 3, remaining: 3 });
+    for (const { back } of cards) {
+      expect(engine.meteors.map((m) => m.answer)).toEqual([back]);
+      expect(engine.submit(` ${back} `)).toBe('correct');
+      if (back !== 'dog') step(engine, 0.5);
     }
-    expect(events.over).not.toHaveBeenCalled();
     expect(engine.hud().remaining).toBe(0);
+    expect(events.over).not.toHaveBeenCalled();
     step(engine, 2);
     expect(events.over).toHaveBeenCalledOnce();
-    expect(events.graded.mock.calls).toEqual([[0, true], [1, true], [2, true]]);
-    expect(result()).toMatchObject({ missed: [], graded: 3, remembered: 3, bestStreak: 3 });
+    expect(result()).toMatchObject({
+      total: 3,
+      played: 3,
+      correct: 3,
+      cleared: true,
+      livesLeft: 3,
+      bestStreak: 3,
+      missed: [],
+    });
   });
 
-  it('grades a peeked card as forgotten and repeats it until typed from memory', () => {
-    const { engine, events, result } = review(1);
-    tap(engine);
-    expect(events.graded.mock.calls).toEqual([[0, false]]);
+  it('gives more points for speed and for words in a row, and for lives at the end', () => {
+    const early = start();
+    early.engine.submit('hello');
+    const late = start();
+    step(late.engine, 10);
+    late.engine.submit('hello');
+    const { score } = early.engine.hud();
+    expect(score).toBeGreaterThan(late.engine.hud().score);
+    expect(score).toBeLessThanOrEqual(RULES.wordPoints + RULES.speedPoints);
+
+    step(early.engine, 0.4);
+    early.engine.submit('cat');
+    expect(early.engine.hud().score - score).toBeGreaterThan(RULES.wordPoints + RULES.speedPoints);
+    step(early.engine, 0.4);
+    const before = early.engine.hud().score;
+    early.engine.submit('dog');
+    expect(early.engine.hud().score - before).toBeGreaterThan(3 * RULES.lifePoints);
+  });
+
+  it('counts a wrong answer as a miss worth few points, but takes no life', () => {
+    const { engine, result } = start();
     engine.submit('hello');
-    expect(engine.hud().remaining).toBe(1);
-    step(engine, 1);
-    engine.submit('hello');
+    step(engine, 0.5);
+    const { score } = engine.hud();
+    expect(engine.submit('zzz')).toBe('wrong');
+    expect(engine.submit('Cat')).toBe('wrong');
+    expect(engine.submit('cat')).toBe('correct');
+    expect(engine.hud()).toMatchObject({ score: score + RULES.secondTryPoints, streak: 0, lives: 3 });
+    step(engine, 0.5);
+    engine.submit('dog');
     step(engine, 2);
-    expect(events.graded).toHaveBeenCalledOnce();
-    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
-    expect(result().missed).toHaveLength(1);
+    expect(result()).toMatchObject({ correct: 2, cleared: true, missed: [{ cardIndex: 1, answer: 'cat' }] });
   });
 
-  it('grades a wrong answer as forgotten and repeats the card', () => {
-    const { engine, events, result } = review(1);
-    engine.submit('zzz');
-    expect(events.graded.mock.calls).toEqual([[0, false]]);
-    engine.submit('hello');
-    expect(engine.hud().remaining).toBe(1);
-    step(engine, 1);
-    engine.submit('hello');
-    step(engine, 2);
-    expect(events.graded).toHaveBeenCalledOnce();
-    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
-    expect(result().missed).toHaveLength(1);
+  it('takes a life when a card lands, and goes on once its answer is typed', () => {
+    const { engine, events } = start();
+    land(engine);
+    expect(events.correction).toHaveBeenCalledWith('hola', 'hello', 0);
+    expect(engine.hud()).toMatchObject({ score: 0, lives: 2, remaining: 2 });
+    expect(engine.submit('   ')).toBe('empty');
+    expect(engine.submit('Hello')).toBe('wrong');
+    expect(engine.submit('hello')).toBe('correct');
+    expect(engine.hud()).toMatchObject({ score: 0, lives: 2 });
+    step(engine, 0.5);
+    expect(engine.meteors[0].answer).toBe('cat');
   });
 
-  it('repeats a landed card once, even if it was peeked first', () => {
-    const { engine, events } = review(1);
-    tap(engine);
-    step(engine, 40);
-    expect(engine.state).toBe('correction');
-    engine.submit('hello');
+  it('ends without a correction when the last life is lost', () => {
+    const { engine, events, result } = start(5);
+    for (let i = 0; i < 3; i++) {
+      land(engine);
+      if (i < 2) engine.submit(cards[i].back);
+    }
+    expect(engine.hud().lives).toBe(0);
     expect(engine.state).toBe('playing');
-    expect(engine.hud().remaining).toBe(1);
-    expect(events.graded).toHaveBeenCalledOnce();
+    expect(engine.meteors).toHaveLength(0);
+    step(engine, 2);
+    expect(events.correction).toHaveBeenCalledTimes(2);
+    expect(events.feedback).toHaveBeenLastCalledWith('impact', 2);
+    expect(result()).toMatchObject({ score: 0, cleared: false, livesLeft: 0, played: 3, correct: 0, total: 5 });
+    expect(result().missed).toHaveLength(3);
   });
 
-  it('keeps the grade but not the unanswered card when ended during a correction', () => {
-    const { engine, events, result } = review(2);
-    step(engine, 40);
+  it('clears the deck when its last card lands with a life to spare, but not without', () => {
+    const spare = start(1);
+    land(spare.engine);
+    spare.engine.submit('hello');
+    step(spare.engine, 2);
+    expect(spare.result()).toMatchObject({ cleared: true, livesLeft: 2, score: 2 * RULES.lifePoints });
+
+    const last = start(3);
+    for (let i = 0; i < 3; i++) {
+      land(last.engine);
+      if (i < 2) last.engine.submit(cards[i].back);
+    }
+    step(last.engine, 2);
+    expect(last.result()).toMatchObject({ cleared: false, score: 0 });
+  });
+
+  it('drops a tapped card fast, unless tapped again or typed', () => {
+    const { engine } = start();
+    expect(engine.drop(0, 0)).toBe(false);
+    expect(tap(engine)).toBe(true);
+    expect(tap(engine)).toBe(true);
+    step(engine, 4);
+    expect(engine.state).toBe('playing');
+    tap(engine);
+    step(engine, 3);
     expect(engine.state).toBe('correction');
+    expect(engine.hud().lives).toBe(2);
+    engine.submit('hello');
+    step(engine, 0.5);
+    tap(engine);
+    expect(engine.submit('cat')).toBe('correct');
+  });
+
+  it('gives no points for speed after a pause', () => {
+    const { engine } = start();
     engine.pause();
-    engine.quit();
-    expect(events.graded.mock.calls).toEqual([[0, false]]);
-    expect(result()).toMatchObject({ graded: 1, remembered: 0 });
+    expect(engine.submit('hello')).toBe('ignored');
+    engine.resume();
+    engine.submit('hello');
+    expect(engine.hud().score).toBe(RULES.wordPoints);
   });
 
   it("doesn't count another card's answer to the same prompt as wrong", () => {
-    const { engine, events } = review(1, [['hi']]);
-    for (let i = 0; i < 3; i++) expect(engine.submit('hi')).toBe('other');
+    const { engine } = start(1, [['hi']]);
+    expect(engine.submit('hi')).toBe('other');
     engine.submit('hello');
-    expect(events.graded.mock.calls).toEqual([[0, true]]);
+    step(engine, 2);
+    expect(engine.hud().streak).toBe(1);
   });
 
-  it('gives long answers more time', () => {
-    const answer = 'x'.repeat(120);
-    const engine = new Engine(
-      { cards: [{ front: 'a', back: answer }], otherAnswers: [] },
-      (s) => s.length,
-    );
-    engine.resize(400, 800);
-    step(engine, 1);
-    expect(engine.meteors[0].fallTime).toBeGreaterThan(40);
+  it('reports only played cards when ended early', () => {
+    const { engine, result } = start();
+    engine.submit('hello');
+    step(engine, 0.5);
+    engine.submit('zzz');
+    engine.pause();
+    engine.quit();
+    expect(result()).toMatchObject({ played: 1, correct: 1, cleared: false, missed: [] });
+  });
+
+  it('gets faster through the deck, whatever its size, and never too fast to type', () => {
+    for (const count of [11, 35, 58, 570]) {
+      const falls: number[] = [];
+      const run = setup(count);
+      run.events.feedback.mockImplementation((kind) => {
+        if (kind === 'appear') falls.push(run.engine.meteors.at(-1)!.fallTime);
+      });
+      playAll(run);
+      expect(falls).toHaveLength(count);
+      expect(falls[0]).toBe(RULES.slowestFall);
+      expect(falls.at(-1)).toBeLessThan(RULES.slowestFall * 0.8);
+      expect(Math.min(...falls)).toBeGreaterThanOrEqual(RULES.fastestFall);
+      falls.slice(1).forEach((fall, i) => expect(fall).toBeLessThanOrEqual(falls[i]));
+    }
+    // "Schönes Wochenende" at full speed.
+    expect(fallSeconds(99, 18)).toBeCloseTo(12.5);
   });
 });
 

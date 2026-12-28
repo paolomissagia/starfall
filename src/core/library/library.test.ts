@@ -19,7 +19,10 @@ describe('decks', () => {
     expect(new Set(DECKS.map((d) => d.id)).size).toBe(DECKS.length);
     const cards = DECKS.filter((d) => !d.whole).flatMap((d) => d.cards);
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
-    for (const { front, back } of cards) for (const text of [front, back]) expect(isCorrect(text, text)).toBe(true);
+    for (const { back } of cards) {
+      expect(isCorrect(back, back)).toBe(true);
+      expect(back).not.toMatch(/[()]/);
+    }
   });
 
   it('are grouped by language, each level once', () => {
@@ -32,7 +35,7 @@ describe('decks', () => {
     const german = LEVELS.find((l) => l.id === 'de-a1-it')!;
     expect(german.main).toMatchObject({ id: 'de-a1-it/all', name: 'German A1', whole: true });
     expect(german.main.cards).toEqual(german.topics.flatMap((t) => t.cards));
-    expect(german.topics[0]).toMatchObject({ levelName: 'German A1', speech: { language: 'de', side: 'back' } });
-    expect(german).toMatchObject({ audience: 'For Italian speakers', main: { sides: { front: 'Italian', back: 'German' } } });
+    expect(german.topics[0]).toMatchObject({ levelName: 'German A1', code: 'de' });
+    expect(german).toMatchObject({ audience: 'For Italian speakers', main: { languages: { known: 'Italian', learned: 'German' } } });
   });
 });

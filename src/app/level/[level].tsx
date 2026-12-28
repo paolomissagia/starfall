@@ -18,7 +18,7 @@ export default function LevelDecks() {
     <Screen>
       <BackButton />
       <H2>{level.name}</H2>
-      <Muted style={styles.intro}>{level.audience}. Progress is shared between the whole level and its topics.</Muted>
+      <Muted style={styles.intro}>{level.audience}. Play one topic for a quick round, or all of it if you’re brave.</Muted>
       <View style={styles.list}>
         {[level.main, ...level.topics].map(({ id, whole, name }, i) => {
           const deck = decks.find((d) => d.id === id)!;

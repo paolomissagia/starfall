@@ -6,17 +6,17 @@ import { colors } from '../ui/theme';
 interface CorrectionCardProps {
   prompt: string;
   answer: string;
-  word?: string;
+  livesLeft: number;
   onListen?: () => void;
 }
 
 /** Shown after an impact until the player retypes the answer. Touches outside the speaker button pass through. */
-export function CorrectionCard({ prompt, answer, word, onListen }: CorrectionCardProps) {
+export function CorrectionCard({ prompt, answer, livesLeft, onListen }: CorrectionCardProps) {
   return (
     <View style={[styles.overlay, styles.passThrough]}>
       <View style={[styles.card, styles.passThrough]}>
         <T weight="semibold" style={[styles.eyebrow, { color: colors.danger }]}>
-          IMPACT!
+          IMPACT! {livesLeft === 1 ? 'LAST LIFE' : `${livesLeft} LIVES LEFT`}
         </T>
         <T weight="semibold" style={styles.correctionPrompt}>
           {prompt}
@@ -26,7 +26,7 @@ export function CorrectionCard({ prompt, answer, word, onListen }: CorrectionCar
           <T weight="bold" style={styles.correctionAnswer}>
             {answer}
           </T>
-          {onListen && word && <IconButton icon="sound" label={`Listen to ${word}`} onPress={onListen} />}
+          {onListen && <IconButton icon="sound" label={`Listen to ${answer}`} onPress={onListen} />}
         </View>
         <Muted style={[styles.center, { fontSize: 14 }]}>Type it below to continue.</Muted>
       </View>

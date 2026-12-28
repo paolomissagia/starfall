@@ -1,26 +1,25 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeNext, describeToday } from '../core/review';
-import type { Deck } from '../state/types';
+import type { LibraryDeck } from '../core/library';
+import { useStore } from '../state/store';
+import type { Best } from '../state/types';
 import { Muted, T } from './kit';
 import { colors } from './theme';
-import { useReviewSummary } from './useReviewSummary';
 
 interface DeckRowProps {
-  deck: Deck;
+  deck: LibraryDeck;
   title: string;
   /** The deck's place in the level's suggested order, from 1. */
   position?: number;
-  /** Shown before the number of cards. */
+  /** Shown before the number of words. */
   detail?: string;
   /** Where the row leads. The round button starts playing the deck right away. */
   href: Href;
 }
 
 export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
-  const summary = useReviewSummary(deck);
-  const { count } = summary;
+  const best = useStore((s) => s.bests[deck.id] as Best | undefined);
   return (
     <View style={styles.row}>
       <Pressable
@@ -39,28 +38,28 @@ export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
           </T>
           <Muted style={styles.small} numberOfLines={2}>
             {detail && `${detail} · `}
-            {deck.cards.length} cards
-            {count > 0 ? (
-              <Muted style={styles.today}> · {describeToday(summary)}</Muted>
-            ) : (
-              ` · ${describeNext(summary, summary.now)}`
+            {deck.cards.length} words
+            {best && (
+              <Muted style={styles.best}>
+                {' '}
+                · Best {best.score.toLocaleString()}
+                {best.cleared && ' ★'}
+              </Muted>
             )}
           </Muted>
         </View>
       </Pressable>
-      {count > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Play ${title}`}
-          onPress={() => router.push(`/play/${deck.id}`)}
-          style={({ pressed }) => [styles.play, pressed && styles.playPressed]}
-          hitSlop={4}
-        >
-          <T weight="bold" style={styles.playIcon}>
-            ▶
-          </T>
-        </Pressable>
-      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Play ${title}`}
+        onPress={() => router.push(`/play/${deck.id}`)}
+        style={({ pressed }) => [styles.play, pressed && styles.playPressed]}
+        hitSlop={4}
+      >
+        <T weight="bold" style={styles.playIcon}>
+          ▶
+        </T>
+      </Pressable>
     </View>
   );
 }
@@ -91,7 +90,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.04)' },
   small: { fontSize: 13 },
-  today: { fontSize: 13, color: colors.accent },
+  best: { fontSize: 13, color: colors.accent },
   play: {
     width: 44,
     height: 44,

@@ -1,55 +1,36 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { buildQueue, orient, otherAnswers } from '../../../core/review';
-import { spokenWords } from '../../../core/speech';
+import { useSounds } from '../../../audio/sounds';
+import type { LibraryDeck } from '../../../core/library';
+import { otherAnswers, shuffle } from '../../../core/run';
 import Game from '../../../game/Game';
 import type { GameResult } from '../../../game/engine';
-import { findDeck, finishRun, planSettings, recordReview, useStore } from '../../../state/store';
-import type { Deck } from '../../../state/types';
+import { findDeck, finishRun, useStore } from '../../../state/store';
 import { goBack } from '../../../ui/kit';
 
-/** /play/:level/:deck reviews the deck's cards for today. */
+/** /play/:level/:deck plays every card of the deck once, in a random order. */
 export default function Play() {
   const params = useLocalSearchParams<{ level: string; deck: string }>();
   const deck = useStore((s) => findDeck(s, `${params.level}/${params.deck}`));
   if (!deck) return <Redirect href="/" />;
-  return <Review key={deck.id} deck={deck} />;
+  return <Run key={deck.id} deck={deck} />;
 }
 
-function Review({ deck }: { deck: Deck }) {
-  // Decided once per visit: every graded card updates the deck, which mustn't change the run.
-  const [{ items, cards, others, speech }] = useState(() => {
-    const now = Date.now();
-    const queue = buildQueue(deck.cards, planSettings(deck, now), now);
-    return {
-      items: queue,
-      cards: queue.map((i) => orient(deck.cards[i.cardIndex], i.side)),
-      others: otherAnswers(deck.cards, queue),
-      speech: { language: deck.speech.language, words: spokenWords(deck.cards, queue, deck.speech) },
-    };
+function Run({ deck }: { deck: LibraryDeck }) {
+  // Shuffled once per visit.
+  const [{ cards, others }] = useState(() => {
+    const shuffled = shuffle(deck.cards);
+    return { cards: shuffled, others: otherAnswers(shuffled) };
   });
+  const findSound = useSounds(deck);
 
-  if (items.length === 0) return <Redirect href={`/deck/${deck.id}`} />;
-
-  const onGraded = (index: number, remembered: boolean) => {
-    const { cardIndex, side } = items[index];
-    recordReview(deck.cards[cardIndex].id, side, remembered);
-  };
   const onOver = (result: GameResult) => {
-    // Ended before any card was graded: there is nothing to show.
-    if (result.graded === 0) return goBack();
-    finishRun({ deckId: deck.id, result, spokenWords: speech.words });
+    // Ended before any card was played: there is nothing to show.
+    if (result.played === 0) return goBack();
+    finishRun({ deckId: deck.id, result, cardIds: cards.map((c) => c.id) });
     router.replace('/results');
   };
 
-  return (
-    <Game
-      cards={cards}
-      otherAnswers={others}
-      speech={speech}
-      onGraded={onGraded}
-      onOver={onOver}
-    />
-  );
+  return <Game cards={cards} otherAnswers={others} soundOf={(i) => findSound(cards[i])} onOver={onOver} />;
 }

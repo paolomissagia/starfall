@@ -1,8 +1,8 @@
+import type { Sound } from '../audio/sounds';
 import type { GameOptions, GameResult } from './engine';
 
 export interface GameProps extends GameOptions {
-  /** What to say for each card. */
-  speech: { language: string; words: string[] };
-  onGraded: (cardIndex: number, remembered: boolean) => void;
+  /** The recording of a card's word, if it has one. */
+  soundOf: (cardIndex: number) => Sound | undefined;
   onOver: (result: GameResult) => void;
 }

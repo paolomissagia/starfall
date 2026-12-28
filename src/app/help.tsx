@@ -6,7 +6,7 @@ import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
 
 const PAGES: { title: string; href: Href }[] = [
-  { title: 'How reviews work', href: '/reviews' },
+  { title: 'How to play', href: '/how-to-play' },
   { title: 'Privacy policy', href: '/privacy' },
 ];
 

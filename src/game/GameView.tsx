@@ -17,8 +17,7 @@ import {
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { prepareToSpeak, speak, stopSpeaking, useVoice } from '../audio/speech';
-import { speaksAt, type SpeechMoment } from '../core/speech';
+import { playSound, prepareSound, stopSound } from '../audio/sounds';
 import { updateSettings, useStore } from '../state/store';
 import { colors } from '../ui/theme';
 import { useCompact } from '../ui/useCompact';
@@ -46,7 +45,7 @@ function gameFonts(): Fonts {
   const semiBold = typeface(SEMIBOLD_TTF_BASE64);
   const bold = typeface(BOLD_TTF_BASE64);
   // An unreadable font falls back to Skia's default typeface rather than blocking the game.
-  fonts = { text: Skia.Font(semiBold, TEXT_SIZE), small: Skia.Font(semiBold, 11), score: Skia.Font(bold, 18) };
+  fonts = { text: Skia.Font(semiBold, TEXT_SIZE), score: Skia.Font(bold, 18) };
   return fonts;
 }
 
@@ -61,7 +60,7 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, otherAnswers, soundOf, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
@@ -76,27 +75,20 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
   const [hud, setHud] = useState<HudState>(() => engine.hud());
 
   const sound = useStore((s) => s.settings.sound);
-  const voice = useVoice(speech.language);
-  // Each time a card falls its word is said once, however often it's shown.
-  const said = useRef(false);
-  const say = useEffectEvent((moment: SpeechMoment, cardIndex: number) => {
-    const word = speech.words[cardIndex];
-    if (moment === 'appear') {
-      said.current = false;
-      if (sound) prepareToSpeak(word, speech.language);
-    }
-    if (said.current || !sound || !voice || !word || !speaksAt(moment)) return;
-    speak(word, voice);
-    said.current = true;
+  const hasSounds = cards.some((_, i) => soundOf(i) !== undefined);
+  // The word is said once its answer has been typed or shown, never before.
+  const say = useEffectEvent((moment: 'appear' | 'correct' | 'wrong' | 'impact', cardIndex: number) => {
+    if (!sound) return;
+    if (moment === 'appear') prepareSound(soundOf(cardIndex));
+    else if (moment !== 'wrong') playSound(soundOf(cardIndex));
   });
   const toggleSound = useCallback(() => {
-    if (sound) stopSpeaking();
+    if (sound) stopSound();
     updateSettings({ sound: !sound });
     // On the web, the click took the focus from the answer box.
     inputRef.current?.focus();
   }, [sound]);
 
-  const handleGraded = useEffectEvent(onGraded);
   const handleOver = useEffectEvent(onOver);
 
   useEffect(() => {
@@ -111,7 +103,6 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
         else if (kind === 'wrong') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         else if (kind === 'correct') void Haptics.selectionAsync();
       },
-      graded: handleGraded,
       over: handleOver,
     });
   }, [engine]);
@@ -143,7 +134,7 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
 
   const pause = useCallback(() => {
     engine.pause();
-    stopSpeaking();
+    stopSound();
     inputRef.current?.blur();
     setPaused(engine.paused);
   }, [engine]);
@@ -227,12 +218,12 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
   const onPressCanvas = (e: GestureResponderEvent) => {
     inputRef.current?.focus();
     if (Platform.OS !== 'web') {
-      engine.peek(e.nativeEvent.locationX, e.nativeEvent.locationY);
+      engine.drop(e.nativeEvent.locationX, e.nativeEvent.locationY);
       return;
     }
     // On web, touch events don't carry view-relative coordinates; derive them from page coordinates.
     const { pageX, pageY } = e.nativeEvent;
-    fieldRef.current?.measureInWindow((x, y) => engine.peek(pageX - x, pageY - y));
+    fieldRef.current?.measureInWindow((x, y) => engine.drop(pageX - x, pageY - y));
   };
 
   return (
@@ -256,7 +247,7 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
           hud={hud}
           compact={compact}
           topInset={insets.top}
-          sound={voice === null ? undefined : sound}
+          sound={hasSounds ? sound : undefined}
           onToggleSound={toggleSound}
           onPause={pause}
           onLayout={onHudLayout}
@@ -265,14 +256,14 @@ function Playfield({ cards, otherAnswers, speech, onGraded, onOver, fonts }: Gam
           <CorrectionCard
             prompt={correction.prompt}
             answer={correction.answer}
-            word={speech.words[correction.cardIndex]}
+            livesLeft={hud.lives}
             onListen={
-              voice && speech.words[correction.cardIndex]
-                ? () => {
-                    speak(speech.words[correction.cardIndex], voice);
+              soundOf(correction.cardIndex) === undefined
+                ? undefined
+                : () => {
+                    playSound(soundOf(correction.cardIndex));
                     inputRef.current?.focus();
                   }
-                : undefined
             }
           />
         )}

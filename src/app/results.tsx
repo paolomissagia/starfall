@@ -2,58 +2,52 @@ import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { speak, stopSpeaking, useVoice } from '../audio/speech';
-import { LEVELS } from '../core/library';
-import { describeNext, levelOf } from '../core/review';
-import type { GameResult } from '../game/engine';
-import { findDeck, useStore } from '../state/store';
-import type { Deck } from '../state/types';
+import { playSound, stopSound, useSounds } from '../audio/sounds';
+import { LEVELS, type LibraryDeck } from '../core/library';
+import { RULES } from '../game/engine';
+import { findDeck, useStore, type LastRun } from '../state/store';
 import { Button, IconButton, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
-import { useReviewSummary } from '../ui/useReviewSummary';
 
 export default function Results() {
   const run = useStore((s) => s.lastRun);
   const deck = useStore((s) => findDeck(s, run?.deckId));
   if (!run || !deck) return <Redirect href="/" />;
-  return <ReviewResults deck={deck} result={run.result} spokenWords={run.spokenWords} />;
+  return <RunResults deck={deck} run={run} />;
 }
 
-function ReviewResults({
-  deck,
-  result,
-  spokenWords,
-}: {
-  deck: Deck;
-  result: GameResult;
-  spokenWords?: string[];
-}) {
-  const summary = useReviewSummary(deck);
-  const voice = useVoice(deck.speech.language);
-  useFocusEffect(useCallback(() => stopSpeaking, []));
-  const { count } = summary;
-  const { missed } = result;
+function RunResults({ deck, run }: { deck: LibraryDeck; run: LastRun }) {
+  const { result, cardIds, previousBest } = run;
+  const { score, cleared, livesLeft, missed } = result;
+  const findSound = useSounds(deck);
+  useFocusEffect(useCallback(() => stopSound, []));
   // Back to where the deck was picked, for another one.
-  const level = LEVELS.find((l) => l.id === levelOf(deck.id))!;
-  const decks: Href = level.topics.length > 0 ? `/level/${level.id}` : `/language/${deck.speech.language}`;
+  const level = LEVELS.find((l) => deck.id.startsWith(`${l.id}/`));
+  const decks: Href = level && level.topics.length > 0 ? `/level/${level.id}` : '/decks';
+  const newBest = previousBest !== undefined && score > previousBest;
 
   return (
     <Screen>
       <Panel>
         <T weight="semibold" style={styles.eyebrow}>
-          {count > 0 ? 'PAUSED' : 'DONE FOR TODAY'}
+          {cleared ? 'DECK CLEARED ★' : livesLeft === 0 ? 'OUT OF LIVES' : 'RUN ENDED'}
         </T>
-        <T weight="bold" style={styles.score}>
-          {result.remembered}/{result.graded}
+        <T weight="bold" style={styles.score} adjustsFontSizeToFit numberOfLines={1}>
+          {score.toLocaleString()}
         </T>
         <Muted style={styles.center}>
-          remembered · {count > 0 ? `${count} left today` : describeNext(summary, summary.now)}
+          {newBest
+            ? `New best! It was ${previousBest.toLocaleString()}.`
+            : previousBest === undefined
+              ? `Your first score in ${deck.name}`
+              : `Your best is ${previousBest.toLocaleString()}`}
+          {cleared && `\n+${(livesLeft * RULES.lifePoints).toLocaleString()} for ${livesLeft} ${livesLeft === 1 ? 'life' : 'lives'} left`}
         </Muted>
 
         <View style={styles.stats}>
           {[
-            ['Score', result.score.toLocaleString()],
+            ['Right', `${result.correct}/${result.total}`],
             ['Best streak', String(result.bestStreak)],
             ['Time', `${Math.floor(result.durationSec / 60)}:${String(result.durationSec % 60).padStart(2, '0')}`],
           ].map(([label, value]) => (
@@ -69,13 +63,14 @@ function ReviewResults({
         {missed.length > 0 && (
           <>
             <T weight="semibold" style={styles.h3}>
-              Back tomorrow
+              Words to practise
             </T>
             <View style={styles.missed}>
               {missed.map((m, i) => {
-                const word = spokenWords?.[m.cardIndex];
+                const card = deck.cards.find((c) => c.id === cardIds[m.cardIndex]);
+                const sound = card && findSound(card);
                 return (
-                  <View key={i} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
+                  <View key={m.cardIndex} style={[styles.missedRow, i === missed.length - 1 && { borderBottomWidth: 0 }]}>
                     <View style={styles.missedText}>
                       <T style={{ flexShrink: 1 }}>{m.prompt}</T>
                       <Muted>→</Muted>
@@ -83,8 +78,8 @@ function ReviewResults({
                         {m.answer}
                       </T>
                     </View>
-                    {voice && word && (
-                      <IconButton icon="sound" label={`Listen to ${word}`} onPress={() => speak(word, voice)} />
+                    {sound !== undefined && (
+                      <IconButton icon="sound" label={`Listen to ${m.answer}`} onPress={() => playSound(sound)} />
                     )}
                   </View>
                 );
@@ -94,19 +89,9 @@ function ReviewResults({
         )}
 
         <View style={styles.actions}>
-          <Button
-            variant={count > 0 ? 'ghost' : 'primary'}
-            label="← Decks"
-            onPress={() => router.dismissTo(decks)}
-          />
+          <Button variant="ghost" label="← Decks" onPress={() => router.dismissTo(decks)} />
           <View style={{ flex: 1 }} />
-          {count > 0 && (
-            <Button
-              variant="primary"
-              label={`Keep playing (${count})`}
-              onPress={() => router.replace(`/play/${deck.id}`)}
-            />
-          )}
+          <Button variant="primary" label="Play again ▸" onPress={() => router.replace(`/play/${deck.id}`)} />
         </View>
       </Panel>
     </Screen>

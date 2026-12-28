@@ -1,39 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import type { Progress } from '../core/card';
-import { DECKS } from '../core/library';
-import { levelOf, totalUsage, type PlanSettings } from '../core/review';
-import { reviewedToday, reviewSchedule, type Side } from '../core/schedule';
+import { DECKS, type LibraryDeck } from '../core/library';
 import type { GameResult } from '../game/engine';
-import {
-  DIRECTIONS_KEY,
-  parseAppSettings,
-  parseDirections,
-  parseProgress,
-  PROGRESS_PREFIX,
-  SETTINGS_KEY,
-} from './persistence';
-import { DEFAULT_APP_SETTINGS, type AnswerWith, type AppSettings, type Deck } from './types';
+import { BESTS_KEY, parseAppSettings, parseBests, SETTINGS_KEY } from './persistence';
+import { DEFAULT_APP_SETTINGS, type AppSettings, type Best } from './types';
 
 /**
- * A tiny app-wide store: the app's decks with the player's progress on them.
- * Only the progress, each deck's direction and the settings are saved, so a new
- * version of a deck applies to everyone. The last run only lives in memory, to
- * hand data between screens.
+ * A tiny app-wide store: the decks, the player's best run of each, and the settings. The last run
+ * only lives in memory, to hand data between screens.
  */
 
 export interface LastRun {
   deckId: string;
   result: GameResult;
-  /** Spoken form of each card in the run, indexed by `cardIndex` for replaying missed words. */
-  spokenWords?: string[];
+  /** The cards in the order they fell: a missed card's `cardIndex` is its place here. */
+  cardIds: string[];
+  /** The best score before this run, or undefined if it was the first. */
+  previousBest?: number;
 }
 
 interface State {
   loaded: boolean;
-  /** Every deck in the app. A card that is in two (a topic and its whole level) has the same progress in both. */
-  decks: Deck[];
+  decks: LibraryDeck[];
+  bests: Record<string, Best>;
   settings: AppSettings;
   lastRun: LastRun | null;
   saveFailed: boolean;
@@ -43,7 +33,8 @@ interface State {
 
 let state: State = {
   loaded: false,
-  decks: DECKS.map((d) => ({ ...d, answerWith: 'back' })),
+  decks: DECKS,
+  bests: {},
   settings: DEFAULT_APP_SETTINGS,
   lastRun: null,
   saveFailed: false,
@@ -69,38 +60,21 @@ export function getState(): State {
   return state;
 }
 
-export function findDeck(s: State, id: string | undefined): Deck | undefined {
+export function findDeck(s: State, id: string | undefined): LibraryDeck | undefined {
   return s.decks.find((d) => d.id === id);
 }
 
 let loading: Promise<void> | null = null;
 
-export function loadProgress(): Promise<void> {
+export function loadSaved(): Promise<void> {
   loading ??= (async () => {
-    let settings = DEFAULT_APP_SETTINGS;
-    let directions: Record<string, AnswerWith> = {};
-    const progress = new Map<string, Progress>();
-    let loadFailed = false;
     try {
-      settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY));
-      directions = parseDirections(await AsyncStorage.getItem(DIRECTIONS_KEY));
-      const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PROGRESS_PREFIX));
-      for (const [key, text] of await AsyncStorage.multiGet(keys)) {
-        const srs = parseProgress(text);
-        if (srs) progress.set(key.slice(PROGRESS_PREFIX.length), srs);
-      }
+      const settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY));
+      const bests = parseBests(await AsyncStorage.getItem(BESTS_KEY));
+      set({ loaded: true, settings, bests });
     } catch {
-      loadFailed = true;
+      set({ loaded: true, loadFailed: true });
     }
-    const decks = state.decks.map((deck) => ({
-      ...deck,
-      answerWith: directions[deck.id] ?? deck.answerWith,
-      cards: deck.cards.map((card) => {
-        const srs = progress.get(card.id);
-        return srs ? { ...card, srs } : card;
-      }),
-    }));
-    set({ loaded: true, settings, decks, loadFailed });
   })();
   return loading;
 }
@@ -115,6 +89,7 @@ const writing = new Map<string, Promise<void>>();
 const failed = new Map<string, string>();
 
 function save(key: string, value: unknown): void {
+  if (state.loadFailed) return;
   queue(key, JSON.stringify(value));
 }
 
@@ -149,77 +124,25 @@ export async function flushWrites(): Promise<void> {
 
 // ---------------------------------------------------------------- changes
 
-/**
- * Schedules a card's next review. Saved right away, so closing the app mid-run
- * loses nothing. Only the first result of a study day counts.
- */
-export function recordReview(cardId: string, side: Side, remembered: boolean, now = Date.now()): void {
-  let srs: Progress | undefined;
-  const decks = state.decks.map((deck) => {
-    const index = deck.cards.findIndex((c) => c.id === cardId);
-    if (index === -1) return deck;
-    const card = deck.cards[index];
-    const previous = card.srs?.[side];
-    if (previous && reviewedToday(previous, now)) return deck;
-    srs ??= { ...card.srs, [side]: reviewSchedule(previous, remembered, now) };
-    const cards = [...deck.cards];
-    cards[index] = { ...card, srs };
-    return { ...deck, cards };
-  });
-  if (!srs) return;
-  set({ decks });
-  if (!state.loadFailed) save(PROGRESS_PREFIX + cardId, srs);
-}
-
-/** Chooses what falls and what to type in a deck. */
-export function setDirection(deckId: string, answerWith: AnswerWith): void {
-  set({ decks: state.decks.map((d) => (d.id === deckId ? { ...d, answerWith } : d)) });
-  if (!state.loadFailed) save(DIRECTIONS_KEY, Object.fromEntries(state.decks.map((d) => [d.id, d.answerWith])));
-}
-
 /** Changes settings that apply to every deck. */
 export function updateSettings(patch: Partial<AppSettings>): void {
   set({ settings: { ...state.settings, ...patch } });
-  if (!state.loadFailed) save(SETTINGS_KEY, state.settings);
+  save(SETTINGS_KEY, state.settings);
 }
 
-/**
- * Forgets every review. Settings and directions stay.
- * Returns false, with nothing changed, if the saved progress couldn't be deleted.
- */
-export async function resetProgress(): Promise<boolean> {
-  // A write still on its way would bring its card back.
-  await flushWrites();
-  try {
-    const saved = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PROGRESS_PREFIX));
-    await AsyncStorage.multiRemove(saved);
-  } catch {
-    return false;
-  }
-  // So would trying a failed one again.
-  for (const key of [...failed.keys()]) if (key.startsWith(PROGRESS_PREFIX)) failed.delete(key);
-  set({
-    decks: DECKS.map((deck, i) => ({ ...deck, answerWith: state.decks[i].answerWith })),
-    lastRun: null,
-    saveFailed: failed.size > 0,
-  });
-  return true;
+/** Keeps a finished run for the results, and its score if it's the deck's best. */
+export function finishRun({ deckId, result, cardIds }: Pick<LastRun, 'deckId' | 'result' | 'cardIds'>): void {
+  const best = state.bests[deckId] as Best | undefined;
+  const score = Math.max(result.score, best?.score ?? 0);
+  const cleared = result.cleared || (best?.cleared ?? false);
+  set({ lastRun: { deckId, result, cardIds, previousBest: best?.score } });
+  if (score === best?.score && cleared === best.cleared) return;
+  set({ bests: { ...state.bests, [deckId]: { score, cleared } } });
+  save(BESTS_KEY, state.bests);
 }
 
-/**
- * What decides a deck's reviews now: its direction, the limits, and how much of
- * them its level's decks have used up.
- */
-export function planSettings(deck: Deck, now: number): PlanSettings {
-  const level = levelOf(deck.id);
-  const used = totalUsage(
-    state.decks.filter((d) => levelOf(d.id) === level),
-    now,
-  );
-  const { newPerDay, reviewsPerDay } = state.settings;
-  return { answerWith: deck.answerWith, newPerDay, reviewsPerDay, used };
-}
-
-export function finishRun(lastRun: LastRun): void {
-  set({ lastRun });
+/** Forgets the best run of every deck. */
+export function resetBests(): void {
+  set({ bests: {}, lastRun: null });
+  save(BESTS_KEY, state.bests);
 }

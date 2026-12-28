@@ -65,20 +65,12 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#ffb15c",
-          "enableRemoteNotifications": false
-        }
-      ]
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "description": "A spaced repetition game for learning words. They fall from the sky, and you type the translation before they land.",
+    "description": "A typing game for learning words. They fall from the sky, and you type the translation before they land.",
     "extra": {
       "eas": {
         "projectId": "75c1cebc-d1a5-4f2c-a510-4b89dff015e7"
