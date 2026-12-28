@@ -1,59 +1,34 @@
 /**
- * Answer checking. An answer must be typed exactly: capitals, accents and
- * other punctuation count. Only these are optional:
+ * Answer checking. An answer must be typed exactly: capitals, accents and all
+ * punctuation count, also at the end. Only these are forgiven:
  *
- * - Extra spaces.
- * - Commas. The cards have none, but players may type them.
- * - The full stop, question mark or exclamation mark at the end.
- * - Text in parentheses, which decks use for context ("bank (money)"). It can
- *   be left out, or typed with or without the parentheses.
+ * - Extra spaces, also before a punctuation mark ("Ça va ?").
+ * - Characters that look the same but are encoded differently: composed and
+ *   decomposed accents, full-width forms, curly quotes, the accent keys often
+ *   used as an apostrophe, and long dashes.
+ * - Invisible characters, which imported cards may have and nobody can type.
  *
- * Characters that look the same but are encoded differently are the same:
- * composed and decomposed accents, full-width forms, curly quotes, the accent
- * keys often used as an apostrophe, and long dashes.
+ * Every answer accepts itself, so a card can always be answered.
  */
 
 function normalize(s: string): string {
-  const text = s
+  return s
+    .replace(/[­​‎‏⁠﻿]/g, '')
     .replace(/[‘’ʼ´`]/g, "'")
     .replace(/[“”„]/g, '"')
     .replace(/[‐‑‒–—−]/g, '-')
     .normalize('NFKC')
     .replace(/\s+/g, ' ')
+    .replace(/ (?=[.,:;!?])/g, '')
     .trim();
-  // An answer that is only a comma is kept.
-  return text.replace(/[\s,、،]+/g, ' ').trim() || text;
-}
-
-/** An answer that is only marks is kept. */
-function withoutEndMark(s: string): string {
-  return s.replace(/\s*[.!?。]+$/, '') || s;
-}
-
-function acceptedAnswers(answer: string): string[] {
-  const full = normalize(answer);
-  let without = full;
-  // Innermost first, so nested parentheses go too.
-  for (let before = ''; before !== without; ) {
-    before = without;
-    without = without.replace(/\([^()]*\)/g, '');
-  }
-  without = normalize(without);
-  // "ciao (Anna)! come va?" leaves a space before the exclamation mark.
-  const closedUp = without.replace(/ ([:!?])/g, '$1');
-  // "dove? (con movimento)" also accepts "dove (con movimento)" without the question mark.
-  const noMarkBeforeParen = normalize(full.replace(/\s*[.!?。]+(?=\s*\()/g, ''));
-  return [
-    full,
-    without,
-    closedUp,
-    normalize(full.replace(/[()]/g, '')),
-    noMarkBeforeParen,
-    normalize(noMarkBeforeParen.replace(/[()]/g, '')),
-  ].filter(Boolean);
 }
 
 export function isCorrect(input: string, answer: string): boolean {
   const given = normalize(input);
-  return given !== '' && acceptedAnswers(answer).some((a) => withoutEndMark(a) === withoutEndMark(given));
+  return given !== '' && given === normalize(answer);
+}
+
+/** Whether there is anything to type. */
+export function isTypeable(answer: string): boolean {
+  return normalize(answer) !== '';
 }

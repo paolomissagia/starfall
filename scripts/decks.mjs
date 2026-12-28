@@ -27,13 +27,15 @@ const files = new Map();
 
 const levels = JSON.parse(readFileSync(path.join(DECKS_DIR, 'index.json'), 'utf8'));
 const lastIds = existsSync(LAST_IDS) ? JSON.parse(readFileSync(LAST_IDS, 'utf8')) : {};
+/** The ? or ! at the end, before any tip. */
+const endMark = (text) => /[?!]?$/.exec(text.replace(/\s*\([^()]*\)/g, ''))[0];
 const isId = (id) => /^[a-z0-9-]+$/.test(id);
 
 /**
  * Reads a deck's rows as [id, front, back]. New cards get their id here. `fronts` has the level's
  * fronts so far, with where each one is: a level is also played as one deck, so none may repeat.
  */
-function readCards(file, deckId, fronts) {
+function readCards(file, deckId, fronts, learning) {
   const where = path.relative(ROOT_DIR, file);
   // Spreadsheets may add a byte order mark, quotes, or semicolons for commas.
   const lines = readFileSync(file, 'utf8').replace(/^﻿/, '').split(/\r?\n/);
@@ -53,6 +55,10 @@ function readCards(file, deckId, fronts) {
     if (row.length !== 3) return problem('needs exactly id, front and back; a card can’t contain a comma or semicolon');
     if (!front || !back) return problem('the front or the back is empty');
     if (/[|."]/.test(front + back)) problem('a card can’t contain a full stop, a double quote or |');
+    const [learned, known] = learning === 'front' ? [front, back] : [back, front];
+    if (/[()]/.test(learned)) problem(`“${learned}” is typed, so it can’t have a tip in parentheses`);
+    // Marks count in answers, and the prompt is how a player knows one is needed.
+    if (endMark(learned) !== endMark(known)) problem(`“${front}” and “${back}” must end with the same mark`);
     const key = front.toLowerCase();
     if (fronts.has(key)) problem(`“${front}” is already the front of the card at ${fronts.get(key)}; add a tip in parentheses to tell them apart`);
     else fronts.set(key, `${where}:${i + 2}`);
@@ -92,7 +98,7 @@ const built = levels.map((level) => {
       errors.push(`${path.relative(ROOT_DIR, file)} is missing`);
       return [];
     }
-    return [{ id, name, cards: readCards(file, `${level.id}/${id}`, fronts) }];
+    return [{ id, name, cards: readCards(file, `${level.id}/${id}`, fronts, level.learning) }];
   });
   for (const file of existsSync(dir) ? readdirSync(dir) : []) {
     if (file.endsWith('.csv') && !listed.has(file.slice(0, -4))) errors.push(`decks/${level.id}/${file} is not listed in decks/index.json`);
