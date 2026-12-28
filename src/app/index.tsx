@@ -1,16 +1,11 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { LANGUAGES, LEVELS } from '../core/library';
 import { HeroMeteors } from '../ui/HeroMeteors';
 import { Button, Muted, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { UpdateCheck } from '../ui/UpdateCheck';
 import { useCompact } from '../ui/useCompact';
-
-/** The first step with a choice to make: the languages, the levels of the only one, or the decks of the only level. */
-const START: Href =
-  LANGUAGES.length > 1 ? '/decks' : LEVELS.length > 1 ? `/language/${LANGUAGES[0].code}` : `/level/${LEVELS[0].id}`;
 
 /** The homepage: what Starfall is, and the way into the decks. */
 export default function Home() {
@@ -29,7 +24,7 @@ export default function Home() {
           variant="primary"
           big
           label="Start playing ▸"
-          onPress={() => router.push(START)}
+          onPress={() => router.push('/decks')}
           style={[styles.start, compact && styles.startCompact]}
         />
       </View>

@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { RULES } from '../../../game/engine';
 import { findDeck, useStore } from '../../../state/store';
 import { BackButton, Button, Muted, Panel, T } from '../../../ui/kit';
+import { DeleteImport } from '../../../ui/DeleteImport';
 import { Screen } from '../../../ui/Screen';
 import { colors } from '../../../ui/theme';
 
@@ -12,6 +13,7 @@ export default function DeckSetup() {
   const params = useLocalSearchParams<{ level: string; deck: string }>();
   const deck = useStore((s) => findDeck(s, `${params.level}/${params.deck}`));
   const best = useStore((s) => deck && s.bests[deck.id]);
+  const imported = useStore((s) => s.imports.find((l) => l.id === params.level));
   if (!deck) return <Redirect href="/" />;
 
   return (
@@ -40,10 +42,11 @@ export default function DeckSetup() {
           style={styles.play}
         />
         <Muted style={styles.hint}>
-          Type each word in {deck.languages.learned} before it lands. The faster you are, the more points you get. You
+          Type each word{deck.languages && ` in ${deck.languages.learned}`} before it lands. The faster you are, the more points you get. You
           have {RULES.lives} lives. Capitals and punctuation count.
         </Muted>
         <Button label="View words" onPress={() => router.push(`/cards/${deck.id}`)} style={styles.cards} />
+        {imported && imported.topics.length === 0 && <DeleteImport level={imported} />}
       </Panel>
     </Screen>
   );

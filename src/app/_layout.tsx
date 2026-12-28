@@ -27,6 +27,7 @@ export default function RootLayout() {
   const savedLoaded = useStore((s) => s.loaded);
   const saveFailed = useStore((s) => s.saveFailed);
   const loadFailed = useStore((s) => s.loadFailed);
+  const importsFailed = useStore((s) => s.importsFailed);
   const ready = (fontsLoaded || !!fontError) && savedLoaded;
 
   useEffect(() => {
@@ -40,6 +41,10 @@ export default function RootLayout() {
   useEffect(() => {
     if (loadFailed) toast("Your best scores couldn't be read, so new ones won't be saved. Restart the app to try again.");
   }, [loadFailed]);
+
+  useEffect(() => {
+    if (importsFailed) toast("Your imported decks couldn't be read. Restart the app to try again.");
+  }, [importsFailed]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

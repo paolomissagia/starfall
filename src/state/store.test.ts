@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { buildImport, type DeckFile, type ImportedDeck } from '../core/import';
 import type { GameResult } from '../game/engine';
 import { BESTS_KEY, parseAppSettings, parseBests, SETTINGS_KEY } from './persistence';
 
@@ -17,6 +18,26 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
       if (fail.write) throw new Error('QuotaExceededError');
       kv.set(k, v);
     },
+  },
+}));
+
+// In-memory stand-in for the imported decks.
+const files = new Map<string, { deck: ImportedDeck; sounds: Record<string, Uint8Array> }>();
+const failFiles = { list: false, save: false, delete: false };
+
+vi.mock('./importFiles', () => ({
+  listImports: async () => {
+    if (failFiles.list) throw new Error('no access');
+    return [...files].map(([folder, { deck }]) => ({ deck, folder }));
+  },
+  saveImport: async ({ deck, folder }: { deck: ImportedDeck; folder: string }, sounds: Iterable<{ name: string; data: Uint8Array }>) => {
+    const saved = Object.fromEntries([...sounds].map(({ name, data }) => [name, data]));
+    if (failFiles.save) throw new Error('disk full');
+    files.set(folder, { deck, sounds: saved });
+  },
+  deleteImport: async (folder: string) => {
+    if (failFiles.delete) throw new Error('no access');
+    files.delete(folder);
   },
 }));
 
@@ -45,6 +66,96 @@ beforeEach(() => {
   kv.clear();
   fail.read = false;
   fail.write = false;
+  files.clear();
+  Object.assign(failFiles, { list: false, save: false, delete: false });
+  vi.useRealTimers();
+});
+
+describe('imported decks', () => {
+  const ID = 'anki-123';
+  const file = (...topics: string[]): DeckFile => ({
+    name: 'Tedesco',
+    key: ID,
+    cards: topics.map((t) => ({ path: ['Tedesco', t], front: { text: `${t} it` }, back: { text: `${t} de`, sound: `${t}.mp3` } })),
+    skipped: 0,
+    readSound: (name) => {
+      if (name === 'bad.mp3') throw new Error('damaged');
+      return name === 'gone.mp3' ? undefined : new Uint8Array([1]);
+    },
+  });
+  const add = async (store: Awaited<ReturnType<typeof launch>>, deck: DeckFile) =>
+    store.addImport(buildImport(deck, { id: ID, swapped: false }), deck);
+
+  it('are there after a restart, as topics and a whole level', async () => {
+    const store = await launch();
+    await add(store, file('a', 'b'));
+    for (const { imports, decks } of [store.getState(), (await launch()).getState()]) {
+      expect(imports).toMatchObject([{ id: ID, name: 'Tedesco', main: { id: `${ID}/all`, whole: true } }]);
+      expect(decks.filter((d) => d.id.startsWith(ID)).map((d) => [d.id, d.cards.length])).toEqual([
+        [`${ID}/all`, 2],
+        [`${ID}/1`, 1],
+        [`${ID}/2`, 1],
+      ]);
+      expect(decks.at(-1)!.cards[0]).toEqual({ id: `${ID}/2/1`, front: 'b it', back: 'b de', sound: '1.mp3' });
+    }
+  });
+
+  it('are kept when some of their sounds are missing or damaged', async () => {
+    const store = await launch();
+    await add(store, file('bad', 'gone', 'ok'));
+    expect(Object.keys([...files.values()][0].sounds)).toEqual(['2.mp3']);
+    expect(store.getState().imports[0].main.cards).toHaveLength(3);
+  });
+
+  it('replace the same deck, and forget its scores but no others', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const store = await launch();
+    await add(store, file('a', 'b'));
+    for (const deckId of [`${ID}/1`, DECK]) store.finishRun({ deckId, result: result(5), cardIds: [] });
+    vi.setSystemTime(Date.now() + 1000);
+    await add(store, file('c'));
+    expect(files.size).toBe(1);
+    expect(store.getState().imports).toMatchObject([{ topics: [], main: { id: `${ID}/all`, name: 'Tedesco' } }]);
+    expect(Object.keys(store.getState().bests)).toEqual([DECK]);
+  });
+
+  it('keep the older one when saving the newer fails', async () => {
+    const store = await launch();
+    await add(store, file('a', 'b'));
+    failFiles.save = true;
+    await expect(add(store, file('c'))).rejects.toThrow();
+    expect(store.getState().imports[0].topics).toHaveLength(2);
+    expect(files.size).toBe(1);
+  });
+
+  it('use the newer one when the older could not be deleted, and clear it at the next launch', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const store = await launch();
+    await add(store, file('a', 'b'));
+    vi.setSystemTime(Date.now() + 1000);
+    failFiles.delete = true;
+    await add(store, file('c'));
+    expect(files.size).toBe(2);
+    failFiles.delete = false;
+    expect((await launch()).getState().imports).toMatchObject([{ topics: [] }]);
+    expect(files.size).toBe(1);
+  });
+
+  it('can be deleted, with their scores', async () => {
+    const store = await launch();
+    await add(store, file('a', 'b'));
+    store.finishRun({ deckId: `${ID}/all`, result: result(5), cardIds: [] });
+    await store.removeImport(store.getState().imports[0]);
+    expect(store.getState()).toMatchObject({ imports: [], bests: {} });
+    expect(files.size).toBe(0);
+  });
+
+  it('never keep the app from opening', async () => {
+    failFiles.list = true;
+    const { loaded, importsFailed, decks } = (await launch()).getState();
+    expect({ loaded, importsFailed }).toEqual({ loaded: true, importsFailed: true });
+    expect(decks.length).toBeGreaterThan(10);
+  });
 });
 
 describe('best runs', () => {

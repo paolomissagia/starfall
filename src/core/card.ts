@@ -7,4 +7,6 @@ export interface Card {
 export interface DeckCard extends Card {
   /** Unique across all decks. For example `de-a1-it/animali/7`. */
   id: string;
+  /** The name of its sound file, for cards of an imported deck. */
+  sound?: string;
 }

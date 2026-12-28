@@ -23,7 +23,8 @@ function RunResults({ deck, run }: { deck: LibraryDeck; run: LastRun }) {
   const findSound = useSounds(deck);
   useFocusEffect(useCallback(() => stopSound, []));
   // Back to where the deck was picked, for another one.
-  const level = LEVELS.find((l) => deck.id.startsWith(`${l.id}/`));
+  const imports = useStore((s) => s.imports);
+  const level = [...LEVELS, ...imports].find((l) => deck.id.startsWith(`${l.id}/`));
   const decks: Href = level && level.topics.length > 0 ? `/level/${level.id}` : '/decks';
   const newBest = previousBest !== undefined && score > previousBest;
 

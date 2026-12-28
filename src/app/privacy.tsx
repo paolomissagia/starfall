@@ -9,11 +9,11 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Your scores stay on your device',
-    'Your settings and your best scores are stored only on your device (app storage on Android and iOS, browser storage on the web). Starfall never sends them to its developer. If backup is turned on in your Android settings, Android may include them in the backup of your Google account, so they can return when you reinstall the app or change phones. Reset best scores in Settings deletes them from the device. Uninstalling the app or clearing your browser data deletes everything.',
+    'Your settings and your best scores are stored only on your device (app storage on Android and iOS, browser storage on the web). Decks you import stay there too, with their sounds. Starfall never sends any of it to its developer. If backup is turned on in your Android settings, Android may include them in the backup of your Google account, so they can return when you reinstall the app or change phones. Reset best scores in Settings deletes them from the device. Uninstalling the app or clearing your browser data deletes everything.',
   ],
   [
     'Spoken words',
-    'The words you hear are recordings that come with the app, so nothing is sent to a speech service.',
+    'The words you hear are recordings that come with the app or with a deck you import, so nothing is sent to a speech service.',
   ],
   [
     'Updates',

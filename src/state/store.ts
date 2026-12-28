@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { DECKS, type LibraryDeck } from '../core/library';
+import type { BuiltImport, DeckFile } from '../core/import';
+import { DECKS, decksOf, importedLevel, type Level, type LibraryDeck } from '../core/library';
 import type { GameResult } from '../game/engine';
+import { deleteImport, listImports, saveImport, type StoredImport } from './importFiles';
 import { BESTS_KEY, parseAppSettings, parseBests, SETTINGS_KEY } from './persistence';
 import { DEFAULT_APP_SETTINGS, type AppSettings, type Best } from './types';
 
@@ -22,23 +24,30 @@ export interface LastRun {
 
 interface State {
   loaded: boolean;
+  /** The app's own decks, then those of the imported levels. */
   decks: LibraryDeck[];
+  /** What the player imported, by name. */
+  imports: Level[];
   bests: Record<string, Best>;
   settings: AppSettings;
   lastRun: LastRun | null;
   saveFailed: boolean;
   /** Saved data couldn't be read. Nothing is written this session, so as not to overwrite it. */
   loadFailed: boolean;
+  /** The imported decks couldn't be read, so they aren't shown. */
+  importsFailed: boolean;
 }
 
 let state: State = {
   loaded: false,
   decks: DECKS,
+  imports: [],
   bests: {},
   settings: DEFAULT_APP_SETTINGS,
   lastRun: null,
   saveFailed: false,
   loadFailed: false,
+  importsFailed: false,
 };
 const listeners = new Set<() => void>();
 
@@ -64,6 +73,12 @@ export function findDeck(s: State, id: string | undefined): LibraryDeck | undefi
   return s.decks.find((d) => d.id === id);
 }
 
+/** Takes in the imported decks there are now. */
+function withImports(imports: Level[]): Pick<State, 'imports' | 'decks'> {
+  const sorted = [...imports].sort((a, b) => a.name.localeCompare(b.name));
+  return { imports: sorted, decks: [...DECKS, ...decksOf(sorted)] };
+}
+
 let loading: Promise<void> | null = null;
 
 export function loadSaved(): Promise<void> {
@@ -71,12 +86,31 @@ export function loadSaved(): Promise<void> {
     try {
       const settings = parseAppSettings(await AsyncStorage.getItem(SETTINGS_KEY));
       const bests = parseBests(await AsyncStorage.getItem(BESTS_KEY));
-      set({ loaded: true, settings, bests });
+      set({ settings, bests });
     } catch {
-      set({ loaded: true, loadFailed: true });
+      set({ loadFailed: true });
     }
+    await loadImports();
+    set({ loaded: true });
   })();
   return loading;
+}
+
+async function loadImports(): Promise<void> {
+  try {
+    const newest = new Map<string, StoredImport>();
+    const replaced: string[] = [];
+    // If the app was closed between saving a deck and deleting the one it replaces, both are there.
+    for (const stored of (await listImports()).sort((a, b) => Number(a.folder) - Number(b.folder))) {
+      const older = newest.get(stored.deck.id);
+      if (older) replaced.push(older.folder);
+      newest.set(stored.deck.id, stored);
+    }
+    set(withImports([...newest.values()].map(({ deck, folder }) => importedLevel(deck, folder))));
+    for (const folder of replaced) await deleteImport(folder);
+  } catch {
+    set({ importsFailed: true });
+  }
 }
 
 // ---------------------------------------------------------------- saving
@@ -138,6 +172,43 @@ export function finishRun({ deckId, result, cardIds }: Pick<LastRun, 'deckId' | 
   set({ lastRun: { deckId, result, cardIds, previousBest: best?.score } });
   if (score === best?.score && cleared === best.cleared) return;
   set({ bests: { ...state.bests, [deckId]: { score, cleared } } });
+  save(BESTS_KEY, state.bests);
+}
+
+/** Saves an imported deck, in place of the one with the same id if there is one. */
+export async function addImport({ deck, sounds }: BuiltImport, file: DeckFile): Promise<void> {
+  const older = state.imports.find((l) => l.id === deck.id);
+  const folder = String(Date.now());
+  await saveImport({ deck, folder }, unpackSounds(sounds, file));
+  // Different words, so the old scores mean nothing.
+  forgetLevel(deck.id);
+  set(withImports([...state.imports.filter((l) => l.id !== deck.id), importedLevel(deck, folder)]));
+  // If this fails, the next launch does it.
+  if (older) await deleteImport(older.main.folder!).catch(() => {});
+}
+
+function* unpackSounds(sounds: BuiltImport['sounds'], file: DeckFile): Iterable<{ name: string; data: Uint8Array }> {
+  for (const [name, source] of sounds) {
+    let data: Uint8Array | undefined;
+    try {
+      data = file.readSound(source);
+    } catch {
+      // Damaged or huge. The word is silent.
+    }
+    if (data) yield { name, data };
+  }
+}
+
+export async function removeImport(level: Level): Promise<void> {
+  await deleteImport(level.main.folder!);
+  forgetLevel(level.id);
+  set(withImports(state.imports.filter((l) => l.id !== level.id)));
+}
+
+function forgetLevel(levelId: string): void {
+  const kept = Object.entries(state.bests).filter(([deckId]) => !deckId.startsWith(`${levelId}/`));
+  if (kept.length === Object.keys(state.bests).length) return;
+  set({ bests: Object.fromEntries(kept) });
   save(BESTS_KEY, state.bests);
 }
 

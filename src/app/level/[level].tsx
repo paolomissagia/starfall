@@ -4,13 +4,15 @@ import { StyleSheet, View } from 'react-native';
 import { LEVELS } from '../../core/library';
 import { useStore } from '../../state/store';
 import { DeckRow } from '../../ui/DeckRow';
+import { DeleteImport } from '../../ui/DeleteImport';
 import { BackButton, H2, Muted } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
 
 /** /level/:level lists the decks of a level: all of it, then topic by topic. */
 export default function LevelDecks() {
   const params = useLocalSearchParams<{ level: string }>();
-  const level = LEVELS.find((l) => l.id === params.level);
+  const imported = useStore((s) => s.imports.find((l) => l.id === params.level));
+  const level = imported ?? LEVELS.find((l) => l.id === params.level);
   const decks = useStore((s) => s.decks);
   if (!level) return <Redirect href="/" />;
   if (level.topics.length === 0) return <Redirect href={`/deck/${level.main.id}`} />;
@@ -18,7 +20,7 @@ export default function LevelDecks() {
     <Screen>
       <BackButton />
       <H2>{level.name}</H2>
-      <Muted style={styles.intro}>{level.audience}. Play one topic for a quick round, or all of it if you’re brave.</Muted>
+      <Muted style={styles.intro}>{level.audience && `${level.audience}. `}Play one topic for a quick round, or all of it if you’re brave.</Muted>
       <View style={styles.list}>
         {[level.main, ...level.topics].map(({ id, whole, name }, i) => {
           const deck = decks.find((d) => d.id === id)!;
@@ -40,6 +42,7 @@ export default function LevelDecks() {
           );
         })}
       </View>
+      {imported && <DeleteImport level={imported} />}
     </Screen>
   );
 }
