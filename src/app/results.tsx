@@ -6,6 +6,7 @@ import { playSound, stopSound, useSounds } from '../audio/sounds';
 import { LEVELS, type LibraryDeck } from '../core/library';
 import { RULES } from '../game/engine';
 import { findDeck, useStore, type LastRun } from '../state/store';
+import { DIFFICULTY_LABELS } from '../ui/difficulty';
 import { Button, IconButton, Muted, Panel, T } from '../ui/kit';
 import { Screen } from '../ui/Screen';
 import { colors } from '../ui/theme';
@@ -18,7 +19,7 @@ export default function Results() {
 }
 
 function RunResults({ deck, run }: { deck: LibraryDeck; run: LastRun }) {
-  const { result, cardIds, previousBest } = run;
+  const { result, difficulty, cardIds, previousBest } = run;
   const { score, cleared, livesLeft, missed } = result;
   const findSound = useSounds(deck);
   useFocusEffect(useCallback(() => stopSound, []));
@@ -32,7 +33,7 @@ function RunResults({ deck, run }: { deck: LibraryDeck; run: LastRun }) {
     <Screen>
       <Panel>
         <T weight="semibold" style={styles.eyebrow}>
-          {cleared ? 'DECK CLEARED ★' : livesLeft === 0 ? 'OUT OF LIVES' : 'RUN ENDED'}
+          {cleared ? 'DECK CLEARED ★' : livesLeft === 0 ? 'OUT OF LIVES' : 'RUN ENDED'} · {DIFFICULTY_LABELS[difficulty].toUpperCase()}
         </T>
         <T weight="bold" style={styles.score} adjustsFontSizeToFit numberOfLines={1}>
           {score.toLocaleString()}
@@ -41,7 +42,7 @@ function RunResults({ deck, run }: { deck: LibraryDeck; run: LastRun }) {
           {newBest
             ? `New best! It was ${previousBest.toLocaleString()}.`
             : previousBest === undefined
-              ? `Your first score in ${deck.name}`
+              ? `Your first score in ${deck.name} on ${DIFFICULTY_LABELS[difficulty]}`
               : `Your best is ${previousBest.toLocaleString()}`}
           {cleared && `\n+${(livesLeft * RULES.lifePoints).toLocaleString()} for ${livesLeft} ${livesLeft === 1 ? 'life' : 'lives'} left`}
         </Muted>

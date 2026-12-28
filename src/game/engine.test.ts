@@ -5,9 +5,11 @@ import {
   fallbackClusters,
   fallSeconds,
   laneWidth,
+  DIFFICULTIES,
   MAX_LINES,
   RULES,
   wrapText,
+  type Difficulty,
   type GameEvents,
   type GameResult,
 } from './engine';
@@ -18,7 +20,7 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup(count = 3, otherAnswers: string[][] = []) {
+function setup(count = 3, otherAnswers: string[][] = [], difficulty: Difficulty = 'medium') {
   const events = {
     hud: vi.fn(),
     correction: vi.fn(),
@@ -28,7 +30,7 @@ function setup(count = 3, otherAnswers: string[][] = []) {
   } satisfies GameEvents;
   const deck = Array.from({ length: count }, (_, i) => cards[i] ?? { front: `f${i}`, back: `b${i}` });
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: deck, otherAnswers }, (s) => s.length * 9);
+  const engine = new Engine({ cards: deck, otherAnswers, difficulty }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -101,7 +103,7 @@ describe('Engine rules', () => {
   }
   const tap = (engine: Engine) => {
     const [m] = engine.meteors;
-    return engine.drop(m.x, engine.bottom(m) - m.face.h / 2);
+    return engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
   };
   /** Lets the card on screen land. */
   function land(engine: Engine) {
@@ -211,21 +213,37 @@ describe('Engine rules', () => {
     expect(last.result()).toMatchObject({ cleared: false, score: 0 });
   });
 
-  it('drops a tapped card fast, unless tapped again or typed', () => {
+  it('shows the answer of a tapped card for a moment, for half the points', () => {
+    const { engine, events, result } = start(1);
+    const plain = start(1);
+    expect(engine.peek(0, 0)).toBe(false);
+    expect(tap(engine)).toBe(true);
+    expect(engine.meteors[0].face.lines).toEqual(['hello']);
+    expect(events.feedback).toHaveBeenLastCalledWith('peek', 0);
+    for (const run of [engine, plain.engine]) step(run, 3);
+    expect(engine.meteors[0].face.lines).toEqual(['hola']);
+    for (const run of [engine, plain.engine]) run.submit('hello');
+    const bonus = 3 * RULES.lifePoints;
+    expect(engine.hud()).toMatchObject({ streak: 1, lives: 3 });
+    expect(engine.hud().score - bonus).toBeCloseTo((plain.engine.hud().score - bonus) / 2, -1);
+    step(engine, 2);
+    expect(result()).toMatchObject({ correct: 0, cleared: true, missed: [{ answer: 'hello' }] });
+  });
+
+  it('ends a peek early on a second tap, but keeps the penalty', () => {
     const { engine } = start();
-    expect(engine.drop(0, 0)).toBe(false);
-    expect(tap(engine)).toBe(true);
-    expect(tap(engine)).toBe(true);
-    step(engine, 4);
-    expect(engine.state).toBe('playing');
     tap(engine);
-    step(engine, 3);
-    expect(engine.state).toBe('correction');
-    expect(engine.hud().lives).toBe(2);
+    tap(engine);
+    expect(engine.meteors[0]).toMatchObject({ revealLeft: 0, peeked: true });
+    expect(engine.meteors[0].face.lines).toEqual(['hola']);
+  });
+
+  it('gives no more for a peeked word after a wrong answer than for any other', () => {
+    const { engine } = start();
+    tap(engine);
+    engine.submit('zzz');
     engine.submit('hello');
-    step(engine, 0.5);
-    tap(engine);
-    expect(engine.submit('cat')).toBe('correct');
+    expect(engine.hud()).toMatchObject({ score: RULES.secondTryPoints, streak: 0 });
   });
 
   it('gives no points for speed after a pause', () => {
@@ -256,21 +274,24 @@ describe('Engine rules', () => {
   });
 
   it('gets faster through the deck, whatever its size, and never too fast to type', () => {
-    for (const count of [11, 35, 58, 570]) {
-      const falls: number[] = [];
-      const run = setup(count);
-      run.events.feedback.mockImplementation((kind) => {
-        if (kind === 'appear') falls.push(run.engine.meteors.at(-1)!.fallTime);
-      });
-      playAll(run);
-      expect(falls).toHaveLength(count);
-      expect(falls[0]).toBe(RULES.slowestFall);
-      expect(falls.at(-1)).toBeLessThan(RULES.slowestFall * 0.8);
-      expect(Math.min(...falls)).toBeGreaterThanOrEqual(RULES.fastestFall);
-      falls.slice(1).forEach((fall, i) => expect(fall).toBeLessThanOrEqual(falls[i]));
+    for (const difficulty of DIFFICULTIES) {
+      const { slowest, fastest } = RULES.fall[difficulty];
+      for (const count of [11, 35, 58, 570]) {
+        const falls: number[] = [];
+        const run = setup(count, [], difficulty);
+        run.events.feedback.mockImplementation((kind) => {
+          if (kind === 'appear') falls.push(run.engine.meteors.at(-1)!.fallTime);
+        });
+        playAll(run);
+        expect(falls).toHaveLength(count);
+        expect(falls[0]).toBe(slowest);
+        expect(falls.at(-1)).toBeLessThan(slowest * 0.8);
+        expect(Math.min(...falls)).toBeGreaterThanOrEqual(fastest);
+        falls.slice(1).forEach((fall, i) => expect(fall).toBeLessThanOrEqual(falls[i]));
+      }
     }
     // "Schönes Wochenende" at full speed.
-    expect(fallSeconds(99, 18)).toBeCloseTo(12.5);
+    expect(fallSeconds('medium', 99, 18)).toBeCloseTo(12.5);
   });
 });
 

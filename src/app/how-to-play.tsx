@@ -1,12 +1,16 @@
 import { RULES } from '../game/engine';
 import { Article } from '../ui/Article';
 
-const { lives, wordPoints, speedPoints, secondTryPoints, lifePoints, streakBonus, streakSteps } = RULES;
+const { lives, wordPoints, speedPoints, secondTryPoints, peekShare, lifePoints, streakBonus, streakSteps } = RULES;
 
 const SECTIONS: [string, string][] = [
   [
     'The game',
     'Every word of the deck falls once, in a random order. Type the translation before it lands and press Enter. The next word comes right away, and they fall faster and faster.',
+  ],
+  [
+    'Difficulty',
+    'Easy, Medium or Hard sets how fast the words fall. You choose it on a deck’s page, and it stays for every deck until you change it. Each has its own best score.',
   ],
   [
     'Lives',
@@ -20,7 +24,7 @@ const SECTIONS: [string, string][] = [
     'Mistakes',
     `A wrong answer ends your streak, and the word is then worth only ${secondTryPoints} points. It keeps falling, so you can try again.`,
   ],
-  ['Don’t know a word?', 'Tap it and it drops quickly, so you don’t have to wait. That costs a life. Tap again to stop it.'],
+  ['Don’t know a word?', `Tap it to see the answer for a moment, then type it. The word is then worth ${Math.round(peekShare * 100)}% of its points. It keeps falling while you look.`],
   [
     'Type it exactly',
     'Capitals, accents and punctuation count: if the word on the rock ends with a question mark, so does the answer. Text in (parentheses) is only a tip. You never type it.',

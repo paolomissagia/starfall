@@ -45,7 +45,7 @@ function gameFonts(): Fonts {
   const semiBold = typeface(SEMIBOLD_TTF_BASE64);
   const bold = typeface(BOLD_TTF_BASE64);
   // An unreadable font falls back to Skia's default typeface rather than blocking the game.
-  fonts = { text: Skia.Font(semiBold, TEXT_SIZE), score: Skia.Font(bold, 18) };
+  fonts = { text: Skia.Font(semiBold, TEXT_SIZE), small: Skia.Font(semiBold, 11), score: Skia.Font(bold, 18) };
   return fonts;
 }
 
@@ -60,7 +60,7 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, otherAnswers, soundOf, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, otherAnswers, difficulty, soundOf, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
@@ -70,17 +70,23 @@ function Playfield({ cards, otherAnswers, soundOf, onOver, fonts }: GameProps & 
 
   // The engine lives for the whole run; handlers are (re)attached in an effect below.
   const [engine] = useState(
-    () => new Engine({ cards, otherAnswers }, (s) => measureWidth(fonts.text, s)),
+    () => new Engine({ cards, otherAnswers, difficulty }, (s) => measureWidth(fonts.text, s)),
   );
   const [hud, setHud] = useState<HudState>(() => engine.hud());
 
   const sound = useStore((s) => s.settings.sound);
   const hasSounds = cards.some((_, i) => soundOf(i) !== undefined);
   // The word is said once its answer has been typed or shown, never before.
-  const say = useEffectEvent((moment: 'appear' | 'correct' | 'wrong' | 'impact', cardIndex: number) => {
-    if (!sound) return;
+  // Once for each card, so not again when it's typed after a peek.
+  const said = useRef(false);
+  const say = useEffectEvent((moment: 'appear' | 'correct' | 'wrong' | 'impact' | 'peek', cardIndex: number) => {
+    if (moment === 'appear') said.current = false;
+    if (!sound || said.current) return;
     if (moment === 'appear') prepareSound(soundOf(cardIndex));
-    else if (moment !== 'wrong') playSound(soundOf(cardIndex));
+    else if (moment !== 'wrong') {
+      playSound(soundOf(cardIndex));
+      said.current = true;
+    }
   });
   const toggleSound = useCallback(() => {
     if (sound) stopSound();
@@ -218,12 +224,12 @@ function Playfield({ cards, otherAnswers, soundOf, onOver, fonts }: GameProps & 
   const onPressCanvas = (e: GestureResponderEvent) => {
     inputRef.current?.focus();
     if (Platform.OS !== 'web') {
-      engine.drop(e.nativeEvent.locationX, e.nativeEvent.locationY);
+      engine.peek(e.nativeEvent.locationX, e.nativeEvent.locationY);
       return;
     }
     // On web, touch events don't carry view-relative coordinates; derive them from page coordinates.
     const { pageX, pageY } = e.nativeEvent;
-    fieldRef.current?.measureInWindow((x, y) => engine.drop(pageX - x, pageY - y));
+    fieldRef.current?.measureInWindow((x, y) => engine.peek(pageX - x, pageY - y));
   };
 
   return (

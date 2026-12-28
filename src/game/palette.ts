@@ -24,9 +24,13 @@ export const palette = {
   crater: '#191210',
   rimCalm: [255, 178, 92] as const,
   rimDanger: [255, 72, 60] as const,
+  rimRevealed: [79, 214, 196] as const,
   flameTip: 'rgba(255,120,60,0)',
   flameBase: 'rgba(255,150,80,0.55)',
   text: '#fff8ef',
+  textRevealed: '#d9fff8',
+  revealLabel: '#9ff0e4',
+  revealBar: colors.teal,
   textShadow: '#000000',
   // Effects
   hit: ['#ffd27a', '#ff9d4d', '#fff3d6', '#8c7a70'],

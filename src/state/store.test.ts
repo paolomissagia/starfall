@@ -111,12 +111,12 @@ describe('imported decks', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const store = await launch();
     await add(store, file('a', 'b'));
-    for (const deckId of [`${ID}/1`, DECK]) store.finishRun({ deckId, result: result(5), cardIds: [] });
+    for (const deckId of [`${ID}/1`, DECK]) store.finishRun({ deckId, difficulty: 'medium', result: result(5), cardIds: [] });
     vi.setSystemTime(Date.now() + 1000);
     await add(store, file('c'));
     expect(files.size).toBe(1);
     expect(store.getState().imports).toMatchObject([{ topics: [], main: { id: `${ID}/all`, name: 'Tedesco' } }]);
-    expect(Object.keys(store.getState().bests)).toEqual([DECK]);
+    expect(Object.keys(store.getState().bests)).toEqual([`${DECK}/medium`]);
   });
 
   it('keep the older one when saving the newer fails', async () => {
@@ -144,7 +144,7 @@ describe('imported decks', () => {
   it('can be deleted, with their scores', async () => {
     const store = await launch();
     await add(store, file('a', 'b'));
-    store.finishRun({ deckId: `${ID}/all`, result: result(5), cardIds: [] });
+    store.finishRun({ deckId: `${ID}/all`, difficulty: 'medium', result: result(5), cardIds: [] });
     await store.removeImport(store.getState().imports[0]);
     expect(store.getState()).toMatchObject({ imports: [], bests: {} });
     expect(files.size).toBe(0);
@@ -161,29 +161,41 @@ describe('imported decks', () => {
 describe('best runs', () => {
   it('only go up, and are there after a restart', async () => {
     const store = await launch();
-    const run = (score: number, cleared?: boolean) => store.finishRun({ deckId: DECK, result: result(score, cleared), cardIds: [] });
+    const run = (score: number, cleared?: boolean) => store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(score, cleared), cardIds: [] });
     run(500);
     expect(store.getState().lastRun?.previousBest).toBeUndefined();
     run(300);
     expect(store.getState().lastRun?.previousBest).toBe(500);
     run(900);
-    expect(store.getState().bests[DECK]).toEqual({ score: 900, cleared: false });
+    expect(store.getState().bests[`${DECK}/medium`]).toEqual({ score: 900, cleared: false });
     await store.flushWrites();
-    expect((await launch()).getState().bests).toEqual({ [DECK]: { score: 900, cleared: false } });
+    expect((await launch()).getState().bests).toEqual({ [`${DECK}/medium`]: { score: 900, cleared: false } });
   });
 
   it('remember that a deck was finished, also by a run with fewer points', async () => {
     const store = await launch();
-    store.finishRun({ deckId: DECK, result: result(900), cardIds: [] });
-    store.finishRun({ deckId: DECK, result: result(100, true), cardIds: [] });
-    store.finishRun({ deckId: DECK, result: result(950), cardIds: [] });
-    expect(store.getState().bests[DECK]).toEqual({ score: 950, cleared: true });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(900), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(100, true), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(950), cardIds: [] });
+    expect(store.getState().bests[`${DECK}/medium`]).toEqual({ score: 950, cleared: true });
+  });
+
+  it('are kept apart for each difficulty, which is remembered', async () => {
+    const store = await launch();
+    store.finishRun({ deckId: DECK, difficulty: 'easy', result: result(900), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'hard', result: result(400), cardIds: [] });
+    expect(store.getState().lastRun?.previousBest).toBeUndefined();
+    expect(store.findBest(store.getState(), DECK)).toBeUndefined();
+    store.updateSettings({ difficulty: 'hard' });
+    await store.flushWrites();
+    const next = await launch();
+    expect(next.findBest(next.getState(), DECK)?.score).toBe(400);
   });
 
   it('can be reset, which keeps the settings', async () => {
     const store = await launch();
     store.updateSettings({ sound: false });
-    store.finishRun({ deckId: DECK, result: result(900), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(900), cardIds: [] });
     store.resetBests();
     await store.flushWrites();
     expect((await launch()).getState()).toMatchObject({ bests: {}, settings: { sound: false } });
@@ -196,7 +208,7 @@ describe('storage problems', () => {
     fail.read = true;
     const store = await launch();
     expect(store.getState()).toMatchObject({ loaded: true, loadFailed: true });
-    store.finishRun({ deckId: DECK, result: result(1), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(1), cardIds: [] });
     store.updateSettings({ sound: false });
     await store.flushWrites();
     expect([...kv]).toEqual([[BESTS_KEY, '{"a":{"score":5}}']]);
@@ -205,21 +217,21 @@ describe('storage problems', () => {
   it('reports a failed save and tries it again after the next one that works', async () => {
     const store = await launch();
     fail.write = true;
-    store.finishRun({ deckId: DECK, result: result(7), cardIds: [] });
+    store.finishRun({ deckId: DECK, difficulty: 'medium', result: result(7), cardIds: [] });
     await store.flushWrites();
     expect(store.getState().saveFailed).toBe(true);
     fail.write = false;
     store.updateSettings({ sound: false });
     await store.flushWrites();
     expect(store.getState().saveFailed).toBe(false);
-    expect(parseBests(kv.get(BESTS_KEY)!)[DECK].score).toBe(7);
+    expect(parseBests(kv.get(BESTS_KEY)!)[`${DECK}/medium`].score).toBe(7);
     expect(kv.has(SETTINGS_KEY)).toBe(true);
   });
 
   it('survives damaged data', () => {
     for (const text of [null, '', '{', '[]', '7']) {
       expect(parseBests(text)).toEqual({});
-      expect(parseAppSettings(text)).toEqual({ sound: true });
+      expect(parseAppSettings(text)).toEqual({ sound: true, difficulty: 'medium' });
     }
     expect(parseBests('{"a":{"score":"5"},"b":{"score":3},"c":null}')).toEqual({ b: { score: 3, cleared: false } });
   });

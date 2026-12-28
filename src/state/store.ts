@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react';
 
 import type { BuiltImport, DeckFile } from '../core/import';
 import { DECKS, decksOf, importedLevel, type Level, type LibraryDeck } from '../core/library';
-import type { GameResult } from '../game/engine';
+import type { Difficulty, GameResult } from '../game/engine';
 import { deleteImport, listImports, saveImport, type StoredImport } from './importFiles';
-import { BESTS_KEY, parseAppSettings, parseBests, SETTINGS_KEY } from './persistence';
+import { bestKey, BESTS_KEY, parseAppSettings, parseBests, SETTINGS_KEY } from './persistence';
 import { DEFAULT_APP_SETTINGS, type AppSettings, type Best } from './types';
 
 /**
@@ -15,10 +15,11 @@ import { DEFAULT_APP_SETTINGS, type AppSettings, type Best } from './types';
 
 export interface LastRun {
   deckId: string;
+  difficulty: Difficulty;
   result: GameResult;
   /** The cards in the order they fell: a missed card's `cardIndex` is its place here. */
   cardIds: string[];
-  /** The best score before this run, or undefined if it was the first. */
+  /** The best score at this difficulty before this run, or undefined if it was the first. */
   previousBest?: number;
 }
 
@@ -28,6 +29,7 @@ interface State {
   decks: LibraryDeck[];
   /** What the player imported, by name. */
   imports: Level[];
+  /** By `bestKey`. */
   bests: Record<string, Best>;
   settings: AppSettings;
   lastRun: LastRun | null;
@@ -63,6 +65,11 @@ function subscribe(listener: () => void): () => void {
 
 export function useStore<T>(select: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => select(state), () => select(state));
+}
+
+/** The player's best run of a deck at the chosen difficulty. */
+export function findBest(s: State, deckId: string): Best | undefined {
+  return s.bests[bestKey(deckId, s.settings.difficulty)];
 }
 
 export function getState(): State {
@@ -164,14 +171,15 @@ export function updateSettings(patch: Partial<AppSettings>): void {
   save(SETTINGS_KEY, state.settings);
 }
 
-/** Keeps a finished run for the results, and its score if it's the deck's best. */
-export function finishRun({ deckId, result, cardIds }: Pick<LastRun, 'deckId' | 'result' | 'cardIds'>): void {
-  const best = state.bests[deckId] as Best | undefined;
+/** Keeps a finished run for the results, and its score if it's the deck's best at that difficulty. */
+export function finishRun({ deckId, difficulty, result, cardIds }: Omit<LastRun, 'previousBest'>): void {
+  const key = bestKey(deckId, difficulty);
+  const best = state.bests[key] as Best | undefined;
   const score = Math.max(result.score, best?.score ?? 0);
   const cleared = result.cleared || (best?.cleared ?? false);
-  set({ lastRun: { deckId, result, cardIds, previousBest: best?.score } });
+  set({ lastRun: { deckId, difficulty, result, cardIds, previousBest: best?.score } });
   if (score === best?.score && cleared === best.cleared) return;
-  set({ bests: { ...state.bests, [deckId]: { score, cleared } } });
+  set({ bests: { ...state.bests, [key]: { score, cleared } } });
   save(BESTS_KEY, state.bests);
 }
 
@@ -206,7 +214,7 @@ export async function removeImport(level: Level): Promise<void> {
 }
 
 function forgetLevel(levelId: string): void {
-  const kept = Object.entries(state.bests).filter(([deckId]) => !deckId.startsWith(`${levelId}/`));
+  const kept = Object.entries(state.bests).filter(([key]) => !key.startsWith(`${levelId}/`));
   if (kept.length === Object.keys(state.bests).length) return;
   set({ bests: Object.fromEntries(kept) });
   save(BESTS_KEY, state.bests);

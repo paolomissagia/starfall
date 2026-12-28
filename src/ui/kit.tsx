@@ -182,7 +182,8 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   segment: {
     flexGrow: 1,
-    flexBasis: 130,
+    // Three fit side by side on a phone.
+    flexBasis: 80,
     minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 10,

@@ -49,7 +49,7 @@ The app comes with decks, there to play from the first launch and always up to d
 
 Players can also import their own (see *Importing decks*), but not edit cards.
 
-The app opens on a homepage. **Start playing** lists the languages and the player's own decks. A language leads to its levels, or straight to the decks of its only one. After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, but each deck has its own best score. **View words** on a deck's page lists every word, with a search and a button to hear it, even when the game is muted.
+The app opens on a homepage. **Start playing** lists the languages and the player's own decks. A language leads to its levels, or straight to the decks of its only one. After a game, **← Decks** goes back to the last list, to pick another. The round play button on a level starts all of it. A level with several decks can be played whole or topic by topic. Both hold the same cards, but each deck has its own best score at each difficulty. **View words** on a deck's page lists every word, with a search and a button to hear it, even when the game is muted.
 
 ### Changing the decks
 
@@ -84,7 +84,7 @@ Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two ca
 
 ### What's saved on the device
 
-In AsyncStorage (localStorage on the web): the best run of each deck (`starfall.bests`) and the settings (`starfall.settings`). If they can't be read, a warning is shown and nothing is written until the app restarts, so nothing is overwritten. *Reset best scores* in Settings keeps the settings.
+In AsyncStorage (localStorage on the web): the best run of each deck at each difficulty (`starfall.bests`) and the settings, sound and difficulty (`starfall.settings`). If they can't be read, a warning is shown and nothing is written until the app restarts, so nothing is overwritten. *Reset best scores* in Settings keeps the settings.
 
 Imported decks are files in the app's documents folder, or in IndexedDB on the web (`src/state/importFiles.ts` and `.web.ts`). With more than 25 MB of them, Android leaves the app out of the player's Google backup.
 
@@ -93,10 +93,10 @@ Imported decks are files in the app's documents folder, or in IndexedDB on the w
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
 - A run is every card of the deck once, shuffled anew each time. Cards fall one at a time, and the next comes right after a hit, so a fast typist never waits. The front falls and the back is typed.
 - You have 3 lives. A rock that lands costs one, and you must type its answer to go on. The run ends after the last card or without lives; **End run** in the pause menu stops early. If no card was played yet, it goes back without showing results.
-- A rock takes 18 seconds to land at first and 8 at the fastest. The speed goes up about nine times in a run, whatever the size of the deck. Long answers get extra time.
+- The difficulty, chosen on a deck's page and remembered for all decks, sets how fast rocks fall. From the first to the fastest, a rock takes 28 to 14 seconds to land on Easy, 18 to 8 on Medium and 12 to 5.5 on Hard. The speed goes up about nine times in a run, whatever the size of the deck. Long answers get extra time.
 - Points: 100 a word and up to 150 for speed, times a streak bonus of up to 2, and 500 for each life left when the deck is finished.
 - A wrong answer takes no life, but it ends the streak, and the word counts as missed and is worth 50 points.
-- Don't know a word? Tap the rock and it drops fast. Tap again to stop it.
+- Don't know a word? Tap the rock to see its answer for 2.5 seconds, or until you tap again. You still have to type it, for half the points, and it counts as missed. It keeps the streak going.
 - Pausing takes the points for speed off the rock on screen, as it's time to think.
 - If another card of the deck has the same prompt, its answer isn't a mistake: "Another word" appears and you try again.
 - Answers must be typed exactly: capitals, accents and all punctuation count. Only extra spaces and how a character is encoded don't matter (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
@@ -109,7 +109,7 @@ All these numbers are in `RULES` in `src/game/engine.ts`, and the **How to play*
 
 ## Pronunciation
 
-Words are said aloud with recordings that come with the app or an imported deck (`expo-audio`), once the answer is typed or the rock lands, so they never give the answer away. The front is never spoken, and neither is text in parentheses. The speaker button beside pause mutes the words, for all decks, and is remembered.
+Words are said aloud with recordings that come with the app or an imported deck (`expo-audio`), once the answer is typed or shown, or the rock lands, so they never give the answer away. The front is never spoken, and neither is text in parentheses. The speaker button beside pause mutes the words, for all decks, and is remembered.
 
 ### Recordings
 

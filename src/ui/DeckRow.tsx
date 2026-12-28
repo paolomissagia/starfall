@@ -2,9 +2,9 @@ import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { LibraryDeck } from '../core/library';
-import { useStore } from '../state/store';
-import type { Best } from '../state/types';
+import { findBest, useStore } from '../state/store';
 import { count } from './count';
+import { DIFFICULTY_LABELS } from './difficulty';
 import { Muted, T } from './kit';
 import { colors } from './theme';
 
@@ -20,7 +20,8 @@ interface DeckRowProps {
 }
 
 export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
-  const best = useStore((s) => s.bests[deck.id] as Best | undefined);
+  const best = useStore((s) => findBest(s, deck.id));
+  const difficulty = useStore((s) => s.settings.difficulty);
   return (
     <View style={styles.row}>
       <Pressable
@@ -43,7 +44,7 @@ export function DeckRow({ deck, title, position, detail, href }: DeckRowProps) {
             {best && (
               <Muted style={styles.best}>
                 {' '}
-                · Best {best.score.toLocaleString()}
+                · {DIFFICULTY_LABELS[difficulty]} best {best.score.toLocaleString()}
                 {best.cleared && ' ★'}
               </Muted>
             )}
