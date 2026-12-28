@@ -108,7 +108,8 @@ export class Renderer {
     this.drawStars(canvas, engine);
     this.drawPlanet(canvas, engine);
     this.drawParticles(canvas, engine);
-    for (const m of engine.meteors) this.drawMeteor(canvas, engine, m);
+    // The oldest on top: it's the most urgent to read.
+    for (const m of [...engine.meteors].reverse()) this.drawMeteor(canvas, engine, m);
     this.drawFloaters(canvas, engine);
     canvas.restore();
 

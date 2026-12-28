@@ -36,7 +36,7 @@ export function CorrectionCard({ prompt, answer, livesLeft, onListen }: Correcti
 
 export function PauseMenu({ onResume, onEnd }: { onResume: () => void; onEnd: () => void }) {
   return (
-    <View style={styles.overlay}>
+    <View style={[styles.overlay, styles.opaque]}>
       <View style={styles.card}>
         <T weight="semibold" style={styles.pausedTitle}>
           Paused
@@ -60,6 +60,8 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 110,
   },
+  // Hides the words, so a pause is no time to think.
+  opaque: { backgroundColor: colors.bg },
   card: {
     width: '100%',
     maxWidth: 480,

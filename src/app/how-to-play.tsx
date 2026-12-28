@@ -1,12 +1,12 @@
 import { RULES } from '../game/engine';
 import { Article } from '../ui/Article';
 
-const { lives, wordPoints, speedPoints, secondTryPoints, peekShare, lifePoints, streakBonus, streakSteps } = RULES;
+const { lives, wordPoints, speedPoints, secondTryPoints, wrongGuessPoints, peekShare, lifePoints, streakBonus, streakSteps } = RULES;
 
 const SECTIONS: [string, string][] = [
   [
     'The game',
-    'Every word of the deck falls once, in a random order. Type the translation before it lands and press Enter. The next word comes right away, and they fall faster and faster.',
+    'Every word of the deck falls once, in a random order. Type the translation before it lands and press Enter. If you take too long, the next words start falling too, and you can type them in any order. They fall faster and faster.',
   ],
   [
     'Difficulty',
@@ -22,14 +22,14 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Mistakes',
-    `A wrong answer ends your streak, and the word is then worth only ${secondTryPoints} points. It keeps falling, so you can try again.`,
+    `A wrong answer ends your streak, and the word is then worth only ${secondTryPoints} points. It keeps falling, so you can try again. With several words on screen, you lose ${wrongGuessPoints} points instead.`,
   ],
-  ['Don’t know a word?', `Tap it to see the answer for a moment, then type it. The word is then worth ${Math.round(peekShare * 100)}% of its points. It keeps falling while you look.`],
+  ['Don’t know a word?', `Tap it to see the answer for a moment, then type it. That ends your streak, and the word is worth ${Math.round(peekShare * 100)}% of its points. It keeps falling while you look.`],
   [
     'Type it exactly',
     'Capitals, accents and punctuation count: if the word on the rock ends with a question mark, so does the answer. Text in (parentheses) is only a tip. You never type it.',
   ],
-  ['Pausing', 'You can pause at any time, but the word on screen then earns no points for speed.'],
+  ['Pausing', 'You can pause at any time, but the words on screen are hidden, and then earn no points for speed.'],
 ];
 
 /** Explains the rules, with the numbers from the engine. */

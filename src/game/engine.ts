@@ -29,13 +29,15 @@ export const RULES = {
   lives: 3,
   /** Seconds a rock takes to land in the first and in the fastest part of a run. */
   fall: {
-    easy: { slowest: 28, fastest: 14 },
-    medium: { slowest: 18, fastest: 8 },
-    hard: { slowest: 12, fastest: 5.5 },
+    easy: { slowest: 30, fastest: 20 },
+    medium: { slowest: 24, fastest: 15 },
+    hard: { slowest: 17, fastest: 10 },
   },
-  /** Each step falls in this share of the time of the step before. */
-  stepFactor: 0.9,
-  /** A run has about this many steps, whatever the size of the deck. */
+  /** The next rock appears after this share of a rock's fall, typed or not. */
+  nextAfter: 0.5,
+  /** No more appear while this many are falling. */
+  mostAtOnce: 3,
+  /** A run has about this many steps from slowest to fastest. Small decks have fewer, and stay slower. */
   steps: 9,
   fewestCardsPerStep: 3,
   /** Long answers get more time: these seconds for each character over `freeCharacters`. */
@@ -49,6 +51,8 @@ export const RULES = {
   streakSteps: 10,
   /** Points for a word typed right only after a wrong answer. No bonuses. */
   secondTryPoints: 50,
+  /** Taken off for a wrong answer with several words on screen, so guessing isn't free. */
+  wrongGuessPoints: 25,
   /** A word whose answer was looked at is worth this share of its points. */
   peekShare: 0.5,
   /** Points for each life left when the deck is finished. */
@@ -59,7 +63,7 @@ export interface HudState {
   score: number;
   streak: number;
   lives: number;
-  /** Cards left in the run, including the one on screen. */
+  /** Cards left in the run, including those on screen. */
   remaining: number;
 }
 
@@ -124,8 +128,8 @@ export interface Meteor {
   peeked: boolean;
   /** Got a wrong answer. */
   wrong: boolean;
-  /** The run was paused while it fell, which is time to think: no points for speed. */
-  paused: boolean;
+  /** It hung still during a pause or a correction, which is time to think: no points for speed. */
+  frozen: boolean;
   seed: number;
 }
 
@@ -156,8 +160,10 @@ export const PAD_Y = 11;
 const SPAWN_GAP = 6;
 /** Seconds a new rock takes to fade in below the HUD. */
 const FADE_IN_SECONDS = 0.35;
-/** Pause between cards. Short, so a fast typist never waits. */
+/** Pause before the next card when the sky is empty. Short, so a fast typist never waits. */
 const SPAWN_DELAY_SECONDS = 0.3;
+/** A rock lands at least this long after the ones before it, so a short word never catches up with a long one. */
+const LANDING_GAP_SECONDS = 1.5;
 /** Pause after the last card, so its explosion is seen before the results. */
 const END_SECONDS = 1.1;
 
@@ -169,7 +175,7 @@ export function cardsPerStep(cards: number): number {
 /** Seconds a rock takes to land, by how far into the run it is and how much there is to type. */
 export function fallSeconds(difficulty: Difficulty, step: number, answerLength: number): number {
   const { slowest, fastest } = RULES.fall[difficulty];
-  const base = Math.max(fastest, slowest * RULES.stepFactor ** step);
+  const base = slowest * (fastest / slowest) ** Math.min(1, step / (RULES.steps - 1));
   return base + Math.max(0, answerLength - RULES.freeCharacters) * RULES.secondsPerCharacter;
 }
 
@@ -208,9 +214,10 @@ export class Engine {
   private correctionAnswer = '';
   private readonly missed: MissedCard[] = [];
   private lives: number = RULES.lives;
-  /** Cards that have fallen so far, and those typed or landed. */
+  /** How many cards have appeared so far. */
   private spawned = 0;
-  private played = 0;
+  /** The cards typed or landed. Not always the first ones: any word on screen can be typed. */
+  private readonly played = new Set<number>();
   private cleared = false;
   private endTimer = END_SECONDS;
   private nextId = 1;
@@ -238,14 +245,14 @@ export class Engine {
       score: this.score,
       streak: this.streak,
       lives: this.lives,
-      remaining: this.options.cards.length - this.played,
+      remaining: this.options.cards.length - this.played.size,
     };
   }
 
   pause(): void {
     if (this.state === 'playing' || this.state === 'correction') {
       this.stateBeforePause = this.state;
-      for (const m of this.meteors) m.paused = true;
+      for (const m of this.meteors) m.frozen = true;
       this.state = 'paused';
     }
   }
@@ -265,30 +272,40 @@ export class Engine {
     if (this.state !== 'playing') return 'ignored';
     if (!text.trim()) return 'empty';
     // Between cards there is nothing to answer, so an early Enter isn't a mistake.
-    const m = this.meteors.at(0);
-    if (!m) return 'ignored';
+    if (this.meteors.length === 0) return 'ignored';
 
-    if (isCorrect(text, m.answer)) {
-      this.destroyMeteor(m);
-      this.events.feedback('correct', m.cardIndex);
+    // Rocks land in the order they appear, so the first match is the most urgent one.
+    const hit = this.meteors.find((m) => isCorrect(text, m.answer));
+    if (hit) {
+      this.destroyMeteor(hit);
+      this.events.feedback('correct', hit.cardIndex);
       return 'correct';
     }
-    if (this.isOtherAnswer(text, m)) {
-      this.effects.text(m.x, this.bottom(m) - m.face.h - 8, 'Another word', palette.points);
+    const other = this.meteors.find((m) => this.isOtherAnswer(text, m));
+    if (other) {
+      this.effects.text(other.x, this.bottom(other) - other.face.h - 8, 'Another word', palette.points);
       return 'other';
     }
 
     this.streak = 0;
-    m.wrong = true;
-    this.recordMiss(m);
+    const [first] = this.meteors;
+    // With several words on screen there's no telling which one was meant.
+    if (this.meteors.length === 1) {
+      first.wrong = true;
+      this.recordMiss(first);
+    } else if (this.score > 0) {
+      const lost = Math.min(this.score, RULES.wrongGuessPoints);
+      this.score -= lost;
+      this.effects.text(first.x, this.bottom(first) - first.face.h - 8, `−${lost}`, palette.points);
+    }
     this.emitHud();
-    this.events.feedback('wrong', m.cardIndex);
+    this.events.feedback('wrong', first.cardIndex);
     return 'wrong';
   }
 
   /**
-   * Shows the answer on the rock under (x, y) for a moment. It still has to be typed, for fewer
-   * points, and counts as missed. Tapping it while the answer is on show hides it early.
+   * Shows the answer on the rock under (x, y) for a moment. It ends the streak, and the word
+   * still has to be typed, for fewer points, and counts as missed. Tapping it while the answer is on show hides it early.
    */
   peek(x: number, y: number): boolean {
     if (this.state !== 'playing') return false;
@@ -301,7 +318,9 @@ export class Engine {
     this.setFace(m, m.answerFace);
     m.revealLeft = REVEAL_SECONDS;
     m.peeked = true;
+    this.streak = 0;
     this.recordMiss(m);
+    this.emitHud();
     this.events.feedback('peek', m.cardIndex);
     return true;
   }
@@ -412,7 +431,8 @@ export class Engine {
   private meteorAt(x: number, y: number): Meteor | undefined {
     // Generous padding: fingers are less precise than mouse pointers.
     const pad = 16;
-    return [...this.meteors].reverse().find((m) => {
+    // The oldest is drawn on top.
+    return this.meteors.find((m) => {
       const bottom = this.bottom(m);
       return (
         x >= m.x - m.face.w / 2 - pad &&
@@ -433,18 +453,17 @@ export class Engine {
     if (this.state !== 'playing') return;
     this.elapsed += dt;
 
+    const allSpawned = this.spawned === this.options.cards.length;
     if (this.meteors.length === 0) {
-      if (this.lives === 0 || this.spawned === this.options.cards.length) {
+      if (this.lives === 0 || allSpawned) {
         this.endTimer -= dt;
         if (this.endTimer <= 0) this.quit();
         return;
       }
-      this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0) {
-        this.spawn();
-        this.spawnTimer = SPAWN_DELAY_SECONDS;
-      }
+      this.spawnTimer = Math.min(this.spawnTimer, SPAWN_DELAY_SECONDS);
     }
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0 && !allSpawned && this.meteors.length < RULES.mostAtOnce) this.spawn();
 
     for (const m of this.meteors) {
       m.progress += dt / m.fallTime;
@@ -469,7 +488,12 @@ export class Engine {
     const perStep = cardsPerStep(this.options.cards.length);
     const step = Math.floor(cardIndex / perStep);
     const { difficulty } = this.options;
-    const fallTime = fallSeconds(difficulty, step, answer.length);
+    const lastLanding = Math.max(0, ...this.meteors.map((m) => (1 - m.progress) * m.fallTime));
+    const fallTime = Math.max(
+      fallSeconds(difficulty, step, answer.length),
+      lastLanding > 0 ? lastLanding + LANDING_GAP_SECONDS : 0,
+    );
+    this.spawnTimer = fallTime * RULES.nextAfter;
     const faster = cardIndex % perStep === 0 && fallSeconds(difficulty, step, 0) < fallSeconds(difficulty, step - 1, 0);
     if (step > 0 && faster) this.effects.text(this.w / 2, this.ceiling + (this.h - this.ceiling) * 0.35, 'Faster!', palette.points);
 
@@ -487,7 +511,7 @@ export class Engine {
       revealLeft: 0,
       peeked: false,
       wrong: false,
-      paused: false,
+      frozen: false,
       seed: Math.random() * 1000,
     });
     this.events.feedback('appear', cardIndex);
@@ -495,19 +519,19 @@ export class Engine {
 
   private points(m: Meteor): number {
     if (m.wrong) return RULES.secondTryPoints;
-    const speed = m.paused ? 0 : RULES.speedPoints * (1 - m.progress);
-    const multiplier = 1 + Math.min(this.streak - 1, RULES.streakSteps) * RULES.streakBonus;
+    const speed = m.frozen ? 0 : RULES.speedPoints * (1 - m.progress);
+    const multiplier = 1 + clamp(this.streak - 1, 0, RULES.streakSteps) * RULES.streakBonus;
     return Math.round((RULES.wordPoints + speed) * multiplier * (m.peeked ? RULES.peekShare : 1));
   }
 
   private destroyMeteor(m: Meteor): void {
-    if (!m.wrong) {
+    if (!m.wrong && !m.peeked) {
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
     }
     const points = this.points(m);
     this.score += points;
-    this.played++;
+    this.played.add(m.cardIndex);
     this.meteors = this.meteors.filter((other) => other !== m);
 
     const bottom = this.bottom(m);
@@ -525,7 +549,7 @@ export class Engine {
     this.meteors = this.meteors.filter((other) => other !== m);
     this.streak = 0;
     this.lives--;
-    this.played++;
+    this.played.add(m.cardIndex);
     this.recordMiss(m);
 
     const y = this.surfaceY(m.x);
@@ -534,8 +558,11 @@ export class Engine {
     this.effects.impact(m.x);
 
     this.events.feedback('impact', m.cardIndex);
-    // Without lives the run is over. The word is in the results.
-    if (this.lives > 0) {
+    // Without lives the run is over, also for the other words on screen. This one is in the results.
+    if (this.lives === 0) {
+      this.meteors = [];
+    } else {
+      for (const other of this.meteors) other.frozen = true;
       this.state = 'correction';
       this.correctionAnswer = m.answer;
       this.events.correction(m.prompt, m.answer, m.cardIndex);
@@ -546,7 +573,7 @@ export class Engine {
 
   /** After the last card, turns the lives left into points. */
   private finishDeck(): void {
-    if (this.played < this.options.cards.length) return;
+    if (this.played.size < this.options.cards.length) return;
     this.cleared = true;
     this.score += this.lives * RULES.lifePoints;
   }
@@ -558,7 +585,7 @@ export class Engine {
   }
 
   private recordMiss(m: Meteor): void {
-    if (this.missed.at(-1)?.cardIndex !== m.cardIndex) {
+    if (!this.missed.some((other) => other.cardIndex === m.cardIndex)) {
       this.missed.push({ cardIndex: m.cardIndex, prompt: m.prompt, answer: m.answer });
     }
   }
@@ -568,14 +595,14 @@ export class Engine {
     if (this.state === 'over') return;
     this.state = 'over';
     // A card still falling after a wrong answer or a peek isn't played, so it isn't missed either.
-    const missed = this.missed.filter((m) => m.cardIndex < this.played);
+    const missed = this.missed.filter((m) => this.played.has(m.cardIndex));
     this.events.over({
       score: this.score,
       bestStreak: this.bestStreak,
       durationSec: Math.round(this.elapsed),
       total: this.options.cards.length,
-      correct: this.played - missed.length,
-      played: this.played,
+      correct: this.played.size - missed.length,
+      played: this.played.size,
       cleared: this.cleared,
       livesLeft: this.lives,
       missed,

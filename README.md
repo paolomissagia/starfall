@@ -91,13 +91,13 @@ Imported decks are files in the app's documents folder, or in IndexedDB on the w
 ## How it plays
 
 - Rocks fall in a centred lane, away from the edges: 86% of the width on phones, 60% (at most 720 px) on larger screens.
-- A run is every card of the deck once, shuffled anew each time. Cards fall one at a time, and the next comes right after a hit, so a fast typist never waits. The front falls and the back is typed.
+- A run is every card of the deck once, shuffled anew each time. The next card appears after half of a rock's fall, whether or not the one before was answered, with at most three at once. When the sky is empty it comes right away, so a fast typist never waits. Words can be typed in any order, but they land in the order they appeared: a short one is slowed down rather than overtake a long one. The front falls and the back is typed.
 - You have 3 lives. A rock that lands costs one, and you must type its answer to go on. The run ends after the last card or without lives; **End run** in the pause menu stops early. If no card was played yet, it goes back without showing results.
-- The difficulty, chosen on a deck's page and remembered for all decks, sets how fast rocks fall. From the first to the fastest, a rock takes 28 to 14 seconds to land on Easy, 18 to 8 on Medium and 12 to 5.5 on Hard. The speed goes up about nine times in a run, whatever the size of the deck. Long answers get extra time.
+- The difficulty, chosen on a deck's page and remembered for all decks, sets how fast rocks fall. From the first to the fastest, a rock takes 30 to 20 seconds to land on Easy, 24 to 15 on Medium and 17 to 10 on Hard. The speed goes up in about nine steps over a run. Decks under about 25 cards have fewer steps and don't reach the fastest. Long answers get extra time.
 - Points: 100 a word and up to 150 for speed, times a streak bonus of up to 2, and 500 for each life left when the deck is finished.
-- A wrong answer takes no life, but it ends the streak, and the word counts as missed and is worth 50 points.
-- Don't know a word? Tap the rock to see its answer for 2.5 seconds, or until you tap again. You still have to type it, for half the points, and it counts as missed. It keeps the streak going.
-- Pausing takes the points for speed off the rock on screen, as it's time to think.
+- A wrong answer takes no life, but it ends the streak, and the word counts as missed and is worth 50 points. With several words on screen it ends the streak and takes 25 points off the score instead, as there's no telling which one was meant.
+- Don't know a word? Tap the rock to see its answer for 2.5 seconds, or until you tap again. You still have to type it, for half the points, it ends the streak, and it counts as missed.
+- Pausing hides the rocks and takes their points for speed, as it's time to think. So does retyping a word that landed, for the other rocks on screen, but they stay visible.
 - If another card of the deck has the same prompt, its answer isn't a mistake: "Another word" appears and you try again.
 - Answers must be typed exactly: capitals, accents and all punctuation count. Only extra spaces and how a character is encoded don't matter (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
 - Text in parentheses on the front is a tip, never typed.

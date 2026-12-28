@@ -78,14 +78,13 @@ function Playfield({ cards, otherAnswers, difficulty, soundOf, onOver, fonts }: 
   const hasSounds = cards.some((_, i) => soundOf(i) !== undefined);
   // The word is said once its answer has been typed or shown, never before.
   // Once for each card, so not again when it's typed after a peek.
-  const said = useRef(false);
+  const said = useRef(new Set<number>());
   const say = useEffectEvent((moment: 'appear' | 'correct' | 'wrong' | 'impact' | 'peek', cardIndex: number) => {
-    if (moment === 'appear') said.current = false;
-    if (!sound || said.current) return;
+    if (!sound || said.current.has(cardIndex)) return;
     if (moment === 'appear') prepareSound(soundOf(cardIndex));
     else if (moment !== 'wrong') {
       playSound(soundOf(cardIndex));
-      said.current = true;
+      said.current.add(cardIndex);
     }
   });
   const toggleSound = useCallback(() => {

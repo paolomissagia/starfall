@@ -77,12 +77,13 @@ describe('Engine', () => {
     engine.submit('hello');
     step(engine, 1);
     engine.submit('nope');
-    step(engine, 30);
+    while (engine.state === 'playing') engine.update(0.05);
     expect(events.feedback.mock.calls).toEqual([
       ['appear', 0],
       ['correct', 0],
       ['appear', 1],
       ['wrong', 1],
+      ['appear', 2],
       ['impact', 1],
     ]);
   });
@@ -105,13 +106,13 @@ describe('Engine rules', () => {
     const [m] = engine.meteors;
     return engine.peek(m.x, engine.bottom(m) - m.face.h / 2);
   };
-  /** Lets the card on screen land. */
+  /** Lets the next card land. */
   function land(engine: Engine) {
-    while (engine.state === 'playing' && engine.meteors.length === 0) engine.update(0.05);
-    while (engine.state === 'playing' && engine.meteors.length > 0) engine.update(0.05);
+    const { lives } = engine.hud();
+    while (engine.hud().lives === lives) engine.update(0.05);
   }
 
-  it('shows each card once, one at a time and in order, then ends by itself', () => {
+  it('shows each card once and in order, one at a time to a fast typist, then ends by itself', () => {
     const { engine, events, result } = start();
     expect(engine.hud()).toEqual({ score: 0, streak: 0, lives: 3, remaining: 3 });
     for (const { back } of cards) {
@@ -134,11 +135,69 @@ describe('Engine rules', () => {
     });
   });
 
+  it('keeps adding words while the first waits, and takes them in any order', () => {
+    const { engine } = start(9);
+    const { slowest } = RULES.fall.medium;
+    step(engine, slowest * RULES.nextAfter);
+    expect(engine.meteors.map((m) => m.cardIndex)).toEqual([0, 1]);
+    expect(engine.submit('cat')).toBe('correct');
+    expect(engine.meteors.map((m) => m.cardIndex)).toEqual([0]);
+    expect(engine.hud()).toMatchObject({ streak: 1, lives: 3, remaining: 8 });
+    // Ended now, only the typed card was played.
+    tap(engine);
+    engine.quit();
+    expect(engine.state).toBe('over');
+  });
+
+  it('blames no word for a wrong answer when there are several', () => {
+    const { engine, result } = start();
+    step(engine, 12.5);
+    expect(engine.meteors).toHaveLength(2);
+    expect(engine.submit('zzz')).toBe('wrong');
+    expect(engine.hud().score).toBe(0);
+    engine.submit('cat');
+    expect(engine.hud().score).toBeGreaterThan(RULES.wordPoints);
+    tap(engine);
+    engine.quit();
+    expect(result()).toMatchObject({ played: 1, correct: 1, missed: [] });
+  });
+
+  it('takes points off for a wrong guess among several words', () => {
+    const { engine } = start(9);
+    engine.submit('hello');
+    step(engine, 13);
+    expect(engine.meteors).toHaveLength(2);
+    const { score } = engine.hud();
+    engine.submit('zzz');
+    expect(engine.hud()).toMatchObject({ score: score - RULES.wrongGuessPoints, streak: 0 });
+  });
+
+  it('lets words land in the order they appeared, however long they are', () => {
+    const engine = new Engine(
+      { cards: [{ front: 'a', back: 'x'.repeat(60) }, ...cards], otherAnswers: [], difficulty: 'hard' },
+      (s) => s.length * 9,
+    );
+    const landed: number[] = [];
+    engine.listen({
+      hud: () => {},
+      correction: () => {},
+      correctionDone: () => {},
+      feedback: (kind, i) => void (kind === 'impact' && landed.push(i)),
+      over: () => {},
+    });
+    engine.resize(400, 800);
+    for (let i = 0; i < 3; i++) {
+      land(engine);
+      engine.submit(i === 0 ? 'x'.repeat(60) : cards[i - 1].back);
+    }
+    expect(landed).toEqual([0, 1, 2]);
+  });
+
   it('gives more points for speed and for words in a row, and for lives at the end', () => {
     const early = start();
     early.engine.submit('hello');
     const late = start();
-    step(late.engine, 10);
+    step(late.engine, 8);
     late.engine.submit('hello');
     const { score } = early.engine.hud();
     expect(score).toBeGreaterThan(late.engine.hud().score);
@@ -224,7 +283,7 @@ describe('Engine rules', () => {
     expect(engine.meteors[0].face.lines).toEqual(['hola']);
     for (const run of [engine, plain.engine]) run.submit('hello');
     const bonus = 3 * RULES.lifePoints;
-    expect(engine.hud()).toMatchObject({ streak: 1, lives: 3 });
+    expect(engine.hud()).toMatchObject({ streak: 0, lives: 3 });
     expect(engine.hud().score - bonus).toBeCloseTo((plain.engine.hud().score - bonus) / 2, -1);
     step(engine, 2);
     expect(result()).toMatchObject({ correct: 0, cleared: true, missed: [{ answer: 'hello' }] });
@@ -244,6 +303,32 @@ describe('Engine rules', () => {
     engine.submit('zzz');
     engine.submit('hello');
     expect(engine.hud()).toMatchObject({ score: RULES.secondTryPoints, streak: 0 });
+  });
+
+  it('ends the streak on a peek, and never has more than three words up', () => {
+    const { engine } = start(9);
+    engine.submit('hello');
+    step(engine, 0.5);
+    expect(engine.hud().streak).toBe(1);
+    tap(engine);
+    expect(engine.hud().streak).toBe(0);
+    engine.submit('cat');
+    expect(engine.hud().streak).toBe(0);
+    let most = 0;
+    for (let i = 0; i < 2000 && engine.state === 'playing'; i++) {
+      engine.update(0.05);
+      most = Math.max(most, engine.meteors.length);
+    }
+    expect(most).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(RULES.mostAtOnce);
+  });
+
+  it('gives no points for speed to words that hung still while another was retyped', () => {
+    const { engine } = start(9);
+    land(engine);
+    engine.submit('hello');
+    engine.submit('cat');
+    expect(engine.hud().score).toBe(RULES.wordPoints);
   });
 
   it('gives no points for speed after a pause', () => {
@@ -285,13 +370,15 @@ describe('Engine rules', () => {
         playAll(run);
         expect(falls).toHaveLength(count);
         expect(falls[0]).toBe(slowest);
-        expect(falls.at(-1)).toBeLessThan(slowest * 0.8);
-        expect(Math.min(...falls)).toBeGreaterThanOrEqual(fastest);
+        // The smallest decks end before the fastest step.
+        if (count > 25) expect(falls.at(-1)).toBeCloseTo(fastest);
+        else expect(falls.at(-1)).toBeLessThan(slowest * 0.9);
+        expect(Math.min(...falls)).toBeGreaterThanOrEqual(fastest - 1e-9);
         falls.slice(1).forEach((fall, i) => expect(fall).toBeLessThanOrEqual(falls[i]));
       }
     }
     // "Schönes Wochenende" at full speed.
-    expect(fallSeconds('medium', 99, 18)).toBeCloseTo(12.5);
+    expect(fallSeconds('medium', 99, 18)).toBeCloseTo(19.5);
   });
 });
 

@@ -24,6 +24,13 @@ export function AnswerBox({ inputRef, correcting, editable = true, bottom, onSub
   const [answer, setAnswer] = useState('');
   const [shake] = useState(() => new Animated.Value(0));
 
+  // A half-typed answer to another word would be in the way of the one to retype.
+  const [wasCorrecting, setWasCorrecting] = useState(correcting);
+  if (correcting !== wasCorrecting) {
+    setWasCorrecting(correcting);
+    if (correcting) setAnswer('');
+  }
+
   const submit = () => {
     const result = onSubmit(answer);
     if (result === 'correct' || result === 'other') {
