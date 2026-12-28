@@ -34,7 +34,7 @@ export const RECORDINGS: Record<string, Record<string, number>> = {
     'Schönes Wochenende': require('../../assets/audio/de/776e52ee56bfc407.mp3'),
     'Herr': require('../../assets/audio/de/59896665223b7289.mp3'),
     'Frau': require('../../assets/audio/de/01ae6644a880a4f2.mp3'),
-    'der Name': require('../../assets/audio/de/ba212a5ec34955db.mp3'),
+    'der Vorname': require('../../assets/audio/de/970377a88deff7ba.mp3'),
     'der Nachname': require('../../assets/audio/de/62f2bed20f9b222c.mp3'),
     'die Adresse': require('../../assets/audio/de/30416f3ad672b863.mp3'),
     'die Telefonnummer': require('../../assets/audio/de/a2861bbc316a2a74.mp3'),
