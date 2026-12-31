@@ -45,7 +45,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (584 words and phrases in 16 topics).
+The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (595 words and phrases in 16 topics).
 
 Players can also import their own (see *Importing decks*), but not edit cards.
 
@@ -73,7 +73,7 @@ Never change an id, or reuse one for a different word: the Anki export recognise
 
 Capitals and punctuation always count in answers, so both sides must end with the same `?` or `!`, and the learned side can't have a tip in parentheses (the script checks). Start sentences, and greetings of several words in German, with a capital on both sides (`Piove`, `Es regnet`), so the prompt shows that the answer needs one. Write everything else as in a dictionary (`grazie`, `danke`), with a capital on German nouns.
 
-Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck, unless the back is the same too (`il pesce` is in two topics). Add a tip in parentheses only where the card can't be answered without it. The usual meaning needs none, only the other one: `andare` and `andare (con un mezzo)`. Better still, use another word: `ciao ciao` for `tschüss`.
+Cards can contain commas, in double quotes: `16,"Bene, grazie","Gut, danke"`. They count in answers, so if the German side has one, the Italian side must too. Cards can't contain semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck, unless the back is the same too (`il pesce` is in two topics). A card asks for the main translation, so don't try to rule out every other one. Add a tip in parentheses only where the card can't be answered without it. The usual meaning needs none, only the other one: `andare` and `andare (con un mezzo)`. Better still, use another word: `ciao ciao` for `tschüss`.
 
 ### Importing decks
 

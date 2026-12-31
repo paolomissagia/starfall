@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.7.5",
+    "levels": [
+      {
+        "level": "de-a1-it",
+        "added": [
+          "mein",
+          "dein",
+          "nach",
+          "aus",
+          "von",
+          "bei",
+          "ich möchte",
+          "der Schlüssel",
+          "der Geburtstag",
+          "die Frage",
+          "dann"
+        ],
+        "moved": [],
+        "changed": [
+          "Gut, danke"
+        ],
+        "removed": []
+      }
+    ]
+  },
+  {
     "version": "0.7.4",
     "levels": [
       {

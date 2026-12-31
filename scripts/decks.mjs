@@ -33,6 +33,9 @@ const levels = JSON.parse(readFileSync(path.join(DECKS_DIR, 'index.json'), 'utf8
 const lastIds = existsSync(LAST_IDS) ? JSON.parse(readFileSync(LAST_IDS, 'utf8')) : {};
 /** The ? or ! at the end, before any tip. */
 const endMark = (text) => /[?!]?$/.exec(text.replace(/\s*\([^()]*\)/g, ''))[0];
+/** The fields of a CSV line. One in double quotes can contain commas. */
+const splitRow = (line) => [...line.matchAll(/(?<=^|[,;])(?:\s*"([^"]*)"\s*|([^,;]*))(?=[,;]|$)/g)].map((m) => m[1] ?? m[2]);
+const quoted = (field) => (String(field).includes(',') ? `"${field}"` : field);
 const isId = (id) => /^[a-z0-9-]+$/.test(id);
 
 /**
@@ -45,7 +48,7 @@ function readCards(file, deckId, fronts, learning) {
   // Spreadsheets may add a byte order mark, quotes, or semicolons for commas.
   const lines = readFileSync(file, 'utf8').replace(/^﻿/, '').split(/\r?\n/);
   const rows = lines.map((line) =>
-    line.split(/[,;]/).map((field) => field.trim().replace(/^"(.*)"$/, '$1').normalize('NFC').replace(/\s+/g, ' ').trim()),
+    splitRow(line).map((field) => field.normalize('NFC').replace(/\s+/g, ' ').trim()),
   );
   if (rows[0].join(',') !== HEADER) errors.push(`${where}: the first line must be ${HEADER}`);
 
@@ -57,13 +60,14 @@ function readCards(file, deckId, fronts, learning) {
     if (row.every((field) => !field)) return;
     const problem = (text) => errors.push(`${where}:${i + 2}: ${text}`);
     const [id, front, back] = row;
-    if (row.length !== 3) return problem('needs exactly id, front and back; a card can’t contain a comma or semicolon');
+    if (row.length !== 3) return problem('needs exactly id, front and back; put double quotes around a text with a comma');
     if (!front || !back) return problem('the front or the back is empty');
-    if (/[|."]/.test(front + back)) problem('a card can’t contain a full stop, a double quote or |');
+    if (/[|.";]/.test(front + back)) problem('a card can’t contain a full stop, a semicolon, a double quote or |');
     const [learned, known] = learning === 'front' ? [front, back] : [back, front];
     if (/[()]/.test(learned)) problem(`“${learned}” is typed, so it can’t have a tip in parentheses`);
     // Marks count in answers, and the prompt is how a player knows one is needed.
     if (endMark(learned) !== endMark(known)) problem(`“${front}” and “${back}” must end with the same mark`);
+    if (learned.includes(',') && !known.includes(',')) problem(`“${learned}” needs a comma, so “${known}” must have one too`);
     const key = front.toLowerCase();
     const same = fronts.get(key);
     if (!same) fronts.set(key, { front, back, at: `${where}:${i + 2}` });
@@ -76,7 +80,7 @@ function readCards(file, deckId, fronts, learning) {
   });
   if (cards.length === 0) errors.push(`${where}: has no cards`);
   lastIds[deckId] = last;
-  files.set(file, `${[HEADER, ...cards.map((card) => card.join(','))].join('\n')}\n`);
+  files.set(file, `${[HEADER, ...cards.map((card) => card.map(quoted).join(','))].join('\n')}\n`);
   return cards;
 }
 

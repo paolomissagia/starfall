@@ -17,6 +17,8 @@ id,front,back
 16,voi,ihr
 17,loro,sie
 18,Lei (forma di cortesia),Sie
+36,mio,mein
+37,tuo,dein
 19,e,und
 20,o,oder
 21,ma,aber
@@ -29,6 +31,10 @@ id,front,back
 28,davanti a,vor
 29,dietro,hinter
 30,accanto a,neben
+38,dopo,nach
+39,da (provenienza),aus
+40,di,von
+41,presso,bei
 31,qualcosa,etwas
 32,niente,nichts
 33,tutto,alles

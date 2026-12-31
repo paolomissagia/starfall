@@ -2,7 +2,7 @@
   "expo": {
     "name": "Starfall",
     "slug": "starfall",
-    "version": "0.7.4",
+    "version": "0.7.5",
     "scheme": "starfall",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
