@@ -2,7 +2,7 @@ id,front,back
 1,bello,schön
 2,brutto,hässlich
 3,buono,gut
-4,cattivo,schlecht
+4,cattivo (di qualità),schlecht
 5,facile,einfach
 6,difficile,schwierig
 7,veloce,schnell
@@ -33,7 +33,7 @@ id,front,back
 21,sbagliato,falsch
 22,importante,wichtig
 23,possibile,möglich
-24,pronto,fertig
+24,pronto (finito),fertig
 25,molto (con aggettivo),sehr
 52,molto (con un nome),viel
 26,troppo (con aggettivo),zu

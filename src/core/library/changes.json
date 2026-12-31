@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.7.3",
+    "levels": [
+      {
+        "level": "de-a1-it",
+        "added": [],
+        "moved": [],
+        "changed": [
+          "der Vorname",
+          "die Fahrkarte",
+          "das Kleid",
+          "schlecht",
+          "fertig"
+        ],
+        "removed": []
+      }
+    ]
+  },
+  {
     "version": "0.7.2",
     "levels": [
       {
