@@ -102,7 +102,6 @@ Imported decks are files in the app's documents folder, or in IndexedDB on the w
 - A wrong answer takes no life, but it ends the streak, and the word counts as missed and is worth 50 points. With several words on screen it ends the streak and takes 25 points off the score instead, as there's no telling which one was meant.
 - Don't know a word? Tap the rock to see its answer for 2.5 seconds, or until you tap again. You still have to type it, for half the points, it ends the streak, and it counts as missed.
 - Pausing hides the rocks and takes their points for speed, as it's time to think. So does retyping a word that landed, for the other rocks on screen, but they stay visible.
-- If another card of the deck has the same prompt, with or without a tip, its answer isn't a mistake: "Another word" appears and you try again.
 - Answers must be typed exactly: capitals, accents and all punctuation count. Only extra spaces and how a character is encoded don't matter (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
 - Text in parentheses on the front is a tip, never typed.
 

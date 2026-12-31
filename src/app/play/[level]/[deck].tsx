@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useSounds } from '../../../audio/sounds';
 import type { LibraryDeck } from '../../../core/library';
-import { otherAnswers, shuffle } from '../../../core/run';
+import { shuffle } from '../../../core/run';
 import Game from '../../../game/Game';
 import type { GameResult } from '../../../game/engine';
 import { findDeck, finishRun, getState, useStore } from '../../../state/store';
@@ -19,10 +19,7 @@ export default function Play() {
 
 function Run({ deck }: { deck: LibraryDeck }) {
   // Shuffled once per visit.
-  const [{ cards, others }] = useState(() => {
-    const shuffled = shuffle(deck.cards);
-    return { cards: shuffled, others: otherAnswers(shuffled) };
-  });
+  const [cards] = useState(() => shuffle(deck.cards));
   // Kept for the whole run: its score belongs to the difficulty it started with.
   const [difficulty] = useState(() => getState().settings.difficulty);
   const findSound = useSounds(deck);
@@ -37,7 +34,6 @@ function Run({ deck }: { deck: LibraryDeck }) {
   return (
     <Game
       cards={cards}
-      otherAnswers={others}
       difficulty={difficulty}
       soundOf={(i) => findSound(cards[i])}
       onOver={onOver}

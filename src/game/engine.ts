@@ -15,8 +15,6 @@ import { palette } from './palette';
 export interface GameOptions {
   /** The run's cards in the order they fall. The back is typed. */
   cards: Card[];
-  /** For each card, answers of other cards in the deck with the same prompt. They aren't mistakes. */
-  otherAnswers: string[][];
   difficulty: Difficulty;
 }
 
@@ -97,8 +95,7 @@ export interface GameEvents {
   over(result: GameResult): void;
 }
 
-/** 'other': a right answer for this prompt, but on another card of the deck. */
-export type SubmitResult = 'correct' | 'wrong' | 'other' | 'empty' | 'ignored';
+export type SubmitResult = 'correct' | 'wrong' | 'empty' | 'ignored';
 export type State = 'playing' | 'correction' | 'paused' | 'over';
 
 /** Measures the rendered width of a single line of rock text. */
@@ -280,11 +277,6 @@ export class Engine {
       this.destroyMeteor(hit);
       this.events.feedback('correct', hit.cardIndex);
       return 'correct';
-    }
-    const other = this.meteors.find((m) => this.isOtherAnswer(text, m));
-    if (other) {
-      this.effects.text(other.x, this.bottom(other) - other.face.h - 8, 'Another word', palette.points);
-      return 'other';
     }
 
     this.streak = 0;
@@ -576,12 +568,6 @@ export class Engine {
     if (this.played.size < this.options.cards.length) return;
     this.cleared = true;
     this.score += this.lives * RULES.lifePoints;
-  }
-
-  /** Whether `text` answers this prompt on another card of the deck (a synonym, say). */
-  private isOtherAnswer(text: string, m: Meteor): boolean {
-    const others = this.options.otherAnswers[m.cardIndex] ?? [];
-    return others.some((answer) => isCorrect(text, answer));
   }
 
   private recordMiss(m: Meteor): void {

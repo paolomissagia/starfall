@@ -11,7 +11,7 @@ interface Props {
   correcting: boolean;
   editable?: boolean;
   bottom: number;
-  /** Checks the typed text; the box clears on 'correct' and 'other', and shakes on 'wrong'. */
+  /** Checks the typed text; the box clears on 'correct' and shakes on 'wrong'. */
   onSubmit: (text: string) => SubmitResult;
   onLayout: (e: LayoutChangeEvent) => void;
 }
@@ -33,7 +33,7 @@ export function AnswerBox({ inputRef, correcting, editable = true, bottom, onSub
 
   const submit = () => {
     const result = onSubmit(answer);
-    if (result === 'correct' || result === 'other') {
+    if (result === 'correct') {
       setAnswer('');
     } else if (result === 'wrong') {
       shake.setValue(0);

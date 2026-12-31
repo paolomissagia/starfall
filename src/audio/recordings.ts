@@ -182,7 +182,7 @@ export const RECORDINGS: Record<string, Record<string, number>> = {
     'sollen': require('../../assets/audio/de/cc37e3e58c62118c.mp3'),
     'wollen': require('../../assets/audio/de/9c1215f9910ba2a7.mp3'),
     'ich möchte': require('../../assets/audio/de/02335ebfa73149ab.mp3'),
-    'mögen': require('../../assets/audio/de/82324a2f99fd249a.mp3'),
+    'gefallen': require('../../assets/audio/de/48a7d36bb13e7b9f.mp3'),
     'brauchen': require('../../assets/audio/de/b7fa93d87cf254f3.mp3'),
     'geben': require('../../assets/audio/de/dc2488ba689a8f29.mp3'),
     'nehmen': require('../../assets/audio/de/f6022b52c079e71c.mp3'),

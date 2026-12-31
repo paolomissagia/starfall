@@ -9,8 +9,8 @@ id,front,back
 44,viaggiare,reisen
 69,partire,abfahren
 70,arrivare,ankommen
-71,salire,einsteigen
-72,scendere,aussteigen
+71,salire sul treno,einsteigen
+72,scendere dal treno,aussteigen
 73,cambiare treno,umsteigen
 7,venire,kommen
 8,vedere,sehen
@@ -29,7 +29,7 @@ id,front,back
 48,dovere (su richiesta di altri),sollen
 17,volere,wollen
 91,vorrei,ich möchte
-49,piacere (verbo),mögen
+35,piacere (verbo),gefallen
 50,avere bisogno di,brauchen
 18,dare,geben
 19,prendere,nehmen

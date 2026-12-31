@@ -60,7 +60,7 @@ function getEmptyPicture(): SkPicture {
   return (emptyPicture ??= createPicture(() => {}));
 }
 
-function Playfield({ cards, otherAnswers, difficulty, soundOf, onOver, fonts }: GameProps & { fonts: Fonts }) {
+function Playfield({ cards, difficulty, soundOf, onOver, fonts }: GameProps & { fonts: Fonts }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
@@ -70,7 +70,7 @@ function Playfield({ cards, otherAnswers, difficulty, soundOf, onOver, fonts }: 
 
   // The engine lives for the whole run; handlers are (re)attached in an effect below.
   const [engine] = useState(
-    () => new Engine({ cards, otherAnswers, difficulty }, (s) => measureWidth(fonts.text, s)),
+    () => new Engine({ cards, difficulty }, (s) => measureWidth(fonts.text, s)),
   );
   const [hud, setHud] = useState<HudState>(() => engine.hud());
 

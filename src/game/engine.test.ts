@@ -20,7 +20,7 @@ const cards = [
   { front: 'perro', back: 'dog' },
 ];
 
-function setup(count = 3, otherAnswers: string[][] = [], difficulty: Difficulty = 'medium') {
+function setup(count = 3, difficulty: Difficulty = 'medium') {
   const events = {
     hud: vi.fn(),
     correction: vi.fn(),
@@ -30,7 +30,7 @@ function setup(count = 3, otherAnswers: string[][] = [], difficulty: Difficulty 
   } satisfies GameEvents;
   const deck = Array.from({ length: count }, (_, i) => cards[i] ?? { front: `f${i}`, back: `b${i}` });
   // 9px per character is close enough to the real font for layout tests.
-  const engine = new Engine({ cards: deck, otherAnswers, difficulty }, (s) => s.length * 9);
+  const engine = new Engine({ cards: deck, difficulty }, (s) => s.length * 9);
   engine.listen(events);
   engine.resize(400, 800);
   return { engine, events, result: (): GameResult => events.over.mock.calls[0][0] };
@@ -90,8 +90,8 @@ describe('Engine', () => {
 });
 
 describe('Engine rules', () => {
-  function start(count?: number, otherAnswers?: string[][]) {
-    const run = setup(count, otherAnswers);
+  function start(count?: number) {
+    const run = setup(count);
     step(run.engine, 0.5);
     return run;
   }
@@ -174,7 +174,7 @@ describe('Engine rules', () => {
 
   it('lets words land in the order they appeared, however long they are', () => {
     const engine = new Engine(
-      { cards: [{ front: 'a', back: 'x'.repeat(60) }, ...cards], otherAnswers: [], difficulty: 'hard' },
+      { cards: [{ front: 'a', back: 'x'.repeat(60) }, ...cards], difficulty: 'hard' },
       (s) => s.length * 9,
     );
     const landed: number[] = [];
@@ -340,14 +340,6 @@ describe('Engine rules', () => {
     expect(engine.hud().score).toBe(RULES.wordPoints);
   });
 
-  it("doesn't count another card's answer to the same prompt as wrong", () => {
-    const { engine } = start(1, [['hi']]);
-    expect(engine.submit('hi')).toBe('other');
-    engine.submit('hello');
-    step(engine, 2);
-    expect(engine.hud().streak).toBe(1);
-  });
-
   it('reports only played cards when ended early', () => {
     const { engine, result } = start();
     engine.submit('hello');
@@ -363,7 +355,7 @@ describe('Engine rules', () => {
       const { slowest, fastest } = RULES.fall[difficulty];
       for (const count of [11, 35, 58, 570]) {
         const falls: number[] = [];
-        const run = setup(count, [], difficulty);
+        const run = setup(count, difficulty);
         run.events.feedback.mockImplementation((kind) => {
           if (kind === 'appear') falls.push(run.engine.meteors.at(-1)!.fallTime);
         });
