@@ -27,6 +27,7 @@ id,front,back
 26,il fine settimana,das Wochenende
 27,il mese,der Monat
 28,l'anno,das Jahr
+60,il tempo,die Zeit
 59,il compleanno,der Geburtstag
 29,l'ora,die Stunde
 30,il minuto,die Minute
@@ -42,6 +43,8 @@ id,front,back
 40,ieri,gestern
 41,dopodomani,übermorgen
 42,adesso,jetzt
+61,subito,sofort
+62,più tardi,später
 43,presto (non tardi),früh
 44,tardi,spät
 45,sempre,immer

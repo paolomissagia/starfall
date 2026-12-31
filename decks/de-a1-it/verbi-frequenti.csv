@@ -13,15 +13,19 @@ id,front,back
 72,scendere dal treno,aussteigen
 73,cambiare treno,umsteigen
 7,venire,kommen
+92,tornare,zurückkommen
 8,vedere,sehen
 9,sentire,hören
 10,dire,sagen
+93,raccontare,erzählen
+94,spiegare,erklären
 11,chiedere,fragen
 12,rispondere,antworten
 13,sapere,wissen
 14,conoscere,kennen
 45,dimenticare,vergessen
 46,incontrare,treffen
+95,andare a trovare,besuchen
 74,invitare,einladen
 15,potere,können
 47,potere (avere il permesso),dürfen
@@ -33,6 +37,7 @@ id,front,back
 50,avere bisogno di,brauchen
 18,dare,geben
 19,prendere,nehmen
+96,usare,benutzen
 51,ricevere,bekommen
 20,portare,bringen
 52,mostrare,zeigen
@@ -56,6 +61,7 @@ id,front,back
 58,mangiare,essen
 78,fare colazione,frühstücken
 59,bere,trinken
+97,ordinare,bestellen
 60,cucinare,kochen
 61,pulire,putzen
 79,mettere in ordine,aufräumen

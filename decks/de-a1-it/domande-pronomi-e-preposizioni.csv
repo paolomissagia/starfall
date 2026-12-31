@@ -27,6 +27,7 @@ id,front,back
 24,in,in
 25,per,für
 26,su,auf
+42,sopra,über
 27,sotto,unter
 28,davanti a,vor
 29,dietro,hinter
@@ -38,5 +39,6 @@ id,front,back
 31,qualcosa,etwas
 32,niente,nichts
 33,tutto,alles
+43,tutti,alle
 34,qualcuno,jemand
 35,nessuno,niemand

@@ -17,6 +17,8 @@ id,front,back
 46,luminoso,hell
 47,buio,dunkel
 48,comodo,bequem
+55,pulito,sauber
+56,rotto,kaputt
 11,felice,glücklich
 12,triste,traurig
 49,divertente,lustig
@@ -36,15 +38,21 @@ id,front,back
 24,pronto,fertig
 25,molto (con aggettivo),sehr
 52,molto (quantità),viel
+57,poco,wenig
+58,più,mehr
 26,troppo (con aggettivo),zu
 27,un po',ein bisschen
+59,c'è,es gibt
 28,anche,auch
 53,non,nicht
 29,ancora,noch
 30,già,schon
 31,soltanto,nur
 32,insieme,zusammen
+60,da solo,allein
 33,forse,vielleicht
 34,naturalmente,natürlich
+61,purtroppo,leider
+62,volentieri,gern
 35,di nuovo,wieder
 54,poi,dann

@@ -11,6 +11,7 @@ id,front,back
 11,il medico,der Arzt
 12,la dottoressa,die Ärztin
 13,l'infermiere,der Krankenpfleger
+37,l'infermiera,die Krankenschwester
 14,l'ingegnere,der Ingenieur
 15,il cuoco,der Koch
 16,il cameriere,der Kellner
@@ -24,6 +25,8 @@ id,front,back
 24,il corso,der Kurs
 25,la lezione,der Unterricht
 36,la domanda,die Frage
+38,la risposta,die Antwort
+39,la parola,das Wort
 28,l'esame,die Prüfung
 29,il computer,der Computer
 30,il cellulare,das Handy

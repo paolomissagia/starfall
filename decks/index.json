@@ -70,6 +70,10 @@
       {
         "id": "animali",
         "name": "Animali"
+      },
+      {
+        "id": "frasi-comuni",
+        "name": "Frasi comuni"
       }
     ]
   }
