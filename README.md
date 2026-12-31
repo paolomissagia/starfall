@@ -63,9 +63,9 @@ To publish a change:
 1. Edit the CSV. For a new card, leave the id empty: `,il gatto,die Katze`. To remove a card, delete its line. For a new deck, add its file (first line `id,front,back`) and list it in `index.json`.
 2. Run `node scripts/decks.mjs`. It numbers new cards, reports mistakes with their line, and builds `src/core/library/decks.json`, the file the app reads.
 3. If a German word is new or changed, run `node scripts/audio.mjs` to record it (see *Pronunciation*).
-4. Before publishing, bump the patch version in `app.json`, `package.json` and `package-lock.json` (once for all the changes published together), and run `node scripts/changes.mjs`. It lists what was added, moved, changed and removed since the last version's tag, for the app's *What changed* list, and prints it.
+4. Before publishing, bump the patch version in `app.json`, `package.json` and `package-lock.json` (once for all the changes published together), and run `node scripts/changes.mjs`. It prints what was added, moved, changed and removed since the last version's tag, for the release notes.
 5. Commit everything it changed. Android gets it with the next `npm run ota`, the website and the Anki package when it's deployed. Deploy first, so the app never announces a package that isn't there yet.
-6. Tag the commit `v<version>` and push the tag, as the next list starts from it. Use the printed list for the GitHub release, made with `gh release create v<version> --latest=false`: without an APK, it can't be the latest one.
+6. Tag the commit `v<version>` and push the tag, as the next list starts from it. Put the printed list in the notes of the GitHub release, which the app links to. Make it with `gh release create v<version> --latest=false`, as without an APK, it can't be the latest one.
 
 To move a word to another deck, add it there without an id and delete it from the old one. Then add its new and first ids to `decks/moved.json` (`"de-a1-it/verbi-frequenti/58": "de-a1-it/cibo-e-bevande/33"`). Anki keeps recognising it, so players keep their progress and don't get it twice.
 

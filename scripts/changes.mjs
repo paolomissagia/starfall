@@ -1,24 +1,20 @@
 #!/usr/bin/env node
 /**
- * Writes what changed in the decks since the last version, for the app's "What changed" list and the
- * GitHub release.
+ * Prints what changed in the decks since the last version, for the notes of the GitHub release.
  *
  * Usage:
  *   node scripts/changes.mjs   # after bumping the version and running scripts/decks.mjs
  *
- * It compares the decks with the ones at the tag of the last version, and adds them to
- * src/core/library/changes.json under the version in app.json. It can be run again: the entry is
- * replaced. It also prints it, to use as the release notes.
+ * It compares the decks with the ones at the tag of the last version.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DECKS = 'src/core/library/decks.json';
 const MOVED = 'decks/moved.json';
-const OUTPUT = path.join(ROOT_DIR, 'src/core/library/changes.json');
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT_DIR, encoding: 'utf8', maxBuffer: 1e8 }).trim();
 const read = (file) => JSON.parse(readFileSync(path.join(ROOT_DIR, file), 'utf8'));
@@ -59,7 +55,6 @@ const levels = read(DECKS).flatMap((level) => {
     movedTo.get(is.deckId).words.push(is.learned);
   }
   const change = {
-    level: level.id,
     added: [...after].filter(([id]) => !before.has(id)).map(([, word]) => word.learned),
     moved: [...movedTo.values()],
     changed: kept.filter(([was, is]) => was.learned !== is.learned || was.known !== is.known).map(([, is]) => is.learned),
@@ -69,16 +64,15 @@ const levels = read(DECKS).flatMap((level) => {
   return any ? [{ name: `${level.language} ${level.name}`, change }] : [];
 });
 
-const others = (existsSync(OUTPUT) ? JSON.parse(readFileSync(OUTPUT, 'utf8')) : []).filter((entry) => entry.version !== version);
-const entry = { version, levels: levels.map(({ change }) => change) };
-writeFileSync(OUTPUT, `${JSON.stringify(levels.length > 0 ? [entry, ...others] : others, null, 2)}\n`);
-
 if (levels.length === 0) console.log(`The decks haven't changed since ${lastTag}.`);
 for (const { name, change } of levels) {
-  const line = (title, words) => words.length > 0 && console.log(`- **${title} (${words.length}):** ${words.join(', ')}`);
+  const line = (title, words, note = '') => words.length > 0 && console.log(`- **${title} (${words.length}):** ${words.join(', ')}${note}`);
   console.log(`## ${name}\n`);
   line('Added', change.added);
-  for (const { deck, words } of change.moved) line(`Moved to ${deck}`, words);
+  for (const { deck, tag, words } of change.moved) line(`Moved to ${deck}`, words, ` (in Anki: \`tag:${tag}\`)`);
   line('Changed', change.changed);
   line('Removed', change.removed);
+}
+if (levels.some(({ change }) => change.moved.length > 0)) {
+  console.log('\nAnki leaves moved words in their old subdeck. To move them, search for the tag in the card browser, select all the cards and use Change Deck.');
 }

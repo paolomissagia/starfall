@@ -1,7 +1,6 @@
 import { ankiFileName } from '../anki';
 import type { DeckCard } from '../card';
 import type { ImportedDeck } from '../import';
-import changes from './changes.json';
 import data from './decks.json';
 
 /**
@@ -74,19 +73,6 @@ export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, l
   const cards = topics.flatMap((t) => t.cards);
   return { ...about, main: { ...shared, id: `${id}/all`, name: levelName, cards, whole: true }, topics };
 });
-
-/** What changed in a level in one version. Words are in the language being learned. */
-interface LevelChange {
-  level: string;
-  added: string[];
-  /** By the deck they're in now. `tag` finds that deck's words in Anki. */
-  moved: { deck: string; tag: string; words: string[] }[];
-  changed: string[];
-  removed: string[];
-}
-
-/** The versions that changed a deck, newest first. scripts/changes.mjs writes them. */
-export const CHANGES: { version: string; levels: LevelChange[] }[] = changes;
 
 /** In the order their first levels come in. */
 export const LANGUAGES: Language[] = [...new Set(LEVELS.map((l) => l.language!))].map((name) => {
