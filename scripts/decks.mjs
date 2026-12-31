@@ -9,6 +9,9 @@
  * A card's id is permanent, because players' progress is saved under it. Rows without an id get the
  * deck's next number. decks/last-ids.json remembers the highest one ever used, so the number of a
  * removed card is never given to another.
+ *
+ * A card moved to another deck gets a new id there. decks/moved.json says which one it had first, as
+ * `new: first`, so Anki still recognises it.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DECKS_DIR = path.join(ROOT_DIR, 'decks');
+const MOVED = path.join(DECKS_DIR, 'moved.json');
 const LAST_IDS = path.join(DECKS_DIR, 'last-ids.json');
 const OUTPUT = path.join(ROOT_DIR, 'src/core/library/decks.json');
 const HEADER = 'id,front,back';
@@ -105,6 +109,19 @@ const built = levels.map((level) => {
   }
   return { ...level, decks };
 });
+
+const moved = JSON.parse(readFileSync(MOVED, 'utf8'));
+const cardIds = new Set(built.flatMap((level) => level.decks.flatMap((deck) => deck.cards.map(([id]) => `${level.id}/${deck.id}/${id}`))));
+const firstIds = new Set();
+for (const [now, first] of Object.entries(moved)) {
+  const [, deckId, number] = /^(.+)\/(\d+)$/.exec(first) ?? [];
+  if (!cardIds.has(now)) errors.push(`decks/moved.json: there is no card ${now}`);
+  if (!(Number(number) >= 1 && Number(number) <= lastIds[deckId])) errors.push(`decks/moved.json: ${first} was never given out`);
+  if (cardIds.has(first)) errors.push(`decks/moved.json: ${first} is still in its deck`);
+  if (firstIds.has(first)) errors.push(`decks/moved.json: ${first} is there twice`);
+  if (moved[first]) errors.push(`decks/moved.json: ${now} must have its first id, ${moved[first]}`);
+  firstIds.add(first);
+}
 
 if (errors.length > 0) {
   console.error(errors.join('\n'));

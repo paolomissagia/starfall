@@ -45,7 +45,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (570 words and phrases in 16 topics).
+The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (581 words and phrases in 16 topics).
 
 Players can also import their own (see *Importing decks*), but not edit cards.
 
@@ -63,7 +63,11 @@ To publish a change:
 1. Edit the CSV. For a new card, leave the id empty: `,il gatto,die Katze`. To remove a card, delete its line. For a new deck, add its file (first line `id,front,back`) and list it in `index.json`.
 2. Run `node scripts/decks.mjs`. It numbers new cards, reports mistakes with their line, and builds `src/core/library/decks.json`, the file the app reads.
 3. If a German word is new or changed, run `node scripts/audio.mjs` to record it (see *Pronunciation*).
-4. Commit everything it changed. Android gets it with the next `npm run ota`, the website when it's deployed.
+4. Before publishing, bump the patch version in `app.json`, `package.json` and `package-lock.json` (once for all the changes published together), and run `node scripts/changes.mjs`. It lists what was added, moved, changed and removed since the last version's tag, for the app's *What changed* list, and prints it.
+5. Commit everything it changed. Android gets it with the next `npm run ota`, the website and the Anki package when it's deployed. Deploy first, so the app never announces a package that isn't there yet.
+6. Tag the commit `v<version>` and push the tag, as the next list starts from it. Use the printed list for the GitHub release, made with `gh release create v<version> --latest=false`: without an APK, it can't be the latest one.
+
+To move a word to another deck, add it there without an id and delete it from the old one. Then add its new and first ids to `decks/moved.json` (`"de-a1-it/verbi-frequenti/58": "de-a1-it/cibo-e-bevande/33"`). Anki keeps recognising it, so players keep their progress and don't get it twice.
 
 Never change an id, or reuse one for a different word: the Anki export recognises words by `<level>/<deck>/<id>`, and best scores are saved under `<level>/<deck>`. Names can change freely. `decks/last-ids.json` belongs to the script; it keeps a removed card's number from being given out again.
 
@@ -132,7 +136,9 @@ To fix a word that sounds wrong, add it to the language's `fixes` with what to s
 
 ## Anki export
 
-`node scripts/anki.mjs` packs each level with its recordings into a file such as `dist/german-a1-italian.apkg`, which every version of Anki can import. Nothing in it mentions Starfall. Each word is one card, of Anki's "Basic (type in the answer)" type plus the recording: the player types the language being learned, and the word is said once the answer is shown. Anki highlights the differences, but players grade themselves. Importing a newer package updates the words and keeps the progress made in Anki, but words we removed stay there. It needs the `zip` command. The app doesn't use it, and `dist/` is emptied by a web build.
+`node scripts/anki.mjs` packs each level with its recordings into a file such as `dist/german-a1-italian.apkg`, which every version of Anki can import. Nothing in it mentions Starfall. Each word is one card, of Anki's "Basic (type in the answer)" type plus the recording: the player types the language being learned, and the word is said once the answer is shown. Anki highlights the differences, but players grade themselves. Importing a newer package updates the words and keeps the progress made in Anki, but words we removed stay there, and moved ones stay in their old subdeck, with the tag of the new one.
+
+Vercel runs it after the web build (`vercel.json`, as editing the `scripts` in `package.json` would block over-the-air updates), so the website serves the packages at its root. **Get for Anki** on a level's page links to them. `dist/` is emptied by a web build, so run the script after it.
 
 ## Code
 

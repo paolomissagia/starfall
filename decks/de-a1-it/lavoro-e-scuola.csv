@@ -1,7 +1,6 @@
 id,front,back
 1,il lavoro,die Arbeit
 2,la professione,der Beruf
-3,lavorare,arbeiten
 4,l'ufficio,das Büro
 5,la ditta,die Firma
 6,il collega,der Kollege
@@ -25,7 +24,6 @@ id,front,back
 24,il corso,der Kurs
 25,la lezione,der Unterricht
 26,studiare (all'università),studieren
-27,imparare,lernen
 28,l'esame,die Prüfung
 29,il computer,der Computer
 30,il cellulare,das Handy

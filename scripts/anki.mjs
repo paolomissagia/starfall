@@ -4,21 +4,27 @@
  * The package stands on its own, so nothing in it mentions Starfall.
  *
  * Usage:
- *   node scripts/anki.mjs     # after scripts/decks.mjs and scripts/audio.mjs; needs the `zip` command
+ *   node scripts/anki.mjs     # after scripts/decks.mjs and scripts/audio.mjs
  *
  * A level is one Anki deck with a subdeck per topic. Each word is a note with one card: the player
  * sees the language they know and types the one they're learning. Anki matches notes by guid and
  * note type by id, and both come from our permanent ids, so importing a newer package updates the
- * words and keeps the player's Anki progress.
+ * words and keeps the player's Anki progress. A moved word keeps its first id (decks/moved.json). Anki
+ * leaves its card in the old subdeck, but updates its tag.
+ *
+ * Vercel runs this after the web build (vercel.json), so the website always has the current packages
+ * for the app to link to.
  */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
+import { zipSync } from 'fflate';
+
+import { ankiFileName } from '../src/core/anki.ts';
 import { speakable } from '../src/core/speech.ts';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,6 +32,8 @@ const OUTPUT_DIR = path.join(ROOT_DIR, 'dist');
 const SEPARATOR = '\x1f';
 
 const levels = JSON.parse(readFileSync(path.join(ROOT_DIR, 'src/core/library/decks.json'), 'utf8'));
+/** The first id of each word that was moved to another deck. */
+const moved = JSON.parse(readFileSync(path.join(ROOT_DIR, 'decks/moved.json'), 'utf8'));
 const recordings = readRecordings();
 const now = Date.now();
 const seconds = Math.floor(now / 1000);
@@ -136,7 +144,8 @@ function exportLevel(level, workDir) {
       if (file) media.set(file, `${level.code}-${path.basename(file)}`);
       else if (word) missing.push(word);
 
-      const key = `${level.id}/${deck.id}/${id}`;
+      const cardId = `${level.id}/${deck.id}/${id}`;
+      const key = moved[cardId] ?? cardId;
       const noteId = stableId(key);
       const sound = file ? `[sound:${media.get(file)}]` : '';
       // Without tips in parentheses: Anki would expect them to be typed.
@@ -159,18 +168,18 @@ function exportLevel(level, workDir) {
   db.exec('COMMIT');
   db.close();
 
-  // In a package, media files are named 0, 1, 2…, and `media` has their real names.
+  // In a package, media files are named 0, 1, 2…, and `media` has their real names. MP3s don't get smaller.
   const names = {};
+  const files = { 'collection.anki2': readFileSync(path.join(workDir, 'collection.anki2')) };
   [...media].forEach(([file, name], i) => {
     names[i] = name;
-    copyFileSync(path.join(ROOT_DIR, file), path.join(workDir, String(i)));
+    files[i] = [readFileSync(path.join(ROOT_DIR, file)), { level: 0 }];
   });
-  writeFileSync(path.join(workDir, 'media'), JSON.stringify(names));
+  files.media = Buffer.from(JSON.stringify(names));
 
   mkdirSync(OUTPUT_DIR, { recursive: true });
-  const output = path.join(OUTPUT_DIR, `${[level.language, level.name, level.speakers].join('-').toLowerCase().replace(/\s+/g, '-')}.apkg`);
-  rmSync(output, { force: true });
-  execFileSync('zip', ['-q', '-X', '-r', output, '.'], { cwd: workDir });
+  const output = path.join(OUTPUT_DIR, ankiFileName(level));
+  writeFileSync(output, zipSync(files));
   console.log(`${path.relative(ROOT_DIR, output)}: ${position} cards, ${media.size} recordings.`);
 }
 

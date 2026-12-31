@@ -1,11 +1,11 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { LEVELS } from '../../core/library';
 import { useStore } from '../../state/store';
 import { DeckRow } from '../../ui/DeckRow';
 import { DeleteImport } from '../../ui/DeleteImport';
-import { BackButton, H2, Muted } from '../../ui/kit';
+import { BackButton, Button, H2, Muted } from '../../ui/kit';
 import { Screen } from '../../ui/Screen';
 
 /** /level/:level lists the decks of a level: all of it, then topic by topic. */
@@ -42,6 +42,7 @@ export default function LevelDecks() {
           );
         })}
       </View>
+      {level.ankiFile && <Button label="Get for Anki" onPress={() => router.push(`/anki/${level.id}`)} style={styles.anki} />}
       {imported && <DeleteImport level={imported} />}
     </Screen>
   );
@@ -50,5 +51,6 @@ export default function LevelDecks() {
 const styles = StyleSheet.create({
   intro: { fontSize: 14, marginTop: -6, marginBottom: 14 },
   list: { gap: 10 },
+  anki: { marginTop: 18 },
   or: { fontSize: 12, letterSpacing: 1.4, marginTop: 8 },
 });

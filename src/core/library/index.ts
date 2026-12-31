@@ -1,5 +1,7 @@
+import { ankiFileName } from '../anki';
 import type { DeckCard } from '../card';
 import type { ImportedDeck } from '../import';
+import changes from './changes.json';
 import data from './decks.json';
 
 /**
@@ -38,6 +40,8 @@ export interface Level {
   language?: string;
   /** For example `For Italian speakers`. */
   audience?: string;
+  /** The name of its Anki package on the website. Imported decks have none. */
+  ankiFile?: string;
   /** Every card of the level: a deck with all of them or, when there's only one deck, that one. */
   main: LibraryDeck;
   /** The level's decks by topic. Empty when `main` is the only one. */
@@ -56,7 +60,7 @@ export interface Language {
 export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, learning, decks }) => {
   const levelName = `${language} ${name}`;
   const single = decks.length === 1;
-  const about = { id, name: levelName, shortName: name, language, audience: `For ${speakers} speakers` };
+  const about = { id, name: levelName, shortName: name, language, audience: `For ${speakers} speakers`, ankiFile: ankiFileName({ language, name, speakers }) };
   const shared = { languages: { learned: language, known: speakers }, code };
   const topics = decks.map((deck): LibraryDeck => {
     const deckId: DeckId = `${id}/${deck.id}`;
@@ -70,6 +74,19 @@ export const LEVELS: Level[] = data.map(({ id, language, code, name, speakers, l
   const cards = topics.flatMap((t) => t.cards);
   return { ...about, main: { ...shared, id: `${id}/all`, name: levelName, cards, whole: true }, topics };
 });
+
+/** What changed in a level in one version. Words are in the language being learned. */
+interface LevelChange {
+  level: string;
+  added: string[];
+  /** By the deck they're in now. `tag` finds that deck's words in Anki. */
+  moved: { deck: string; tag: string; words: string[] }[];
+  changed: string[];
+  removed: string[];
+}
+
+/** The versions that changed a deck, newest first. scripts/changes.mjs writes them. */
+export const CHANGES: { version: string; levels: LevelChange[] }[] = changes;
 
 /** In the order their first levels come in. */
 export const LANGUAGES: Language[] = [...new Set(LEVELS.map((l) => l.language!))].map((name) => {

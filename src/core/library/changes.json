@@ -1,0 +1,55 @@
+[
+  {
+    "version": "0.7.1",
+    "levels": [
+      {
+        "level": "de-a1-it",
+        "added": [
+          "heißen",
+          "vergessen",
+          "dürfen",
+          "sollen",
+          "mögen",
+          "brauchen",
+          "bekommen",
+          "zeigen",
+          "einkaufen",
+          "spielen",
+          "stehen",
+          "sitzen",
+          "liegen"
+        ],
+        "moved": [
+          {
+            "deck": "Verbi frequenti",
+            "tag": "de-a1-it::verbi-frequenti",
+            "words": [
+              "reisen",
+              "treffen",
+              "kaufen",
+              "verkaufen",
+              "kosten",
+              "bezahlen",
+              "essen",
+              "trinken",
+              "kochen",
+              "putzen",
+              "lesen",
+              "lernen",
+              "arbeiten"
+            ]
+          }
+        ],
+        "changed": [
+          "können",
+          "müssen",
+          "bringen"
+        ],
+        "removed": [
+          "telefonieren",
+          "gefallen"
+        ]
+      }
+    ]
+  }
+]

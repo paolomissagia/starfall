@@ -1,6 +1,6 @@
 import { Article } from '../ui/Article';
 
-const UPDATED = '28 December 2026';
+const UPDATED = '31 December 2026';
 
 const SECTIONS: [string, string][] = [
   [
@@ -25,7 +25,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Website hosting',
-    'The web version is hosted on Vercel. Like any web host, Vercel may process standard technical data such as IP addresses in server logs to deliver and protect the site. Starfall itself does not use this data.',
+    'The web version and the decks for Anki are hosted on Vercel. Download for Anki opens the file in your browser. Like any web host, Vercel may process standard technical data such as IP addresses in server logs to deliver and protect the site. Starfall itself does not use this data.',
   ],
   [
     'Children',
