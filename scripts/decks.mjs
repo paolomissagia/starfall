@@ -37,7 +37,8 @@ const isId = (id) => /^[a-z0-9-]+$/.test(id);
 
 /**
  * Reads a deck's rows as [id, front, back]. New cards get their id here. `fronts` has the level's
- * fronts so far, with where each one is: a level is also played as one deck, so none may repeat.
+ * fronts so far, with where each one is: a level is also played as one deck, so one may only repeat
+ * with the same back, for a word that belongs to two topics.
  */
 function readCards(file, deckId, fronts, learning) {
   const where = path.relative(ROOT_DIR, file);
@@ -64,8 +65,9 @@ function readCards(file, deckId, fronts, learning) {
     // Marks count in answers, and the prompt is how a player knows one is needed.
     if (endMark(learned) !== endMark(known)) problem(`“${front}” and “${back}” must end with the same mark`);
     const key = front.toLowerCase();
-    if (fronts.has(key)) problem(`“${front}” is already the front of the card at ${fronts.get(key)}; add a tip in parentheses to tell them apart`);
-    else fronts.set(key, `${where}:${i + 2}`);
+    const same = fronts.get(key);
+    if (!same) fronts.set(key, { front, back, at: `${where}:${i + 2}` });
+    else if (same.front !== front || same.back !== back) problem(`“${front}” is already the front of the card at ${same.at}; add a tip in parentheses to tell them apart`);
     if (!id) return cards.push([++last, front, back]);
     if (!/^[1-9]\d*$/.test(id) || Number(id) > known) return problem(`id ${id} was never given out; leave it empty for a new card`);
     if (ids.has(id)) problem(`id ${id} is used twice`);

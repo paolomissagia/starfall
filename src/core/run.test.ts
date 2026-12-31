@@ -26,4 +26,14 @@ describe('otherAnswers', () => {
     ];
     expect(otherAnswers(cards)).toEqual([['tschüss'], ['hallo'], []]);
   });
+
+  it('ignores tips, and the same card in two topics', () => {
+    const cards = [
+      { front: 'andare', back: 'gehen' },
+      { front: 'andare (con un mezzo)', back: 'fahren' },
+      { front: 'il pesce', back: 'der Fisch' },
+      { front: 'il pesce', back: 'der Fisch' },
+    ];
+    expect(otherAnswers(cards)).toEqual([['fahren'], ['gehen'], [], []]);
+  });
 });

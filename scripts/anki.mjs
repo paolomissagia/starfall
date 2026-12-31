@@ -41,6 +41,12 @@ const seconds = Math.floor(now / 1000);
 const sha1 = (text) => createHash('sha1').update(text).digest('hex');
 /** A permanent id in the range Anki uses, which is a time in milliseconds. */
 const stableId = (text) => 1_600_000_000_000 + parseInt(sha1(text).slice(0, 9), 16);
+/**
+ * The known side, with its tip where Anki shows it (the note type's CSS) but never expects it to be
+ * typed, for players who turn the cards around. A field of its own would change the note type, and
+ * then Anki no longer updates the notes players already have.
+ */
+const withTip = (text) => escapeHtml(text).replace(/\s*\(([^()]*)\)/g, '<span data-tip="$1"></span>');
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** The recordings the app uses, by language code: word -> path from the project's root. */
@@ -78,7 +84,7 @@ function noteType(level) {
     did: 1,
     tmpls: [template],
     flds: ['Front', 'Back', 'Audio'].map(field),
-    css: '.card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n',
+    css: '.card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n[data-tip]::after {\n    content: " (" attr(data-tip) ")";\n}\n',
     latexPre: '',
     latexPost: '',
     latexsvg: false,
@@ -149,10 +155,10 @@ function exportLevel(level, workDir) {
       const noteId = stableId(key);
       const sound = file ? `[sound:${media.get(file)}]` : '';
       // Without tips in parentheses: Anki would expect them to be typed.
-      const fields = [escapeHtml(known), escapeHtml(word), sound];
-      const checksum = parseInt(sha1(known).slice(0, 8), 16);
+      const fields = [withTip(known), escapeHtml(word), sound];
+      const checksum = parseInt(sha1(speakable(known)).slice(0, 8), 16);
       position++;
-      addNote.run(noteId, key, type.id, seconds, ` ${level.id}::${deck.id} `, fields.join(SEPARATOR), known, checksum);
+      addNote.run(noteId, key, type.id, seconds, ` ${level.id}::${deck.id} `, fields.join(SEPARATOR), speakable(known), checksum);
       addCard.run(stableId(`${key}/0`), noteId, deckId, 0, seconds, position);
     }
   });

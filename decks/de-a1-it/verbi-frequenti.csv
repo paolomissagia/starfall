@@ -4,13 +4,13 @@ id,front,back
 43,chiamarsi,heißen
 3,diventare,werden
 4,fare,machen
-5,andare (a piedi),gehen
+5,andare,gehen
 6,andare (con un mezzo),fahren
 44,viaggiare,reisen
-69,partire (treno o autobus),abfahren
+69,partire,abfahren
 70,arrivare,ankommen
-71,salire (su un treno),einsteigen
-72,scendere (da un treno),aussteigen
+71,salire,einsteigen
+72,scendere,aussteigen
 73,cambiare treno,umsteigen
 7,venire,kommen
 8,vedere,sehen
@@ -23,9 +23,9 @@ id,front,back
 45,dimenticare,vergessen
 46,incontrare,treffen
 74,invitare,einladen
-15,potere (essere capace),können
+15,potere,können
 47,potere (avere il permesso),dürfen
-16,dovere (obbligo),müssen
+16,dovere,müssen
 48,dovere (su richiesta di altri),sollen
 17,volere,wollen
 49,piacere (verbo),mögen
@@ -33,7 +33,7 @@ id,front,back
 18,dare,geben
 19,prendere,nehmen
 51,ricevere,bekommen
-20,portare (a qualcuno),bringen
+20,portare,bringen
 52,mostrare,zeigen
 21,aprire,öffnen
 22,chiudere,schließen

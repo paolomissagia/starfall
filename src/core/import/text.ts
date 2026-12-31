@@ -234,6 +234,8 @@ export function cleanField(raw: string, html?: boolean): string {
 
   if (html !== false && LOOKS_LIKE_HTML.test(s)) {
     s = s
+      // The tips of our own Anki packages.
+      .replace(/<span data-tip="([^"]*)"><\/span>/gi, ' ($1)')
       .replace(/<(br|hr)\s*\/?>/gi, ' ')
       .replace(/<\/(div|p|li|tr|h[1-6])>/gi, ' ')
       .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')

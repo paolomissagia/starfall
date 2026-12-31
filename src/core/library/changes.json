@@ -1,5 +1,44 @@
 [
   {
+    "version": "0.7.4",
+    "levels": [
+      {
+        "level": "de-a1-it",
+        "added": [],
+        "moved": [],
+        "changed": [
+          "hallo",
+          "tschüss",
+          "Wie geht es Ihnen?",
+          "prost",
+          "wohin?",
+          "Deutsch",
+          "Italienisch",
+          "Englisch",
+          "gehen",
+          "abfahren",
+          "einsteigen",
+          "aussteigen",
+          "können",
+          "müssen",
+          "bringen",
+          "lecker",
+          "der Stock",
+          "der Mittag",
+          "der Lehrer",
+          "die Lehrerin",
+          "das Dorf",
+          "das Kleid",
+          "schlecht",
+          "fertig",
+          "viel",
+          "der Fisch"
+        ],
+        "removed": []
+      }
+    ]
+  },
+  {
     "version": "0.7.3",
     "levels": [
       {

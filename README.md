@@ -73,7 +73,7 @@ Never change an id, or reuse one for a different word: the Anki export recognise
 
 Capitals and punctuation always count in answers, so both sides must end with the same `?` or `!`, and the learned side can't have a tip in parentheses (the script checks). Start sentences, and greetings of several words in German, with a capital on both sides (`Piove`, `Es regnet`), so the prompt shows that the answer needs one. Write everything else as in a dictionary (`grazie`, `danke`), with a capital on German nouns.
 
-Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck. Add a tip in parentheses only where it's needed, such as when one Italian word has two answers: `ciao (quando arrivi)` and `ciao (quando vai via)`.
+Cards can't contain commas, semicolons, full stops, double quotes or `|`. Two cards of a level can't have the same front, as the level is also played as one deck, unless the back is the same too (`il pesce` is in two topics). Add a tip in parentheses only where the card can't be answered without it. The usual meaning needs none, only the other one: `andare` and `andare (con un mezzo)`. Better still, use another word: `ciao ciao` for `tschüss`.
 
 ### Importing decks
 
@@ -102,7 +102,7 @@ Imported decks are files in the app's documents folder, or in IndexedDB on the w
 - A wrong answer takes no life, but it ends the streak, and the word counts as missed and is worth 50 points. With several words on screen it ends the streak and takes 25 points off the score instead, as there's no telling which one was meant.
 - Don't know a word? Tap the rock to see its answer for 2.5 seconds, or until you tap again. You still have to type it, for half the points, it ends the streak, and it counts as missed.
 - Pausing hides the rocks and takes their points for speed, as it's time to think. So does retyping a word that landed, for the other rocks on screen, but they stay visible.
-- If another card of the deck has the same prompt, its answer isn't a mistake: "Another word" appears and you try again.
+- If another card of the deck has the same prompt, with or without a tip, its answer isn't a mistake: "Another word" appears and you try again.
 - Answers must be typed exactly: capitals, accents and all punctuation count. Only extra spaces and how a character is encoded don't matter (curly or straight quotes, an accent key used as an apostrophe, long or short dashes, full-width forms). There is no setting to relax this: capitals are part of learning German.
 - Text in parentheses on the front is a tip, never typed.
 
@@ -136,7 +136,7 @@ To fix a word that sounds wrong, add it to the language's `fixes` with what to s
 
 ## Anki export
 
-`node scripts/anki.mjs` packs each level with its recordings into a file such as `dist/german-a1-italian.apkg`, which every version of Anki can import. Nothing in it mentions Starfall. Each word is one card, of Anki's "Basic (type in the answer)" type plus the recording: the player types the language being learned, and the word is said once the answer is shown. Anki highlights the differences, but players grade themselves. Importing a newer package updates the words and keeps the progress made in Anki, but words we removed stay there, and moved ones stay in their old subdeck, with the tag of the new one.
+`node scripts/anki.mjs` packs each level with its recordings into a file such as `dist/german-a1-italian.apkg`, which every version of Anki can import. Nothing in it mentions Starfall. Each word is one card, of Anki's "Basic (type in the answer)" type plus the recording: the player types the language being learned, and the word is said once the answer is shown. Tips are shown but aren't part of the text, so players who turn the cards around don't have to type them. Anki highlights the differences, but players grade themselves. Importing a newer package updates the words and keeps the progress made in Anki, but words we removed stay there, and moved ones stay in their old subdeck, with the tag of the new one.
 
 Vercel runs it after the web build (`vercel.json`, as editing the `scripts` in `package.json` would block over-the-air updates), so the website serves the packages at its root. **Get for Anki** on a level's page links to them. `dist/` is emptied by a web build, so run the script after it.
 

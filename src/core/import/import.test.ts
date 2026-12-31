@@ -110,6 +110,12 @@ describe('Anki decks', () => {
     expect(build(file, true).deck.topics[0].cards).toEqual([{ front: 'hallo (informale)', back: 'ciao' }]);
   });
 
+  it('reads the tips of our own packages', () => {
+    const file = readDeckFile('a.apkg', anki([{ fields: ['potere<span data-tip="avere il permesso"></span>', 'dürfen'] }]));
+    expect(build(file).deck.topics[0].cards).toEqual([{ front: 'potere (avere il permesso)', back: 'dürfen' }]);
+    expect(build(file, true).deck.topics[0].cards).toEqual([{ front: 'dürfen', back: 'potere' }]);
+  });
+
   it('never says which deck it is for the Default deck or several decks at once', () => {
     const inDefault = readDeckFile('My words.apkg', anki([{ fields: ['a', 'b'], deck: 1 }], { 1: 'Default' }));
     expect(inDefault).toMatchObject({ name: 'My words' });
