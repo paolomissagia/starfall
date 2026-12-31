@@ -45,7 +45,7 @@ The profiles are in `eas.json`. The app id is `com.paolomissagia.starfall`, set 
 
 ## Decks
 
-The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (581 words and phrases in 16 topics).
+The app comes with decks, there to play from the first launch and always up to date. For now that's German A1 for Italian speakers (584 words and phrases in 16 topics).
 
 Players can also import their own (see *Importing decks*), but not edit cards.
 

@@ -5,16 +5,8 @@ id,front,back
 4,giocare a calcio,Fußball spielen
 5,suonare la chitarra,Gitarre spielen
 6,il pianoforte,das Klavier
-7,nuotare,schwimmen
-8,fare jogging,joggen
 9,andare in bicicletta,Rad fahren
-10,fare escursioni,wandern
-11,ballare,tanzen
-12,cantare,singen
 14,ascoltare musica,Musik hören
-15,guardare la TV,fernsehen
-16,fotografare,fotografieren
-19,invitare,einladen
 20,la festa,die Party
 21,il film,der Film
 22,il cinema,das Kino
@@ -26,6 +18,3 @@ id,front,back
 28,il biglietto d'ingresso,die Eintrittskarte
 29,le vacanze,der Urlaub
 30,le vacanze scolastiche,die Ferien
-31,divertente,lustig
-32,noioso,langweilig
-33,interessante,interessant

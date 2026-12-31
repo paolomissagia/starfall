@@ -9,8 +9,19 @@ id,front,back
 8,lento,langsam
 9,lungo,lang
 10,corto,kurz
+41,grande,groß
+42,piccolo,klein
+43,nuovo,neu
+44,vecchio,alt
+45,giovane,jung
+46,luminoso,hell
+47,buio,dunkel
+48,comodo,bequem
 11,felice,glücklich
 12,triste,traurig
+49,divertente,lustig
+50,noioso,langweilig
+51,interessante,interessant
 13,gentile,nett
 14,libero,frei
 15,occupato,besetzt
@@ -24,18 +35,15 @@ id,front,back
 23,possibile,möglich
 24,pronto,fertig
 25,molto (con aggettivo),sehr
-26,troppo,zu
+52,molto (con un nome),viel
+26,troppo (con aggettivo),zu
 27,un po',ein bisschen
 28,anche,auch
+53,non,nicht
 29,ancora,noch
 30,già,schon
-31,solo,nur
+31,soltanto,nur
 32,insieme,zusammen
 33,forse,vielleicht
 34,naturalmente,natürlich
 35,di nuovo,wieder
-36,qualcosa,etwas
-37,niente,nichts
-38,tutto,alles
-39,qualcuno,jemand
-40,nessuno,niemand

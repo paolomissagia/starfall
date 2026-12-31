@@ -7,6 +7,11 @@ id,front,back
 5,andare (a piedi),gehen
 6,andare (con un mezzo),fahren
 44,viaggiare,reisen
+69,partire (treno o autobus),abfahren
+70,arrivare,ankommen
+71,salire (su un treno),einsteigen
+72,scendere (da un treno),aussteigen
+73,cambiare treno,umsteigen
 7,venire,kommen
 8,vedere,sehen
 9,sentire,hören
@@ -17,6 +22,7 @@ id,front,back
 14,conoscere,kennen
 45,dimenticare,vergessen
 46,incontrare,treffen
+74,invitare,einladen
 15,potere (essere capace),können
 47,potere (avere il permesso),dürfen
 16,dovere (obbligo),müssen
@@ -40,16 +46,23 @@ id,front,back
 55,fare la spesa,einkaufen
 56,costare,kosten
 57,pagare,bezahlen
+75,provare (vestiti),anprobieren
+76,indossare,tragen
+77,andare bene (di taglia),passen
 27,aiutare,helfen
+90,fare male,wehtun
 28,dormire,schlafen
 58,mangiare,essen
+78,fare colazione,frühstücken
 59,bere,trinken
 60,cucinare,kochen
 61,pulire,putzen
+79,mettere in ordine,aufräumen
 29,alzarsi,aufstehen
 30,scrivere,schreiben
 62,leggere,lesen
 63,imparare,lernen
+80,studiare (all'università),studieren
 64,lavorare,arbeiten
 32,chiamare (al telefono),anrufen
 33,pensare,denken
@@ -58,9 +71,18 @@ id,front,back
 37,amare,lieben
 38,parlare,sprechen
 39,abitare,wohnen
+81,prendere in affitto,mieten
+82,traslocare,umziehen
 40,capire,verstehen
 41,vivere,leben
 65,giocare,spielen
+83,nuotare,schwimmen
+84,fare jogging,joggen
+85,fare escursioni,wandern
+86,ballare,tanzen
+87,cantare,singen
+88,guardare la TV,fernsehen
+89,fotografare,fotografieren
 42,restare,bleiben
 66,essere in piedi,stehen
 67,essere seduto,sitzen

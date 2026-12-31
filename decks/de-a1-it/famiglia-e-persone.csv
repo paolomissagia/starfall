@@ -29,7 +29,9 @@ id,front,back
 28,la vicina di casa,die Nachbarin
 29,la gente,die Leute
 31,sposato,verheiratet
-32,single,ledig
+32,celibe,ledig
 33,divorziato,geschieden
-34,giovane,jung
-35,vecchio,alt
+36,il nome,der Vorname
+37,il cognome,der Nachname
+38,l'indirizzo,die Adresse
+39,il numero di telefono,die Telefonnummer

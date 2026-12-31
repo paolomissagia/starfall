@@ -5,7 +5,7 @@ id,front,back
 4,dove? (con movimento),wohin?
 5,da dove?,woher?
 6,quando?,wann?
-7,perché? (domanda),warum?
+7,perché?,warum?
 8,come?,wie?
 9,quanto?,wie viel?
 10,quanti?,wie viele?
@@ -29,3 +29,8 @@ id,front,back
 28,davanti a,vor
 29,dietro,hinter
 30,accanto a,neben
+31,qualcosa,etwas
+32,niente,nichts
+33,tutto,alles
+34,qualcuno,jemand
+35,nessuno,niemand

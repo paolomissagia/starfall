@@ -40,7 +40,8 @@ export default function Anki() {
         </T>
         <Muted style={styles.text}>
           Download it again after a change and import it. Words are added and corrected, and you keep your progress. Anki doesn’t
-          delete removed words or move cards to another subdeck, so that’s up to you.
+          delete removed words or move cards to another subdeck, so that’s up to you. To move them, search for the tag shown below in
+          its card browser, select all the cards and use Change Deck.
         </Muted>
 
         {versions.length > 0 && (
@@ -58,8 +59,7 @@ export default function Anki() {
               <View key={tag} style={styles.moved}>
                 <Words title={`Moved to ${deck}`} words={words} />
                 <Muted style={styles.small}>
-                  To move them in Anki too, search for <T style={styles.small}>tag:{tag}</T> in its card browser, select all the cards
-                  and use Change Deck.
+                  In Anki: <T style={styles.small}>tag:{tag}</T>
                 </Muted>
               </View>
             ))}
