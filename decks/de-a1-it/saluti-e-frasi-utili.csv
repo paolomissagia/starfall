@@ -12,7 +12,7 @@ id,front,back
 11,Grazie mille,Vielen Dank
 37,prego,bitte
 12,per favore,bitte
-13,Scusi,Entschuldigung
+13,scusi,Entschuldigung
 38,Mi dispiace,Es tut mir leid
 14,Come stai?,Wie geht's?
 15,Come sta?,Wie geht es Ihnen?
@@ -28,9 +28,9 @@ id,front,back
 39,esatto,genau
 25,benvenuto,willkommen
 26,Buon appetito,Guten Appetit
-27,cin cin,prost
+27,salute (brindisi),prost
+41,salute (dopo uno starnuto),Gesundheit
 28,Buon compleanno,Alles Gute zum Geburtstag
-40,Buona giornata,Schönen Tag noch
 29,Buon fine settimana,Schönes Wochenende
 30,signore,Herr
 31,signora,Frau

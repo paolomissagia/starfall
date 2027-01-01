@@ -24,6 +24,10 @@ id,front,back
 22,il tappeto,der Teppich
 23,il frigorifero,der Kühlschrank
 24,il fornello,der Herd
+39,il forno,der Backofen
+40,il microonde,die Mikrowelle
+41,il bollitore,der Wasserkocher
+42,la lavastoviglie,die Spülmaschine
 25,la lavatrice,die Waschmaschine
 26,la doccia,die Dusche
 27,l'affitto,die Miete
